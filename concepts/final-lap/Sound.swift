@@ -155,21 +155,40 @@ private func samples(for beat: Timeline.Beat, index: Int) -> [Float] {
       let speed = slow + (0.8 - slow) * (eased + 6 * blend * blend * (1 - blend))
       let heroPosition = trackside(along: 47 * warped, speed: 47 * speed, lane: 12)
       let rivalPosition = trackside(along: 41.5 * warped - 1, speed: 41.5 * speed, lane: 14.7)
-      let apex = exp(-12 * centre * centre)
+      let heroSlip = exp(-pow(warped * 4.2 + 0.14, 2))
+      let rivalSlip = exp(-pow(warped * 4.0 - 0.09, 2))
+      let heroCoast = exp(-pow(warped * 2.4 + 0.43, 2))
+      let rivalCoast = exp(-pow(warped * 2.25 + 0.28, 2))
+      let orangeShift = envelope(time - 3.64, attack: 0.005, fall: 0.072)
+      let whiteShift = envelope(time - 3.88, attack: 0.005, fall: 0.078)
+      let orangeRPM =
+        9_550 - 820 * heroCoast + 540 * max(0, warped)
+        - 680 * bounded((time - 3.64) / 0.034)
+      let whiteRPM =
+        9_400 - 770 * rivalCoast + 480 * max(0, warped)
+        - 730 * bounded((time - 3.88) / 0.043)
       let heroSample = hero.sample(
-        rpm: 8_350 - 450 * apex + 240 * max(0, centre),
-        load: 0.90 - 0.35 * apex, doppler: heroPosition.doppler,
-        filtered: false, air: noise.high)
+        rpm: orangeRPM, load: 0.91 - 0.37 * heroCoast - 0.43 * orangeShift,
+        doppler: heroPosition.doppler, filtered: false, air: noise.high)
       let rivalSample = rival.sample(
-        rpm: 8_030 - 500 * apex + 200 * max(0, centre),
-        load: 0.83 - 0.42 * apex, doppler: rivalPosition.doppler,
-        filtered: false, air: other.high)
+        rpm: whiteRPM, load: 0.84 - 0.34 * rivalCoast - 0.48 * whiteShift,
+        doppler: rivalPosition.doppler, filtered: false, air: other.high)
       hero.place(heroSample * 0.67 * heroPosition.gain, pan: heroPosition.pan, in: &mix)
       rival.place(rivalSample * 0.59 * rivalPosition.gain, pan: rivalPosition.pan, in: &mix)
-      let scrub = sin(cycle * (940 + centre * 56) * centre) * 0.05 + noise.high * 0.12
+
+      // Independent, momentary scrub and turbulent air follow each car.
+      let orangeScrub = 0.043 * sin(cycle * (834 + warped * 29) * centre) + 0.084 * noise.high
+      let whiteScrub = 0.028 * sin(cycle * (794 - warped * 22) * centre) + 0.063 * other.high
+      let orangeAir = noise.warm * 0.55 + noise.low * 0.42
+      let whiteAir = other.warm * 0.48 + other.low * 0.35
       mix.add(
-        scrub * apex + noise.warm * 0.57 * heroPosition.gain,
-        pan: heroPosition.pan / 2)
+        (orangeScrub * heroSlip + orangeAir - orangeShift * other.high * 0.038)
+          * heroPosition.gain,
+        pan: heroPosition.pan)
+      mix.add(
+        (whiteScrub * rivalSlip + whiteAir - whiteShift * noise.high * 0.035)
+          * rivalPosition.gain,
+        pan: rivalPosition.pan)
 
     case 3:
       let offset = time - cut
