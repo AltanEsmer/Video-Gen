@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+output="$work/cut.mp4"
+
+reject() {
+    local timeline=$1 diagnostic=$2
+    printf '%s\n' "$timeline" > "$work/beat.json"
+    if ./render "$work/beat.json" "$output" > "$work/stdout" 2> "$work/stderr"; then
+        echo "Render accepted an invalid timeline." >&2
+        exit 1
+    fi
+    if [[ -s "$work/stdout" || -e "$output" ]] || ! grep -Fq "$diagnostic" "$work/stderr"; then
+        echo "Expected no cut and diagnostic '$diagnostic'." >&2
+        cat "$work/stderr" >&2
+        exit 1
+    fi
+}
+
+reject '{"beats":[{"title":"Write","duration":1,"motion":"write"},{"duration":1,"motion":"write"}]}' \
+    'Beat 2 title must be a nonempty string'
