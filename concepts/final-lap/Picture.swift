@@ -340,8 +340,43 @@ private struct Geometry {
         V(x, 0.252 - 0.022 * outer, -2.29), V(x, 0.138, -1.48), black)
     }
   }
+  private mutating func finishGeometry() {
+    // Fixed Hamilton Straight details use track coordinates and appear in the finish beat only.
+    let girder = V(0.30, 0.32, 0.34)
+    let railing = V(0.38, 0.40, 0.41)
+    let gantryZ: Float = -12.4
+    for side: Float in [-1, 1] {
+      let x = 10.1 * side
+      box(V(x, 0.21, gantryZ), V(1.08, 0.42, 0.79), V(0.52, 0.51, 0.47), 30)
+      box(V(x, 3.14, gantryZ), V(0.32, 5.86, 0.43), girder, 30)
+      rod(V(x, 4.86, gantryZ), V(x * 0.91, 6.03, gantryZ), 0.090, girder, 30)
+    }
+    for z in [gantryZ - 0.30, gantryZ + 0.30] {
+      box(V(0, 6.76, z), V(20.48, 0.18, 0.15), girder, 30)
+      box(V(0, 6.12, z), V(20.48, 0.17, 0.16), girder, 30)
+      for bay in 0..<18 {
+        let start = -10.0 + Float(bay) * (20.0 / 18.0)
+        let end = start + (20.0 / 18.0)
+        let bottom: Float = bay.isMultiple(of: 2) ? 6.12 : 6.76
+        let top: Float = bay.isMultiple(of: 2) ? 6.76 : 6.12
+        rod(V(start, bottom, z), V(end, top, z), 0.047, railing, 30)
+      }
+    }
+    for offset: Float in [-3.6, 0, 3.6] {
+      box(V(offset, 5.93, gantryZ - 0.15), V(0.32, 0.18, 0.23), black, 30)
+    }
+    box(V(-9.13, 1.14, -0.22), V(0.55, 0.90, 0.49), girder, 30)
+    rod(V(-8.98, 1.5, 0), V(-8.98, 3.47, 0), 0.023, railing, 30)
+    for segment in 0..<18 {
+      let a = -8.98 - 0.78 * Float(segment) / 18.0
+      let b = -8.98 - 0.78 * Float(segment + 1) / 18.0
+      quad(V(a, 2.81, 0), V(b, 2.81, 0), V(b, 3.36, 0), V(a, 3.36, 0), white, 31)
+    }
+  }
+
   mutating func track() {
     group = 0
+    finishGeometry()
     // Tiny incandescent streaks leave the floor only while the suspension is loaded.
     for i in 0..<18 {
       let x = Float(i) * 0.01

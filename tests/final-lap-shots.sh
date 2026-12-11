@@ -27,5 +27,22 @@ for shot in "${shots[@]}"; do
                            loaded-dipping > 3 && ignition-air > 3) }' ||
             { echo "Expected an audible ignition cut and recovery during the first cockpit shift." >&2; exit 1; }
     fi
+    if [[ "$shot" == finish ]]; then
+        # The crowd enters with the winning nose at 1.4 seconds, on frame 84.
+        # Isolate clapping from the lower engine tones and compare entire frame windows.
+        finish_level() {
+            ffmpeg -nostdin -hide_banner -ss "$1" -i "$movie" -vn \
+                -af "atrim=duration=0.016667,$2,volumedetect" -f null - 2>&1 |
+                awk '/mean_volume:/ {print $(NF-1)}'
+        }
+        before=$(finish_level 1.383333 'highpass=f=1700')
+        at_stripe=$(finish_level 1.400000 'highpass=f=1700')
+        bass_note=$(finish_level 3.65 'lowpass=f=75')
+        bass_tail=$(finish_level 4.93 'lowpass=f=75')
+        awk -v before="$before" -v at="$at_stripe" -v bass="$bass_note" -v tail="$bass_tail" \
+            'BEGIN { exit !(before != "" && at != "" && bass != "" && tail != "" &&
+                           at-before > 4 && bass-tail > 10) }' ||
+            { echo "Expected the crowd on the winning frame and a decaying bass note." >&2; exit 1; }
+    fi
     echo "Verified $shot"
 done
