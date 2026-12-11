@@ -134,6 +134,10 @@ else {
     domain: "Launch", code: 1,
     userInfo: [NSLocalizedDescriptionKey: "Choose a valid look and beats of 0.1 to 300 seconds."])
 }
+if let destination = ProcessInfo.processInfo.environment["LAUNCH_SCORE"] {
+  try Score(story).write(to: URL(fileURLWithPath: destination))
+  exit(0)
+}
 let still = CommandLine.arguments.count > 2
 let width = still || ProcessInfo.processInfo.environment["LAUNCH_HD"] == "1" ? 1920 : 1280
 let height = width * 9 / 16
