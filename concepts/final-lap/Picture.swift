@@ -167,16 +167,37 @@ private struct Geometry {
       shell(
         [Q(0.36, 0.47, 0.24, 0.10), Q(0.445, 0.465, 0.266, 0.086), Q(0.45, 0.465, 0.002, 0.003)],
         black, 0, 0.419 * s)
-      rod(V(s * 0.3, 0.73, -0.38), V(s * 0.29, 1.008, -0.12), 0.029, black)
-      var halo = V(s * 0.29, 1.008, -0.12)
-      for i in 1...12 {
-        let k = Float(i) * Float.pi / 24
-        let h = V(s * 0.29 * cos(k), 1.008 - 0.033 * sin(k), -0.12 + 0.605 * sin(k))
-        rod(halo, h, 0.024, black)
-        halo = h
+      rod(V(s * 0.27, 0.71, -0.39), V(s * 0.285, 0.989, -0.10), 0.025, black, 16)
+      let segments = 22
+      let sides = 12
+      func haloPoint(_ segment: Int, _ side: Int) -> (V, V) {
+        let arc = Float(segment) * .pi / (2 * Float(segments))
+        let angle = Float(side) * 2 * .pi / Float(sides)
+        let centre = V(s * 0.285 * cos(arc), 0.989 - 0.033 * sin(arc), -0.10 + 0.60 * sin(arc))
+        let radial = simd_normalize(V(s * 0.60 * cos(arc), 0, 0.285 * sin(arc)))
+        let normal = radial * cos(angle) + V(0, sin(angle), 0)
+        return (centre + radial * (0.024 * cos(angle)) + V(0, 0.015 * sin(angle), 0), normal)
       }
-      rod(V(0.29 * s, 0.65, 0.48), V(0.565 * s, 0.765, 0.48), 0.013, black)
-      box(V(0.56 * s, 0.775, 0.48), V(0.2, 0.063, 0.083), paint, 1)
+      for segment in 0..<segments {
+        for side in 0..<sides {
+          let (a, na) = haloPoint(segment, side)
+          let (b, nb) = haloPoint(segment + 1, side)
+          let (c, nc) = haloPoint(segment + 1, side + 1)
+          let (d, nd) = haloPoint(segment, side + 1)
+          quad(a, b, c, d, black, 16, normals: [na, nb, nc, nd])
+        }
+      }
+      rod(V(0.27 * s, 0.65, 0.51), V(0.533 * s, 0.765, 0.46), 0.013, black, 16)
+      shell(
+        [
+          Q(0.410, 0.779, 0.088, 0.027), Q(0.432, 0.778, 0.096, 0.036),
+          Q(0.481, 0.776, 0.081, 0.033), Q(0.530, 0.770, 0.013, 0.009),
+        ], paint, 1, 0.557 * s)
+      shell(
+        [
+          Q(0.402, 0.779, 0.001, 0.001), Q(0.407, 0.779, 0.077, 0.023),
+          Q(0.412, 0.779, 0.085, 0.026), Q(0.417, 0.779, 0.086, 0.027),
+        ], black, 17, 0.557 * s)
       box(V(s * 0.956, 0.168, 2.44), V(0.029, 0.213, 0.56), paint, 1)
       box(V(s * 0.555, 0.72, -2.16), V(0.041, 0.45, 0.47), paint, 1)
       rod(V(s * 0.19, 0.22, -1.85), V(s * 0.19, 0.78, -2.11), 0.026, black)
@@ -184,7 +205,7 @@ private struct Geometry {
       wheel(s, 1.745)
       wheel(s, -1.805)
     }
-    rod(V(0, 0.67, 0.53), V(0, 0.98, 0.485), 0.029, black)
+    rod(V(0, 0.65, 0.54), V(0, 0.954, 0.50), 0.023, black, 16)
     for i in 0..<4 {
       let j = Float(i)
       box(

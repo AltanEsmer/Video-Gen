@@ -30,7 +30,10 @@ float2 offset(uint car,float4 u) {
     bool white=car==2;
     switch(int(u.x)){
         case 0: return white?float2(-2,33):float2(2,52);
-        case 1: return white?float2(1.75+0.55*sin(t),24-3.1*t):float2(-2.36,37-4.6*t);
+        case 1:
+            return white
+                ? float2(mix(2.40,2.78,smoothstep(2.6,5.,t)),21.-3.22*t)
+                : float2(-2.65+.80*smoothstep(2.3,5.,t),30.-3.85*t);
         case 2: return white?float2(2.70,-5.5*c-1.0):float2(1.6,20-1.2*t);
         case 3: return white?float2(-1.9,-9-t):float2(1.65,14-t);
         case 4: return white?float2(-1.3,-13-t):float2(2.82,9-3.85*t);
@@ -51,9 +54,13 @@ Rig camera(float4 u){
         case 0:
             r={float3(-0.99-0.065*t,0.227+0.065*t,0.86+0.093*t),float3(-0.791,0.344,1.69),1.78};
             break;
-        case 1:
-            r={float3(0.06,1.038,-0.06),float3(-0.05,0.075,7.85),1.69+0.079*t};
+        case 1: {
+            float approach = smoothstep(2.7,5.,t);
+            float pitch = 0.014*sin(t*12.) + 0.008*sin(t*25.);
+            r={float3(0.019+0.012*sin(t*3.2),1.083+pitch*.13,-0.12),
+               float3(0.06+0.43*approach,0.53+pitch,9.0),1.82+0.13*approach};
             break;
+        }
         case 2:
             r={float3(-12+bend(-s,u),1.22,-s),float3(1.1,0.57,-2.35*cornerTime(u)),clamp(length(float2(s,13.))/3.33,4.35,29.)};
             break;
@@ -120,6 +127,22 @@ vertex Surface projectRace(uint i [[vertex_id]],uint id [[instance_id]],
     }
     float3 d=q-rig.eye;
     float z=dot(d,f);
+    if(u.x==1 && z>4. && id!=1){
+        // Refract geometry only behind the rivals' exhaust outlets. Keep the
+        // halo and tyre silhouettes stable as the narrow plumes trail back.
+        for(uint rival=2; rival<=3; rival++){
+            float2 position=offset(rival,u);
+            float behind=position.y-1.6-q.z;
+            float spread=0.28+0.045*max(behind,0.);
+            float localX=q.x-bend(q.z,u)-position.x+0.084*behind;
+            float plume=smoothstep(-.30,.65,behind)*(1.-smoothstep(4.,12.,behind))
+                       *exp(-powr(abs(localX)/spread,2.))
+                       *exp(-powr(abs(q.y-.31-.025*behind)/.31,2.));
+            float phase=(q.z+travel(u))*.93+q.y*19.-u.y*141.;
+            d.x+=plume*.037*(sin(phase)+.35*sin(2.13*phase+q.x*13.));
+            d.y+=plume*.019*sin(1.53*phase+q.x*8.);
+        }
+    }
     o.clip=float4(dot(d,right)*rig.focal*9./16.,dot(d,up)*rig.focal,z-0.023,z);
     o.p=q;
     o.n=n;
@@ -218,6 +241,12 @@ float3 car(Surface o,float4 u,float3 view,texture2d<float> visor){
         if(o.id==2)c=l.y<.38||l.z < -2.1 ? float3(.024,.094,.92):float3(.94,.94,.96);
         if(o.id==3)c=float3(.79,.014,.018);
         if(abs(l.x)<.046&&l.z>1.)c=float3(.04);
+        if(o.id==1 && l.y>.38 && l.z>.98){
+            float seam=l.z-1.16+.15*abs(l.x);
+            c*=mix(.48,1.,smoothstep(.001,.006+fwidth(seam),abs(seam)));
+            float screw=length(float2(abs(l.x)-.108,l.z-1.13));
+            c=mix(c,float3(.21,.22,.24),1.-smoothstep(.004,.009+fwidth(screw),screw));
+        }
         if(abs(l.x)>.5 && l.y<.43+.146*l.z)c=float3(.017,.021,.029);
         if(l.z<-.58 && l.y>.60-.18*l.z && l.y<.66-.18*l.z)c=float3(.019);
         if(l.z< -2. && l.y>.80)c*=.48;
@@ -247,6 +276,14 @@ float3 car(Surface o,float4 u,float3 view,texture2d<float> visor){
         }
         return sky(reflection)*.18;
     }
+    if(o.kind==16){
+        float2 weave=l.xz*142.;
+        float fibre=sin(weave.x+weave.y)*sin(weave.x-weave.y);
+        float visible=1.-saturate(length(fwidth(weave))*.24);
+        return (float3(.025,.028,.031)+.005*fibre*visible)
+               *(0.40+0.68*saturate(dot(n,sun)))+sky(reflection)*.018;
+    }
+    if(o.kind==17) return sky(reflection)*.29+float3(.028,.033,.039);
     if(o.kind==5){
         float2 uv=fract(l.xy*float2(42,112));
         return uv.x<.75&&uv.y<.63 ? float3(.13,.41,.42):float3(.008);
