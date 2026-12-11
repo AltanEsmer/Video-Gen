@@ -27,6 +27,7 @@ Start with the [harness design](docs/harness-design.md) and [agreed scope](docs/
 
 - Use ffprobe to confirm a 1280 × 720 video stream, 10 seconds of playback, and no audio stream. Decode the entire MP4 with FFmpeg to catch errors.
 - Watch both cuts for readable titles and smooth transitions. Confirm Export begins one second earlier in the revision and holds until the same ending. Report any visual checks still pending separately from automated results.
+
 ## Handoff for all work
 
 - Run focused tests during implementation and relevant tests and lint before handoff. Keep commits small and use imperative Conventional Commit messages. Report commit hashes, checks run, output paths, and unresolved limitations.

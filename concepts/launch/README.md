@@ -10,6 +10,8 @@ The reference is the continuity of the underwater sequence in [OpenAI’s launch
 
 Compare the same moment in three treatments. **Afterglow** is the proposed direction for the animatic.
 
+![Afterglow, Ink and Signal from left to right](treatments.jpg)
+
 | Direction | Visual idea | Tradeoff |
 | --- | --- | --- |
 | Afterglow | Warm light breaks through layered mountains over deep blue water. | The shift from a drawn line to a physical landscape is the main reveal. |
@@ -32,3 +34,15 @@ The diagram illustrates shortening the next beat to extend the sunrise at a fixe
 ## Review
 
 Choose the treatment, judge whether the edit reads at a glance and decide whether the ending has enough space. Record the creator’s feedback here before producing a final film. The storyboard is an isolated Swift study. It does not add motions to the production command or select a new technology stack.
+
+## Render the study
+
+On macOS with Swift, FFmpeg and ffprobe installed, run the following from the repository root.
+
+```sh
+./concepts/launch/preview
+```
+
+The command creates a new local directory under `renders/launch-afterglow` and prints its path. Open `animatic.mp4` for the 720p preview or compare the three 1920 × 1080 PNGs. Pass `ink` or `signal` to preview a different finish. The contour sketch is common to all versions.
+
+Edit [the storyboard](storyboard.json) to change copy or beat durations. This prototype rounds each beat to the nearest frame at 24 fps. Run `./tests/launch.sh` to check the agreed 30-second cut and three style frames. The original `./render` command still uses the first example’s timeline format.

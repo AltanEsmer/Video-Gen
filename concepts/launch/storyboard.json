@@ -1,0 +1,14 @@
+{
+  "brief": "Turn a line into a sunrise.",
+  "edit": "Hold the sunrise.",
+  "product": "Video-Gen",
+  "promise": "From brief to moving image.",
+  "beats": [
+    { "motion": "type", "duration": 5 },
+    { "motion": "trace", "duration": 5 },
+    { "motion": "rise", "duration": 7 },
+    { "motion": "retime", "duration": 5 },
+    { "motion": "hold", "duration": 4 },
+    { "motion": "resolve", "duration": 4 }
+  ]
+}
