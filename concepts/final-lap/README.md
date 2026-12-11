@@ -53,3 +53,5 @@ the driver-level sheet as a surface texture. Keep that JPEG beside the shader.
 The 720p preview samples motion across each shutter interval in linear light.
 Draft renders sample once per frame. The scenery, silhouettes, tyre loading,
 face and steering poses are approximations for review.
+
+See the [corner motion study](corner.md) to render the first pass on its own.
