@@ -36,7 +36,7 @@ float2 offset(uint car,float4 u) {
                 : float2(-2.65+.80*smoothstep(2.3,5.,t),30.-3.85*t);
         case 2: return white?float2(2.70,-5.5*c-1.0):float2(1.6,20-1.2*t);
         case 3: return white?float2(-1.9,-9-t):float2(1.65,14-t);
-        case 4: return white?float2(-1.3,-13-t):float2(2.82,9-3.85*t);
+        case 4: return white?float2(-1.3,-15.0-1.6*t):float2(2.82,11.2-4.9*t);
         default: return white?float2(-1.2,-19-1.95*t):float2(2.8,-10.25-1.5*t);
     }
 }
@@ -74,9 +74,14 @@ Rig camera(float4 u){
             if(t<u.z) r={float3(0.009-0.008*t,0.895,0.198-0.012*t),float3(0,0.893,-0.08),3.64};
             else r={float3(0,0.921,0.027),float3(0,0.80+0.13*smoothstep(u.z,4.35,t),0.258),1.35};
             break;
-        case 4:
-            r={float3(-9+2*sin(0.85*t),2.1+0.47*t,9-3.7*t),float3(1.05,0.57,4.5-1.925*t),2.03+0.57*sin(0.62*t)};
+        case 4: {
+            float lead=offset(3,u).y;
+            float sweep=sin(t*.628319);
+            float approach=1.-smoothstep(0.,1.4,t);
+            r={float3(-8.8+1.4*sweep,1.05+.28*t,10.1+.36*lead),
+                float3(1.10,.57,.45*lead+.22+1.23*approach),2.56+.58*sweep-.22*approach};
             break;
+        }
         default:
             if(t<u.z) r={float3(-12,6.8,59.-s),float3(.84,.55,-4.),clamp(length(float2(13.,63.-s))/4.95,2.1,30.)};
             else r={float3(-4-1.1*t,7+2.7*t,-27-(t-u.z)*31),float3(0,0,-12),2.05+0.29*(t-u.z)};
