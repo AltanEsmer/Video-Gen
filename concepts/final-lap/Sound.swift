@@ -240,18 +240,21 @@ private func samples(for beat: Timeline.Beat, index: Int) -> [Float] {
       mix.add(squelch * 0.22 + (noise.high + other.warm * 1.6) * staticGate * 0.22, pan: -0.47)
 
     case 4:
-      let pan = -tanh((time - 2.5) * 1.3) * 0.86
+      // Longitudinal separation follows the paired tracking shot in Race.metal.
+      let lead = 11.2 - 4.9 * time
+      let pan = tanh(lead * 0.18) * 0.77
       let heroSample = hero.sample(
-        rpm: 8_790 + time * 220, load: 1, doppler: 1 + 0.05 * pan,
+        rpm: 8_790 + time * 235, load: 1, doppler: 1 + 0.032 * pan,
         filtered: false, air: noise.high)
       let leaderSample = leader.sample(
-        rpm: 8_570 + time * 160, load: 0.97, doppler: 1 - 0.05 * pan,
+        rpm: 8_570 + time * 173, load: 0.97, doppler: 1 - 0.038 * pan,
         filtered: false, air: other.high)
-      hero.place(heroSample * 0.47, pan: pan, in: &mix)
-      leader.place(leaderSample * 0.43, pan: -pan, in: &mix)
-      let stands = bounded(time / 4.5)
-      mix.add(other.warm * (0.20 + 0.78 * stands), pan: 0.63)
-      mix.add(noise.warm * 0.36, pan: -0.38)
+      hero.place(heroSample * (0.50 - 0.07 * pan), pan: 0.83 * pan + 0.02, in: &mix)
+      leader.place(leaderSample * (0.40 + 0.08 * pan), pan: -0.91 * pan - 0.03, in: &mix)
+      let stands = bounded((time - 0.14) / 4.40)
+      let voices = other.warm * 0.83 + other.low * 0.32
+      mix.add(voices * (0.14 + 0.72 * stands), pan: 0.59)
+      mix.add(noise.warm * 0.42, pan: -0.38)
 
     default:
       let after = time - crowdCue

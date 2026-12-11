@@ -192,21 +192,67 @@ private struct Geometry {
 
   mutating func car() {
     group = 1
-    box(V(0, 0.085, -0.41), V(1.54, 0.067, 3.10), black)
+    // Spanwise stations (x, height, leading edge, chord) for a cambered airfoil.
+    func foil(
+      _ stations: [Q], thickness: Float, color: V, material: Float = 0, camber: Float = 0.15
+    ) {
+      for (a, b) in zip(stations, stations.dropFirst()) {
+        func sample(_ span: Q, _ k: Int) -> (V, V) {
+          let angle = Float(k) * Float.pi / 12
+          let chord = (1 - cos(angle)) * 0.5
+          let curvature = camber * span.w * chord * chord
+          let depth = thickness * (1 - 0.68 * chord)
+          let y = span.y + curvature + sin(angle) * depth
+          let z = span.z - span.w * chord
+          let normal = simd_normalize(V(0, sin(angle), 0.52 * cos(angle)))
+          return (V(span.x, y, z), normal)
+        }
+        for k in 0..<24 {
+          let (p, n) = sample(a, k)
+          let (q, m) = sample(a, k + 1)
+          let (r, l) = sample(b, k + 1)
+          let (t, h) = sample(b, k)
+          quad(p, q, r, t, color, material, normals: [n, m, l, h])
+        }
+      }
+    }
+
+    // Swept floor, tapered waist, rounded nose and tight rear bodywork.
+    foil(
+      [
+        Q(-0.74, 0.095, 0.76, 2.22), Q(-0.62, 0.078, 0.97, 2.91),
+        Q(0, 0.083, 1.31, 3.48), Q(0.62, 0.078, 0.97, 2.91),
+        Q(0.74, 0.095, 0.76, 2.22),
+      ], thickness: 0.014, color: black, camber: 0.023)
     shell(
       [
-        Q(-2.18, 0.30, 0.08, 0.10), Q(-1.32, 0.42, 0.33, 0.30), Q(-0.74, 0.45, 0.43, 0.36),
-        Q(0.28, 0.43, 0.38, 0.32), Q(0.95, 0.405, 0.28, 0.24), Q(1.85, 0.34, 0.16, 0.13),
-        Q(2.64, 0.20, 0.083, 0.074), Q(2.73, 0.19, 0.01, 0.01),
+        Q(-2.28, 0.32, 0.072, 0.074), Q(-2.10, 0.34, 0.116, 0.112),
+        Q(-1.83, 0.365, 0.16, 0.151), Q(-1.56, 0.395, 0.231, 0.213),
+        Q(-1.22, 0.418, 0.291, 0.267), Q(-0.87, 0.44, 0.337, 0.31),
+        Q(-0.54, 0.455, 0.361, 0.327), Q(-0.16, 0.457, 0.363, 0.319),
+        Q(0.20, 0.450, 0.337, 0.301), Q(0.53, 0.44, 0.301, 0.277),
+        Q(0.87, 0.420, 0.266, 0.254), Q(1.20, 0.394, 0.22, 0.208),
+        Q(1.54, 0.367, 0.177, 0.16), Q(1.88, 0.335, 0.143, 0.12),
+        Q(2.15, 0.294, 0.123, 0.096), Q(2.40, 0.254, 0.111, 0.084),
+        Q(2.60, 0.227, 0.095, 0.071), Q(2.72, 0.215, 0.065, 0.053),
+        Q(2.78, 0.213, 0.021, 0.028), Q(2.795, 0.214, 0.003, 0.006),
       ], paint)
     shell(
       [
-        Q(-2.16, 0.45, 0.04, 0.05), Q(-1.5, 0.59, 0.12, 0.16), Q(-0.79, 0.72, 0.22, 0.35),
-        Q(-0.55, 0.80, 0.16, 0.34), Q(-0.48, 0.80, 0.12, 0.30),
+        Q(-2.27, 0.456, 0.032, 0.035), Q(-1.98, 0.483, 0.057, 0.11),
+        Q(-1.73, 0.549, 0.082, 0.162), Q(-1.47, 0.624, 0.105, 0.203),
+        Q(-1.20, 0.697, 0.141, 0.237), Q(-0.97, 0.772, 0.168, 0.226),
+        Q(-0.76, 0.822, 0.183, 0.229), Q(-0.59, 0.85, 0.174, 0.214),
+        Q(-0.53, 0.914, 0.138, 0.141), Q(-0.495, 1.008, 0.116, 0.093),
+        Q(-0.463, 1.011, 0.113, 0.089),
       ], paint)
+    // The intake lip curls around a recessed, dark duct.
     shell(
-      [Q(-0.51, 0.994, 0.12, 0.107), Q(-0.45, 0.994, 0.113, 0.10), Q(-0.44, 0.994, 0.001, 0.001)],
-      black, 0)
+      [
+        Q(-0.475, 1.011, 0.115, 0.091), Q(-0.448, 1.011, 0.112, 0.086),
+        Q(-0.442, 1.012, 0.097, 0.072), Q(-0.456, 1.013, 0.078, 0.061),
+        Q(-0.524, 1.013, 0.065, 0.050), Q(-0.58, 1.011, 0.003, 0.003),
+      ], black, 0)
     box(V(0, 0.69, 0), V(0.49, 0.132, 0.82), black)
     // Helmet shell and reflective visor
     shell(
@@ -221,14 +267,35 @@ private struct Geometry {
       ], black, 3)
     steering()
     for s: Float in [-1, 1] {
+      // Sidepods widen around the cooling opening, then taper into the rear suspension.
       shell(
         [
-          Q(-1.58, 0.265, 0.09, 0.10), Q(-1.01, 0.29, 0.235, 0.155), Q(-0.44, 0.352, 0.32, 0.217),
-          Q(0.21, 0.422, 0.34, 0.205), Q(0.41, 0.46, 0.295, 0.146), Q(0.44, 0.465, 0.012, 0.015),
-        ], paint, 1, 0.422 * s)
+          Q(-1.53, 0.263, 0.022, 0.047), Q(-1.32, 0.276, 0.119, 0.102),
+          Q(-1.11, 0.302, 0.196, 0.133), Q(-0.87, 0.33, 0.256, 0.157),
+          Q(-0.63, 0.355, 0.293, 0.180), Q(-0.39, 0.373, 0.311, 0.191),
+          Q(-0.15, 0.389, 0.316, 0.193), Q(0.08, 0.407, 0.312, 0.180),
+          Q(0.25, 0.441, 0.285, 0.139), Q(0.359, 0.453, 0.258, 0.109),
+          Q(0.409, 0.459, 0.240, 0.088),
+        ], paint, 1, 0.419 * s)
       shell(
-        [Q(0.36, 0.47, 0.24, 0.10), Q(0.445, 0.465, 0.266, 0.086), Q(0.45, 0.465, 0.002, 0.003)],
-        black, 0, 0.419 * s)
+        [
+          Q(0.403, 0.459, 0.241, 0.089), Q(0.423, 0.46, 0.232, 0.080),
+          Q(0.429, 0.461, 0.213, 0.064), Q(0.378, 0.463, 0.194, 0.054),
+          Q(0.302, 0.465, 0.168, 0.046), Q(0.239, 0.465, 0.003, 0.003),
+        ],
+        black, 0, 0.420 * s)
+      // Slots in the cooling cover and a lip along the exposed floor edge.
+      for vent in 0..<5 {
+        let v = Float(vent)
+        let z = -0.64 - v * 0.122
+        let x = s * (0.50 - v * 0.017)
+        quad(
+          V(x - 0.037, 0.554 - v * 0.015, z),
+          V(x + 0.041, 0.554 - v * 0.015, z - 0.026),
+          V(x + 0.037, 0.551 - v * 0.015, z - 0.046),
+          V(x - 0.040, 0.551 - v * 0.015, z - 0.017), black)
+      }
+      rod(V(s * 0.721, 0.099, -1.02), V(s * 0.747, 0.106, 0.70), 0.018, black)
       rod(V(s * 0.27, 0.71, -0.39), V(s * 0.285, 0.989, -0.10), 0.025, black, 16)
       let segments = 22
       let sides = 12
@@ -260,24 +327,75 @@ private struct Geometry {
           Q(0.402, 0.779, 0.001, 0.001), Q(0.407, 0.779, 0.077, 0.023),
           Q(0.412, 0.779, 0.085, 0.026), Q(0.417, 0.779, 0.086, 0.027),
         ], black, 17, 0.557 * s)
-      box(V(s * 0.956, 0.168, 2.44), V(0.029, 0.213, 0.56), paint, 1)
-      box(V(s * 0.555, 0.72, -2.16), V(0.041, 0.45, 0.47), paint, 1)
-      rod(V(s * 0.19, 0.22, -1.85), V(s * 0.19, 0.78, -2.11), 0.026, black)
-      box(V(s * 0.759, 0.143, -0.32), V(0.025, 0.101, 1.91), black)
+      // Thin, swept endplates with shaped edges and integrated rear-wing supports.
+      let front = [
+        V(s * 0.936, 0.101, 2.67), V(s * 0.962, 0.232, 2.56),
+        V(s * 0.976, 0.338, 2.15), V(s * 0.953, 0.103, 2.17),
+      ]
+      let rear = [
+        V(s * 0.536, 0.573, -1.93), V(s * 0.555, 0.824, -1.77),
+        V(s * 0.546, 0.949, -2.251), V(s * 0.522, 0.562, -2.34),
+      ]
+      for plate in [front, rear] {
+        let thickness = V(s * 0.016, 0, 0)
+        quad(plate[0], plate[1], plate[2], plate[3], paint, 1)
+        quad(
+          plate[0] + thickness, plate[1] + thickness,
+          plate[2] + thickness, plate[3] + thickness, paint, 1)
+        for i in plate.indices {
+          let j = (i + 1) % plate.count
+          quad(plate[i], plate[j], plate[j] + thickness, plate[i] + thickness, black)
+        }
+      }
+      rod(V(s * 0.121, 0.342, -1.87), V(s * 0.163, 0.804, -1.986), 0.025, black)
       wheel(s, 1.745)
       wheel(s, -1.805)
     }
     rod(V(0, 0.65, 0.54), V(0, 0.954, 0.50), 0.023, black, 16)
-    for i in 0..<4 {
-      let j = Float(i)
-      box(
-        V(0, 0.083 + 0.045 * j, 2.68 - 0.131 * j), V(1.92, 0.031, 0.17), i == 2 ? paint : black,
-        i == 2 ? 1 : 0)
+    // Four spanwise front elements. The outer sections curve up toward the endplates.
+    for element in 0..<4 {
+      let i = Float(element)
+      let y = 0.083 + 0.051 * i
+      let z = 2.77 - 0.110 * i
+      let chord = 0.231 - 0.011 * i
+      foil(
+        [
+          Q(-0.944, y + 0.040, z - 0.150, chord), Q(-0.77, y + 0.024, z - 0.09, chord),
+          Q(-0.56, y + 0.009, z - 0.025, chord), Q(-0.21, y, z, chord),
+          Q(0, y + 0.015, z + 0.025, chord), Q(0.21, y, z, chord),
+          Q(0.56, y + 0.009, z - 0.025, chord), Q(0.77, y + 0.024, z - 0.09, chord),
+          Q(0.944, y + 0.040, z - 0.150, chord),
+        ],
+        thickness: 0.015 - 0.0015 * i, color: element == 2 ? paint : black,
+        material: element == 2 ? 1 : 0)
     }
-    box(V(0, 0.80, -2.084), V(1.11, 0.086, 0.31), black)
-    box(V(0, 0.913, -2.265), V(1.135, 0.106, 0.135), paint, 1)
-    box(V(0, 0.29, -2.27), V(0.107, 0.131, 0.031), V(1, 0.005, 0), 7)
-    for i in -4...4 { box(V(Float(i) * 0.135, 0.169, -2.05), V(0.012, 0.145, 0.45), black) }
+    // Rear mainplane, flap and beam wing retain a clear slot between elements.
+    foil(
+      [
+        Q(-0.549, 0.783, -1.835, 0.35), Q(-0.35, 0.766, -1.81, 0.40),
+        Q(0, 0.756, -1.793, 0.42), Q(0.35, 0.766, -1.81, 0.40),
+        Q(0.549, 0.783, -1.835, 0.35),
+      ], thickness: 0.042, color: black)
+    foil(
+      [
+        Q(-0.549, 0.868, -1.974, 0.29), Q(-0.35, 0.857, -1.956, 0.32),
+        Q(0, 0.852, -1.944, 0.34), Q(0.35, 0.857, -1.956, 0.32),
+        Q(0.549, 0.868, -1.974, 0.29),
+      ], thickness: 0.030, color: paint, material: 1)
+    foil(
+      [
+        Q(-0.49, 0.404, -2.039, 0.16), Q(0, 0.378, -2.027, 0.20),
+        Q(0.49, 0.404, -2.039, 0.16),
+      ], thickness: 0.019, color: black)
+    box(V(0, 0.29, -2.27), V(0.087, 0.102, 0.026), V(1, 0.005, 0), 7)
+    // A rising diffuser over vertical fences under the rear body.
+    for i in -4...4 {
+      let x = Float(i) * 0.121
+      let outer = abs(Float(i)) / 4
+      quad(
+        V(x, 0.074, -1.43), V(x, 0.104, -2.21),
+        V(x, 0.252 - 0.022 * outer, -2.29), V(x, 0.138, -1.48), black)
+    }
   }
   mutating func track() {
     group = 0
@@ -299,6 +417,9 @@ private struct Geometry {
         quad(point(16, 12, a), point(16, 12, b), point(39, 14, b), point(39, 14, a), steel, 13)
         quad(point(16, 12, a), point(16, 12, b), point(16, 12.5, b), point(16, 12.5, a), white, 13)
         rod(point(27, 4, a), point(27, 13, a), 0.093, steel, 13)
+        rod(point(27, 12.85, a), point(16, 12, a), 0.12, steel, 13)
+        rod(point(27, 10.1, a), point(16, 12, a), 0.06, steel, 13)
+        rod(point(18, 1, a), point(18, 12, a), 0.065, steel, 13)
       }
     }
   }
@@ -315,6 +436,8 @@ final class Picture {
   private let roadCount: Int
   private let carCount: Int
   private let visor: MTLTexture
+  private let skyMap: MTLTexture
+  private let grandstand: MTLTexture
   private let output: MTLTexture
   private let hdr: Bool
   private let pass = MTLRenderPassDescriptor()
@@ -330,6 +453,12 @@ final class Picture {
     visor = try MTKTextureLoader(device: device).newTexture(
       URL: URL(fileURLWithPath: "driver-eyes.jpg"),
       options: [.SRGB: true, .origin: MTKTextureLoader.Origin.topLeft])
+    let loader = MTKTextureLoader(device: device)
+    let options: [MTKTextureLoader.Option: Any] = [
+      .SRGB: true, .generateMipmaps: true, .origin: MTKTextureLoader.Origin.topLeft,
+    ]
+    skyMap = try loader.newTexture(URL: URL(fileURLWithPath: "sky.jpg"), options: options)
+    grandstand = try loader.newTexture(URL: URL(fileURLWithPath: "stands.jpg"), options: options)
     self.queue = queue
     self.width = width
     self.height = height
@@ -396,6 +525,8 @@ final class Picture {
       var params = Q(Float(beat), max(0, shutter), cut, slow)
       e.setVertexBytes(&params, length: 16, index: 1)
       e.setFragmentTexture(visor, index: 0)
+      e.setFragmentTexture(skyMap, index: 1)
+      e.setFragmentTexture(grandstand, index: 2)
       e.setFragmentBytes(&params, length: 16, index: 1)
       e.setVertexBuffer(mesh, offset: 0, index: 0)
       e.drawPrimitives(

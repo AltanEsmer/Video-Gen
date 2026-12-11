@@ -43,7 +43,9 @@ parent=$(dirname "$output")
 
 cd "$(dirname "$0")"
 [[ -r Race.metal && -f Race.metal ]] || fail "Missing required picture asset: Race.metal"
-[[ -r driver-eyes.jpg && -f driver-eyes.jpg ]] || fail "Missing required picture asset: driver-eyes.jpg"
+for asset in driver-eyes.jpg sky.jpg stands.jpg; do
+    [[ -r "$asset" && -f "$asset" ]] || fail "Missing required picture asset: $asset"
+done
 work=$(mktemp -d "$parent/.final-lap.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 
