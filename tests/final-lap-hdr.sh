@@ -17,4 +17,11 @@ sound=$(ffprobe -v error -select_streams a \
     -show_entries stream=codec_name,sample_rate,channels,duration -of csv=p=0 "$output")
 [[ "$sound" == aac,48000,2,5.000000 ]]
 ffmpeg -nostdin -v error -xerror -i "$output" -f null -
+# 203 cd/m² diffuse white is code 573 for neutral 10-bit narrow-range PQ.
+# The apex image should contain highlights above that code.
+peak=$(ffmpeg -nostdin -v error -i "$output" -an \
+    -vf "select='eq(n,150)',signalstats,metadata=print:key=lavfi.signalstats.YMAX:file=-" \
+    -frames:v 1 -f null - | awk -F= '/lavfi.signalstats.YMAX=/ { print $2 }')
+[[ "$peak" =~ ^[0-9]+$ && "$peak" -gt 573 ]] ||
+    { echo "Expected highlight headroom in the decoded apex frame, got '$peak'." >&2; exit 1; }
 printf 'Verified native 4K HDR corner with 300 frames at 60 fps and stereo sound.\n'
