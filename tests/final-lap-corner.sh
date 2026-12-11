@@ -9,7 +9,7 @@ render=concepts/final-lap/render
 timeline=concepts/final-lap/animatic.json
 output="$work/corner study.mp4"
 
-[[ "$("$render" "$timeline" corner "$output")" == "$output" ]]
+[[ "$("$render" "$timeline" corner "$output")" == "$output" ]] || exit 1
 picture=$(ffprobe -v error -select_streams v \
     -show_entries stream=codec_name,width,height,r_frame_rate,duration,nb_frames \
     -of csv=p=0 "$output")

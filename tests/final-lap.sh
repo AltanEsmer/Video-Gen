@@ -7,9 +7,9 @@ trap 'rm -rf "$work"' EXIT
 study=./concepts/final-lap/render
 timeline=./concepts/final-lap/animatic.json
 
-[[ "$("$study" "$timeline" draft "$work/cut.mp4")" == "$work/cut.mp4" ]]
-[[ "$(ffprobe -v error -select_streams v -show_entries stream=width,height,r_frame_rate,duration,nb_frames -of csv=p=0 "$work/cut.mp4")" == 640,360,60/1,30.000000,1800 ]]
-[[ "$(ffprobe -v error -select_streams a -show_entries stream=codec_name,sample_rate,channels -of csv=p=0 "$work/cut.mp4")" == aac,48000,2 ]]
+[[ "$("$study" "$timeline" draft "$work/cut.mp4")" == "$work/cut.mp4" ]] || exit 1
+[[ "$(ffprobe -v error -select_streams v -show_entries stream=width,height,r_frame_rate,duration,nb_frames -of csv=p=0 "$work/cut.mp4")" == 640,360,60/1,30.000000,1800 ]] || exit 1
+[[ "$(ffprobe -v error -select_streams a -show_entries stream=codec_name,sample_rate,channels -of csv=p=0 "$work/cut.mp4")" == aac,48000,2 ]] || exit 1
 ffmpeg -nostdin -v error -xerror -i "$work/cut.mp4" -f null -
 
 reject() {
@@ -19,8 +19,8 @@ reject() {
         printf 'Expected the command to reject %s\n' "$diagnostic" >&2
         exit 1
     fi
-    [[ ! -s "$work/stdout" ]]
-    grep -Fq "$diagnostic" "$work/stderr"
+    [[ ! -s "$work/stdout" ]] || exit 1
+    grep -Fq "$diagnostic" "$work/stderr" || exit 1
 }
 sed 's/"duration": 5/"duration": -1/' "$timeline" > "$work/invalid-duration.json"
 reject 'Beat 1 (tyre) duration' "$work/invalid-duration.json" draft "$work/bad.mp4"
@@ -28,7 +28,7 @@ sed 's/"slow": 0.32/"slow": 0/' "$timeline" > "$work/invalid-speed.json"
 reject 'Beat 3 (corner) slow-motion rate' "$work/invalid-speed.json" draft "$work/bad.mp4"
 reject 'Missing or unreadable timeline' "$work/missing.json" draft "$work/bad.mp4"
 reject 'Unsupported output profile' "$timeline" sky "$work/bad.mp4"
-[[ ! -e "$work/bad.mp4" ]]
+[[ ! -e "$work/bad.mp4" ]] || exit 1
 
 mkdir "$work/no-assets"
 cp "$study" "$work/no-assets/render"
@@ -36,17 +36,17 @@ if "$work/no-assets/render" "$timeline" draft "$work/bad.mp4" >"$work/stdout" 2>
     printf 'Expected missing local picture source to fail\n' >&2
     exit 1
 fi
-grep -Fq 'Missing required picture asset: Race.metal' "$work/stderr"
-[[ ! -s "$work/stdout" && ! -e "$work/bad.mp4" ]]
+grep -Fq 'Missing required picture asset: Race.metal' "$work/stderr" || exit 1
+[[ ! -s "$work/stdout" && ! -e "$work/bad.mp4" ]] || exit 1
 
 fingerprint=$(shasum "$work/cut.mp4")
 reject 'Output already exists' "$timeline" draft "$work/cut.mp4"
-[[ "$(shasum "$work/cut.mp4")" == "$fingerprint" ]]
+[[ "$(shasum "$work/cut.mp4")" == "$fingerprint" ]] || exit 1
 
 # Delay the visor-to-wheel cut by 36 frames and check both decoded tracks.
 sed 's/"cut": 2.2/"cut": 2.8/' "$timeline" > "$work/revision.json"
-[[ "$("$study" "$work/revision.json" draft "$work/revised.mp4")" == "$work/revised.mp4" ]]
-[[ "$(shasum "$work/cut.mp4")" == "$fingerprint" ]]
+[[ "$("$study" "$work/revision.json" draft "$work/revised.mp4")" == "$work/revised.mp4" ]] || exit 1
+[[ "$(shasum "$work/cut.mp4")" == "$fingerprint" ]] || exit 1
 
 assert_cut() {
     local movie=$1 relative_time=$2
