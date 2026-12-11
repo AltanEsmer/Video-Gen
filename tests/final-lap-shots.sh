@@ -11,5 +11,21 @@ for shot in "${shots[@]}"; do
     [[ "$(concepts/final-lap/render concepts/final-lap/animatic.json "$shot" "$movie")" == "$movie" ]] || exit 1
     [[ "$(ffprobe -v error -select_streams v -show_entries stream=width,height,r_frame_rate,nb_frames,duration -of csv=p=0 "$movie")" == 1280,720,60/1,5.000000,300 ]] || exit 1
     [[ "$(ffprobe -v error -select_streams a -show_entries stream=sample_rate,channels,duration -of csv=p=0 "$movie")" == 48000,2,5.000000 ]] || exit 1
+    if [[ "$shot" == cockpit ]]; then
+        # The first upshift drops engine power and returns with a short ignition transient.
+        level() {
+            ffmpeg -nostdin -hide_banner -ss "$1" -i "$movie" -vn \
+                -af "atrim=duration=0.024,bandpass=f=$2:t=h:w=$3,volumedetect" -f null - 2>&1 |
+                awk '/mean_volume:/ {print $(NF-1)}'
+        }
+        loaded=$(level 0.650 490 430)
+        dipping=$(level 0.752 490 430)
+        air=$(level 0.650 5100 900)
+        ignition=$(level 0.784 5100 900)
+        awk -v loaded="$loaded" -v dipping="$dipping" -v air="$air" -v ignition="$ignition" \
+            'BEGIN { exit !(loaded != "" && dipping != "" && air != "" && ignition != "" &&
+                           loaded-dipping > 3 && ignition-air > 3) }' ||
+            { echo "Expected an audible ignition cut and recovery during the first cockpit shift." >&2; exit 1; }
+    fi
     echo "Verified $shot"
 done
