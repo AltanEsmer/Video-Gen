@@ -9,14 +9,24 @@ do {
     }
     exit(0)
   }
-  guard arguments.count == 5,
+  guard arguments.count == 6,
     let width = Int(arguments[2]), let height = Int(arguments[3])
-  else { throw RenderError("Expected a timeline, frame size and sound destination.") }
+  else { throw RenderError("Expected a timeline, frame size, sound destination and selection.") }
 
   let timeline = try Timeline.read(from: arguments[1])
+  let beatIndices: Range<Int>
+  switch arguments[5] {
+  case "all":
+    beatIndices = timeline.beats.indices
+  case "corner":
+    beatIndices = 2..<3
+  default:
+    throw RenderError("Unknown render selection: \(arguments[5])")
+  }
   let picture = try Picture(width: width, height: height)
-  try renderSound(for: timeline, to: URL(fileURLWithPath: arguments[4]))
-  for (index, beat) in timeline.beats.enumerated() {
+  try renderSound(for: timeline, beats: beatIndices, to: URL(fileURLWithPath: arguments[4]))
+  for index in beatIndices {
+    let beat = timeline.beats[index]
     let frameCount = Int(beat.duration) * Timeline.framesPerSecond
     for frame in 0..<frameCount {
       let data = try picture.frame(
