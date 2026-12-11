@@ -21,10 +21,11 @@ do {
   switch arguments[5] {
   case "all":
     beatIndices = timeline.beats.indices
-  case "corner":
-    beatIndices = 2..<3
   default:
-    throw RenderError("Unknown render selection: \(arguments[5])")
+    guard let index = Timeline.cameras.firstIndex(of: arguments[5]) else {
+      throw RenderError("Unknown render selection: \(arguments[5])")
+    }
+    beatIndices = index..<(index + 1)
   }
   let picture = try Picture(width: width, height: height, hdr: arguments[6] == "hdr")
   try renderSound(for: timeline, beats: beatIndices, to: URL(fileURLWithPath: arguments[4]))
