@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 study=concepts/final-lap
-cp "$study/render" "$study/Race.metal" "$study/driver-level.jpg" "$work/"
+cp "$study/render" "$study/Race.metal" "$study/driver-eyes.jpg" "$work/"
 for asset in sky.jpg stands.jpg; do
     if "$work/render" "$study/animatic.json" tyre "$work/invalid.mp4" > "$work/stdout" 2> "$work/stderr"; then
         exit 1

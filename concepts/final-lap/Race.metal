@@ -72,8 +72,15 @@ Rig camera(float4 u){
             break;
         }
         case 3:
-            if(t<u.z) r={float3(0.009-0.008*t,0.895,0.198-0.012*t),float3(0,0.893,-0.08),3.64};
-            else r={float3(0,0.921,0.027),float3(0,0.80+0.13*smoothstep(u.z,4.35,t),0.258),1.35};
+            if(t<u.z) {
+                float drift=smoothstep(.15,max(.27,u.z-.08),t);
+                r={float3(.025-.042*drift,.904+.006*drift,.210-.016*drift),
+                   float3(-.007*drift,.895,-.055),3.20+.14*drift};
+            }else{
+                float reveal=smoothstep(u.z+.42,u.z+1.92,t);
+                r={float3(-.027+.025*reveal,.942+.018*reveal,.025),
+                   float3(0,.775+.135*reveal,.248+.31*reveal),1.27+.11*reveal};
+            }
             break;
         case 4: {
             float lead=offset(3,u).y;
@@ -168,10 +175,15 @@ vertex Surface projectRace(uint i [[vertex_id]],uint id [[instance_id]],
             q.x+=sign(q.x)*compression*.43*contact;
             q.y=max(.0015,q.y-compression);
         }else{
-            if(p.w>=4&&p.w<=6){
+            bool wheelPart=(p.w>=4&&p.w<=6)||(p.w>=18&&p.w<=20);
+            if(u.x==3 && wheelPart){
                 float dt=u.y-u.z;
-                float angle=u.x==3 ? 0.38*sin(dt*4)*exp(-1.1*abs(dt-0.72)):0.;
+                float steer=max(0.,dt-.090);
+                float angle = -.46*sin(7.*steer)*exp(-2.10*steer);
                 q.xy=turn(q.xy-float2(0,0.78),angle)+float2(0,0.78);
+                n.xy=turn(n.xy,angle);
+                if(p.w==20 && p.x>.10)
+                    q.z-=.007*smoothstep(-.012,.013,dt)*(1.-smoothstep(.028,.075,dt));
             }
             // Pitch on turn-in, roll onto the outside tyres, then rebound.
             float settle=0.;
@@ -481,29 +493,86 @@ float3 car(Surface o,float4 u,float3 view,texture2d<float> visor,texture2d<float
     }
     if(o.kind==3){
         if(u.x==3&&u.y<u.z){
-            // Only the fictional driver's eyes are sampled on the curved visor.
             constexpr sampler linearFilter(coord::normalized,filter::linear,address::clamp_to_edge);
-            float2 uv=clamp(float2(.234-l.x*1.93,.746-(l.y-.893)*3.86),float2(.004,.504),float2(.49,.995));
+            float2 uv=float2(.545-l.x*3.60,.53-(l.y-.895)*6.26);
+            float search=smoothstep(.31,.77,u.y)-.56*smoothstep(1.34,1.93,u.y);
+            float2 left=(uv-float2(.280,.52))*float2(23.,31.);
+            float2 right=(uv-float2(.815,.52))*float2(23.,31.);
+            float weight=max(exp(-dot(left,left)),exp(-dot(right,right)));
+            uv+=float2(-.017*search,.004*search)*weight;
             float3 face=visor.sample(linearFilter,uv).rgb;
-            float edge=smoothstep(.096,.126,abs(l.x));
-            float highlight=powr(saturate(dot(reflection,sun)),54.);
-            return mix(face*1.22,float3(.012),edge)+sky(reflection)*.009+highlight*.16;
+            float2 aperture=float2(l.x/.138,(l.y-.895)/.0465);
+            float edge=smoothstep(.69,.93,dot(aperture,aperture));
+            float gasket=smoothstep(.94,1.10,dot(aperture,aperture));
+            float brow=1.-smoothstep(.911,.947,l.y);
+            float sweep=.88+.16*smoothstep(-.14,.11,l.x+.05*sin(u.y*2.7));
+
+            float3 glassRay=reflection;
+            glassRay.xz=turn(glassRay.xz,.18*sin(u.y*1.1));
+            float fresnel=powr(1.-saturate(dot(view,n)),3.45);
+            float veilBand=exp(-powr(abs(glassRay.y+.027+.036*cos(u.y*1.7+glassRay.x*2.))*9.5,2.));
+            float shadowBar=.46+.54*smoothstep(-.19,.74,sin(glassRay.x*8.+u.y*3.6));
+            float3 glance=horizon(glassRay,dome,1.08)*(.015+.115*fresnel+.038*veilBand*shadowBar)
+                *mix(.62,1.22,smoothstep(.904,.939,l.y));
+            float sunGlint=powr(saturate(dot(glassRay,sun)),130.);
+            float3 glass=mix(face*(1.26+.14*brow)*sweep,float3(.009,.011,.014),edge);
+            glass+=glance+float3(1.,.71,.42)*sunGlint*.36;
+            return mix(glass,float3(.012,.014,.017)+horizon(glassRay,dome,1.35)*.021,gasket);
         }
         return sky(reflection)*.18;
     }
-    if(o.kind==16){
-        float2 weave=l.xz*142.;
-        float fibre=sin(weave.x+weave.y)*sin(weave.x-weave.y);
-        float visible=1.-saturate(length(fwidth(weave))*.24);
-        return (float3(.025,.028,.031)+.005*fibre*visible)
-               *(0.40+0.68*saturate(dot(n,sun)))+sky(reflection)*.018;
+    if(o.kind==21){
+        float band=l.y+0.15*l.z+.018*abs(l.x);
+        float mask=1.-smoothstep(.704,.726,band);
+        float pin=smoothstep(.735,.738,band)*(1.-smoothstep(.741,.744,band));
+        float3 paint=mix(c,float3(.024,.033,.044),mask);
+        paint=mix(paint,float3(.77,.74,.66),pin*.85);
+        float facing=saturate(dot(view,n));
+        float flake=hash(floor(l.xy*1100.))-.5;
+        float diffuse=.42+.90*saturate(dot(n,sun));
+        float spec=powr(saturate(dot(reflection,sun)),78.);
+        return paint*diffuse*(1.+.022*flake)
+            +sky(reflection)*(.042+.16*powr(1.-facing,3.8))+float3(1.05,.82,.59)*spec;
     }
-    if(o.kind==17) return sky(reflection)*.29+float3(.028,.033,.039);
+    if(o.kind==4||o.kind==18||o.kind==20){
+        bool fabric=o.kind==18;
+        float2 fibres=(fabric?l.xy:l.xy+l.z*.22)*(fabric?890.:640.);
+        float shade=sin(fibres.x+fibres.y)*sin(fibres.x-fibres.y);
+        float filter=1.-saturate(length(fwidth(fibres))*.38);
+        float spec=powr(saturate(dot(reflection,sun)),fabric?22.:61.);
+        float3 base=c*(.74+.68*saturate(dot(n,sun))+.27*shade*filter);
+        if(fabric){
+            float seam=l.z-.172+.047*abs(l.x);
+            float stitch=fract(l.y*465.+l.x*32.);
+            base+=float3(.37,.21,.115)*step(.70,stitch)*(1.-smoothstep(.0008,.0019,abs(seam)));
+        }
+        return base+sky(reflection)*(fabric?.016:.044)+spec*(fabric?.058:.17);
+    }
     if(o.kind==5){
-        float2 uv=fract(l.xy*float2(42,112));
-        return uv.x<.75&&uv.y<.63 ? float3(.13,.41,.42):float3(.008);
+        float2 uv=(l.xy-float2(0.,.782))/float2(.132,.072)+.5;
+        float2 digit=abs((uv-float2(.50,.50))*float2(1.0,.65));
+        float dx=uv.x-.50,dy=uv.y-.50;
+        bool six=u.x==3&&u.y>=u.z;
+        bool horizontal=digit.x<.072 && (abs(dy)<.024||abs(abs(dy)-.26)<.024);
+        bool vertical=abs(digit.x-.086)<.012&&abs(dy)>.045&&abs(dy)<.235
+                      && (dx<0. ? dy>0.||six : dy<0.);
+        float3 ink=float3(.012,.035,.038);
+        float3 screen=ink+float3(.22,.62,.56)*float(horizontal||vertical);
+        float bar=min(abs(fract(uv.x*21.)-.5),abs(fract(uv.x*33.)-.5));
+        if((uv.y>.85||uv.y<.14)&&uv.x>.11&&uv.x<.89&&bar<.16)
+            screen+=float3(.15,.43,.36);
+        if(uv.x>.08&&uv.x<.28&&uv.y>.34&&uv.y<.70&&fract(uv.y*34.)<.30)
+            screen+=float3(.083,.32,.28);
+        if(uv.x>.72&&uv.x<.92&&uv.y>.36&&uv.y<.68&&fract(uv.y*28.)<.28)
+            screen+=float3(.24,.25,.12);
+        return screen+sky(reflection)*.035;
     }
-    if(o.kind==6||o.kind==7)return c*1.9;
+    if(o.kind==6){
+        float drop=u.x==3 ? smoothstep(-.040,.015,u.y-u.z)*(1.-smoothstep(.029,.83,u.y-u.z)) : 0.;
+        return mix(c*.09,c*1.39,step(abs(l.x+.08),.154-.085*drop));
+    }
+    if(o.kind==19)return c*(.44+.64*saturate(dot(n,sun)))+sky(reflection)*.031;
+    if(o.kind==7)return c*1.9;
     float diffuse=saturate(dot(n,sun));
     float ndv=saturate(dot(n,view));
     float fresnel=powr(1.-ndv,5.);

@@ -27,6 +27,21 @@ for shot in "${shots[@]}"; do
                            loaded-dipping > 3 && ignition-air > 3) }' ||
             { echo "Expected an audible ignition cut and recovery during the first cockpit shift." >&2; exit 1; }
     fi
+    if [[ "$shot" == driver ]]; then
+        cue_level() {
+            ffmpeg -nostdin -hide_banner -ss "$1" -i "$movie" -vn \
+                -af "atrim=duration=0.016667,bandpass=f=$2:t=h:w=$3,volumedetect" -f null - 2>&1 |
+                awk '/mean_volume:/ {print $(NF-1)}'
+        }
+        click=$(cue_level 2.2 3200 160)
+        before_click=$(cue_level 2.175 3200 160)
+        radio=$(cue_level 2.56 1850 130)
+        after_radio=$(cue_level 2.96 1850 130)
+        awk -v click="$click" -v before="$before_click" -v radio="$radio" -v after="$after_radio" \
+            'BEGIN { exit !(click != "" && before != "" && radio != "" && after != "" &&
+                           click-before > 12 && radio-after > 7) }' ||
+            { echo "Expected a synchronized paddle click and a short radio squelch." >&2; exit 1; }
+    fi
     if [[ "$shot" == finish ]]; then
         # The crowd enters with the winning nose at 1.4 seconds, on frame 84.
         # Isolate clapping from the lower engine tones and compare entire frame windows.
