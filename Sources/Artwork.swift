@@ -96,7 +96,7 @@ struct Poster {
     }
     let text = label(title, 177, .black, -2)
     let size = text.size()
-    let scale = min(1, 540 / max(1, size.width))
+    let scale = min(1, 506 / max(1, size.width))
     let rise = 1 - ease(0, 0.17)
     group(80, 352 + rise * 48, scale: scale) {
       c.setAlpha(1 - 0.55 * rise)
@@ -163,9 +163,37 @@ struct Poster {
   }
 }
 
-func drawArtwork(title: String, motion: String, progress: Double) {
+extension Poster {
+  func background(for motion: String) -> CGColor {
+    switch motion {
+    case "bounce": return blue
+    case "play": return yellow
+    default: return cream
+    }
+  }
+
+  func scene(_ title: String, motion: String, nextMotion: String?) {
+    box(0, 0, 1280, 720, 0, background(for: motion))
+    let accent = motion == "bounce" ? yellow : (motion == "play" ? blue : coral)
+    let wipe = nextMotion == nil ? 0 : ease(0.9, 1)
+    group(0, 0) {
+      c.setAlpha(0.72 + 0.28 * ease(0, 0.08))
+      c.beginTransparencyLayer(auxiliaryInfo: nil)
+      lettering(title, foreground: motion == "bounce" ? cream : ink, accent: accent)
+      switch motion {
+      case "bounce": bounce()
+      case "play": film()
+      default: notebook()
+      }
+      c.endTransparencyLayer()
+    }
+    if let nextMotion, wipe > 0 {
+      dot(942, 360, 1030 * wipe, background(for: nextMotion))
+    }
+  }
+}
+
+func drawArtwork(title: String, motion: String, progress: Double, nextMotion: String? = nil) {
   let poster = Poster(c: NSGraphicsContext.current!.cgContext, t: progress)
-  poster.box(0, 0, 1280, 720, 0, poster.cream)
-  poster.lettering(title, foreground: poster.ink, accent: poster.coral)
-  poster.notebook()
+  poster.scene(title, motion: motion, nextMotion: nextMotion)
 }
