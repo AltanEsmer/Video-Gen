@@ -17,22 +17,11 @@ func smooth(_ x: Double) -> Double {
   return u * u * (3 - 2 * u)
 }
 func ramp(_ a: Double, _ b: Double, _ t: Double) -> Double { smooth((t - a) / (b - a)) }
-func mix(_ a: Double, _ b: Double, _ t: Double) -> Double { a + (b - a) * t }
 func color(_ hex: Int, _ a: Double = 1) -> CGColor {
   CGColor(
     srgbRed: Double(hex >> 16) / 255, green: Double(hex >> 8 & 255) / 255,
     blue: Double(hex & 255) / 255, alpha: a)
 }
-func hash(_ index: Int) -> Double {
-  var n = UInt32(truncatingIfNeeded: index) &* 0x45d9f3b
-  n = (n ^ (n >> 16)) &* 0x45d9f3b
-  return Double(n ^ (n >> 16)) / Double(UInt32.max)
-}
-func noise(_ x: Double) -> Double {
-  let i = Int(floor(x))
-  return mix(hash(i), hash(i + 1), smooth(x - Double(i)))
-}
-
 let space = CGColorSpace(name: CGColorSpace.sRGB)!
 let dark = 0x060a11
 struct Canvas {
@@ -49,22 +38,6 @@ struct Canvas {
   func rect(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ fill: CGColor) {
     c.setFillColor(fill)
     c.fill(CGRect(x: x, y: y, width: w, height: h))
-  }
-  func stroke(_ pts: [CGPoint], _ tint: CGColor, _ width: Double = 1) {
-    c.setStrokeColor(tint)
-    c.setLineWidth(width)
-    c.addLines(between: pts)
-    c.strokePath()
-  }
-  func disc(_ x: Double, _ y: Double, _ r: Double, _ tint: CGColor) {
-    c.setFillColor(tint)
-    c.fillEllipse(in: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
-  }
-  func gradient(_ colors: [CGColor], _ top: Double, _ bottom: Double) {
-    let gradient = CGGradient(colorsSpace: space, colors: colors as CFArray, locations: nil)!
-    c.drawLinearGradient(
-      gradient, start: CGPoint(x: 0, y: top), end: CGPoint(x: 0, y: bottom),
-      options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
   }
   func glow(_ x: Double, _ y: Double, _ radius: Double, _ rgb: Int, _ strength: Double) {
     let center = CGPoint(x: x, y: y)
@@ -162,7 +135,7 @@ else {
     userInfo: [NSLocalizedDescriptionKey: "Choose a valid look and beats of 0.1 to 300 seconds."])
 }
 let still = CommandLine.arguments.count > 2
-let width = still ? 1920 : 1280
+let width = still || ProcessInfo.processInfo.environment["LAUNCH_HD"] == "1" ? 1920 : 1280
 let height = width * 9 / 16
 let graphics = CGContext(
   data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
@@ -170,6 +143,8 @@ let graphics = CGContext(
 graphics.translateBy(x: 0, y: CGFloat(height))
 graphics.scaleBy(x: Double(width) / 1280, y: -Double(width) / 1280)
 NSGraphicsContext.current = NSGraphicsContext(cgContext: graphics, flipped: true)
+let scale = still ? 1 : 2
+let alpine = try AlpineScene(width: width * scale, height: height * scale)
 let canvas = Canvas(c: graphics)
 if still {
   canvas.landscape(0.8, look)
