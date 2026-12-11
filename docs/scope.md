@@ -1,6 +1,12 @@
 # Video-Gen harness scope
 
-## Confirmed
+## Creative direction
+
+Build a general-purpose video creation system, beginning with product launches. Support [three review modes](adr/0004-choose-how-to-review-a-film.md). Use the [second brief](../concepts/launch/README.md) to test whether shared components and custom animation can carry a single visual idea across a longer film. Character-driven ads are a future use case.
+
+The first cut shipped in [PR #7](https://github.com/AltanEsmer/Video-Gen/pull/7). The [timing revision](https://github.com/AltanEsmer/Video-Gen/issues/6) remains open. Work on the new concept can proceed independently. The launch study experiments with Metal terrain and locally synthesized stereo audio. These capabilities are isolated from the original render command. Imported footage remains a proposal.
+
+## First example
 
 - Use Astra 6.3 within the existing Codex allowance and render locally. The project has no added spend on paid APIs, subscriptions, hosted rendering, or free trials.
 - Start with a small motion-graphics video. Use animated text, shapes, and diagrams, with the option to add user-provided screenshots or images as the workflow grows.

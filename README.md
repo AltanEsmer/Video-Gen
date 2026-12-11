@@ -6,6 +6,10 @@ Video-Gen turns a written brief into a motion-graphics video on macOS. Astra 6.3
 
 [Download *From Brief to Video*](https://raw.githubusercontent.com/AltanEsmer/Video-Gen/main/examples/from-brief-to-video.mp4) · 10 seconds · 720p · silent
 
+## Next film
+
+[Video-Gen launch](concepts/launch/README.md) is a 30-second Director-mode study with a 3D alpine sunrise and original stereo score. The revised 1080p cut is ready for creative review. Autonomous and Studio modes offer different review points for other briefs.
+
 ## Start here
 
 - Read the [scope](docs/scope.md) for the agreed constraints and the [harness design](docs/harness-design.md) for the build order and acceptance checks.
@@ -16,6 +20,7 @@ Video-Gen turns a written brief into a motion-graphics video on macOS. Astra 6.3
 1. [Save editable timelines separately from rendering](docs/adr/0001-save-timelines-separately-from-rendering.md)
 2. [Use Astra 6.3 for authoring and render locally on macOS](docs/adr/0002-render-locally-on-macos.md)
 3. [Prove revisions with one timing change](docs/adr/0003-verify-a-timing-only-revision.md)
+4. [Choose a review mode for each film](docs/adr/0004-choose-how-to-review-a-film.md)
 
 ## Render *From Brief to Video*
 

@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+look=${1:-afterglow}
+case "$look" in afterglow|ink|signal) ;; *) echo "Choose afterglow, ink or signal." >&2; exit 2 ;; esac
+out="../../renders/launch-$look"
+mkdir -p "$out"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+swiftc -O main.swift Landscape.swift Score.swift -o "$work/study"
+size=1280x720
+if [[ "${LAUNCH_HD:-0}" == 1 ]]; then size=1920x1080; fi
+LAUNCH_SCORE="$work/score.f32" "$work/study" "$look"
+for style in afterglow ink signal; do
+    "$work/study" "$style" "$work/$style.png"
+done
+"$work/study" "$look" | ffmpeg -nostdin -v error -xerror -f rawvideo -pix_fmt rgba \
+    -s "$size" -framerate 24 -i - -f f32le -ar 48000 -ac 2 -i "$work/score.f32" \
+    -c:a aac -b:a 256k -c:v libx264 -preset fast -crf 15 \
+    -pix_fmt yuv420p -movflags +faststart "$work/animatic.mp4"
+ffmpeg -nostdin -v error -xerror -i "$work/animatic.mp4" -f null -
+ffprobe -v error -show_entries stream=codec_type,width,height,duration,nb_frames -of csv=p=0 "$work/animatic.mp4"
+dest=$(mktemp -d "$out/preview.XXXXXXXX")
+mv "$work"/*.png "$work/animatic.mp4" "$dest/"
+cd "$dest" && pwd

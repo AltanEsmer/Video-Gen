@@ -1,5 +1,13 @@
 # Video-Gen harness design
 
+## Working on a longer film
+
+Start with the audience, promise, duration and [review mode](adr/0004-choose-how-to-review-a-film.md). Map each scene to the question it answers for the viewer. Identify what carries through each cut, such as a line, an object or a camera move. In Director mode, bring the creator style frames and an animatic before investing in final shots.
+
+Use the [launch study](../concepts/launch/README.md) to evaluate the next steps. Test a scene in isolation, check its entry and exit against its neighbors, then review the whole cut. For longer projects, measure the cost of rerendering a change before adding caching. Check whether a change to one scene can preserve the timing and appearance of unrelated scenes.
+
+The shared renderer supports three motions and a silent 720p output. The launch study separately renders a 3D landscape on the GPU and times a synthesized score to the storyboard. Scene-level rendering, general audio mixing and caching remain future work. Keep the existing command and first fixture reproducible while exploring them.
+
 ## What the harness does
 
 The harness gives Astra 6.3 a repeatable way to turn a brief into a cut you can watch and revise. It connects a written brief, a saved timeline, one local render command, and a review step.

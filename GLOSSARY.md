@@ -23,3 +23,15 @@ The ordered beats of a video, including their duration, visible content, and mot
 ### Revision
 
 A requested change to a previous version of the same video.
+
+### Scene
+
+A continuous part of a film with a shared setting or visual idea. It can contain several beats.
+
+### Style frame
+
+A still image that proposes the look of a key moment, including light, composition, color and type.
+
+### Animatic
+
+A rough timed version of the storyboard for judging pacing, transitions and story before producing the finished cut.
