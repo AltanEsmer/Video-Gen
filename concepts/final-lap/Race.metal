@@ -74,8 +74,8 @@ Rig camera(float4 u){
         case 3:
             if(t<u.z) {
                 float drift=smoothstep(.15,max(.27,u.z-.08),t);
-                r={float3(.025-.042*drift,.904+.006*drift,.210-.016*drift),
-                   float3(-.007*drift,.895,-.055),3.20+.14*drift};
+                r={float3(.016-.027*drift,.901+.005*drift,.183-.013*drift),
+                   float3(-.007*drift,.895,-.055),4.31+.47*drift};
             }else{
                 float reveal=smoothstep(u.z+.42,u.z+1.92,t);
                 r={float3(-.027+.025*reveal,.942+.018*reveal,.025),
@@ -87,7 +87,7 @@ Rig camera(float4 u){
             float sweep=sin(t*.628319);
             float approach=1.-smoothstep(0.,1.4,t);
             r={float3(-8.8+1.4*sweep,1.12+.27*t,10.1+.36*lead),
-                float3(1.10,.57,.45*lead+.22+1.23*approach),2.46+1.24*sweep-.18*approach-.41*exp(-2.*(t-.91)*(t-.91))};
+                float3(1.10,.57,.45*lead+.22+1.23*approach+.72*exp(-1.45*(t-3.35)*(t-3.35))),2.46+1.24*sweep-.18*approach-.41*exp(-2.*(t-.91)*(t-.91))+1.08*exp(-1.35*(t-2.7)*(t-2.7))};
             break;
         }
         default: {
@@ -165,6 +165,9 @@ vertex Surface projectRace(uint i [[vertex_id]],uint id [[instance_id]],
         }
         q.x+=bend(q.z,u);
     }else{
+        if((p.w==21||p.w==3) && !(u.x==3||u.x==1)){
+            q.y+=.047+.006*sin(u.y*13.);
+        }
         float2 pos=offset(id,u);
         float phase = cornerTime(u) + pos.y/47.;
         float load=u.x==2?exp(-phase*phase*3.8):0.;
@@ -494,15 +497,15 @@ float3 car(Surface o,float4 u,float3 view,texture2d<float> visor,texture2d<float
     if(o.kind==3){
         if(u.x==3&&u.y<u.z){
             constexpr sampler linearFilter(coord::normalized,filter::linear,address::clamp_to_edge);
-            float2 uv=float2(.545-l.x*3.60,.53-(l.y-.895)*6.26);
+            float2 uv=float2(.545-l.x*6.86,.53-(l.y-.895)*9.24);
             float search=smoothstep(.31,.77,u.y)-.56*smoothstep(1.34,1.93,u.y);
             float2 left=(uv-float2(.280,.52))*float2(23.,31.);
             float2 right=(uv-float2(.815,.52))*float2(23.,31.);
             float weight=max(exp(-dot(left,left)),exp(-dot(right,right)));
             uv+=float2(-.017*search,.004*search)*weight;
             float3 face=visor.sample(linearFilter,uv).rgb;
-            float2 aperture=float2(l.x/.138,(l.y-.895)/.0465);
-            float edge=smoothstep(.69,.93,dot(aperture,aperture));
+            float2 aperture=float2(l.x/.097,(l.y-.895)/.0435);
+            float edge=smoothstep(.48,.74,dot(aperture,aperture));
             float gasket=smoothstep(.94,1.10,dot(aperture,aperture));
             float brow=1.-smoothstep(.911,.947,l.y);
             float sweep=.88+.16*smoothstep(-.14,.11,l.x+.05*sin(u.y*2.7));
@@ -512,12 +515,15 @@ float3 car(Surface o,float4 u,float3 view,texture2d<float> visor,texture2d<float
             float fresnel=powr(1.-saturate(dot(view,n)),3.45);
             float veilBand=exp(-powr(abs(glassRay.y+.027+.036*cos(u.y*1.7+glassRay.x*2.))*9.5,2.));
             float shadowBar=.46+.54*smoothstep(-.19,.74,sin(glassRay.x*8.+u.y*3.6));
-            float3 glance=horizon(glassRay,dome,1.08)*(.015+.115*fresnel+.038*veilBand*shadowBar)
+            float3 glance=horizon(glassRay,dome,1.08)*(.053+.172*fresnel+.048*veilBand*shadowBar)
                 *mix(.62,1.22,smoothstep(.904,.939,l.y));
             float sunGlint=powr(saturate(dot(glassRay,sun)),130.);
-            float3 glass=mix(face*(1.26+.14*brow)*sweep,float3(.009,.011,.014),edge);
-            glass+=glance+float3(1.,.71,.42)*sunGlint*.36;
-            return mix(glass,float3(.012,.014,.017)+horizon(glassRay,dome,1.35)*.021,gasket);
+            float3 glass=mix(face*(.77+.09*brow)*sweep,float3(.009,.011,.014),edge);
+            float skyline=smoothstep(.001,.036,l.y-.894);
+            float2 reflected=float2(glassRay.x*.16+travel(u)*.003,.39-glassRay.y*.23);
+            float3 tribune=seating.sample(horizonSampler,reflected,level(2.4)).rgb;
+            glass+=tribune*.19*skyline+glance+float3(1.,.71,.42)*sunGlint*.36;
+            return mix(glass,float3(.009,.011,.014)+horizon(glassRay,dome,1.35)*.071,gasket);
         }
         return sky(reflection)*.18;
     }
@@ -525,7 +531,9 @@ float3 car(Surface o,float4 u,float3 view,texture2d<float> visor,texture2d<float
         float band=l.y+0.15*l.z+.018*abs(l.x);
         float mask=1.-smoothstep(.704,.726,band);
         float pin=smoothstep(.735,.738,band)*(1.-smoothstep(.741,.744,band));
-        float3 paint=mix(c,float3(.024,.033,.044),mask);
+        if(o.id==2)c=float3(.052,.15,.87);
+        if(o.id==3)c=float3(.94,.89,.76);
+        float3 paint=mix(c*float3(.88,.52,.45),float3(.024,.033,.044),mask);
         paint=mix(paint,float3(.77,.74,.66),pin*.85);
         float facing=saturate(dot(view,n));
         float flake=hash(floor(l.xy*1100.))-.5;
