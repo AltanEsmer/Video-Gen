@@ -220,12 +220,24 @@ private func samples(for beat: Timeline.Beat, index: Int) -> [Float] {
       let motor = hero.sample(
         rpm: state.rpm, load: state.load, doppler: 1,
         filtered: true, air: noise.high)
-      let breath = pow(0.5 + 0.5 * sin(cycle * 0.62 * time - 1.1), 2)
+      let inhale = pow(0.5 + 0.5 * sin(cycle * 0.72 * time - 0.41), 3)
+      let exhale = envelope(offset - 0.47, attack: 0.140, fall: 0.22)
+      let breathing = (noise.warm + noise.low * 0.34) * (0.25 + 0.80 * inhale + 0.59 * exhale)
+      mix.add(motor * (0.38 + 0.14 * bounded(offset / 1.08)) + breathing, pan: -0.07)
+
       let click = sin(cycle * 3_200 * offset) * envelope(offset, attack: 0.0015, fall: 0.027)
-      let radio = (noise.high + other.warm) * envelope(offset - 0.34, attack: 0.028, fall: 0.12)
-      mix.add(0.52 * motor + noise.warm * (0.62 + 0.73 * breath), pan: -0.06)
-      mix.add(click * 0.61, pan: 0.55)
-      mix.add(radio * 0.26, pan: -0.35)
+      let spring = sin(cycle * 1_360 * offset) * envelope(offset, attack: 0.0007, fall: 0.013)
+      mix.add(click * 0.56 + spring * 0.27, pan: 0.55)
+
+      let interference = offset - 0.347
+      let squelch =
+        sin(cycle * 1_850 * interference)
+        * envelope(
+          interference, attack: 0.003, fall: 0.021)
+      let staticGate =
+        envelope(interference, attack: 0.014, fall: 0.077)
+        + envelope(interference - 0.078, attack: 0.009, fall: 0.038)
+      mix.add(squelch * 0.22 + (noise.high + other.warm * 1.6) * staticGate * 0.22, pan: -0.47)
 
     case 4:
       let pan = -tanh((time - 2.5) * 1.3) * 0.86

@@ -110,6 +110,86 @@ private struct Geometry {
     rod(V(side * 0.15, 0.58, axle - 0.18), V(cx, 0.21, axle), 0.022, black, 8)
   }
 
+  mutating func steering() {
+    // Layer a machined lip behind the carbon face. Both use the same wheel pivot.
+    let rim: [SIMD2<Float>] = [
+      [-0.133, 0.714], [-0.151, 0.727], [-0.159, 0.751], [-0.164, 0.811],
+      [-0.153, 0.839], [-0.135, 0.853], [-0.112, 0.856], [-0.088, 0.847],
+      [0.088, 0.847], [0.112, 0.856], [0.135, 0.853], [0.153, 0.839],
+      [0.164, 0.811], [0.159, 0.751], [0.151, 0.727], [0.133, 0.714],
+      [0.101, 0.706], [0, 0.697], [-0.101, 0.706],
+    ]
+    for (index, edge) in rim.enumerated() {
+      let next = rim[(index + 1) % rim.count]
+      let front = V(edge.x * 0.98, 0.78 + (edge.y - 0.78) * 0.95, 0.209)
+      let frontNext = V(next.x * 0.98, 0.78 + (next.y - 0.78) * 0.95, 0.209)
+      let shoulder = V(edge.x, edge.y, 0.217)
+      let shoulderNext = V(next.x, next.y, 0.217)
+      let back = V(edge.x * 0.93, 0.78 + (edge.y - 0.78) * 0.92, 0.253)
+      let backNext = V(next.x * 0.93, 0.78 + (next.y - 0.78) * 0.92, 0.253)
+      quad(front, frontNext, shoulderNext, shoulder, V(0.063, 0.068, 0.076), 4)
+      quad(shoulder, shoulderNext, backNext, back, black, 4)
+      for point in [V(0, 0.78, 0.209), frontNext, front] {
+        data.append(Q(point, 4))
+        data.append(Q(V(0, 0, -1), group))
+        data.append(Q(black, 0))
+      }
+    }
+    box(V(0, 0.783, 0.207), V(0.146, 0.083, 0.009), V(0.013, 0.016, 0.018), 4)
+    quad(
+      V(-0.066, 0.746, 0.202), V(0.066, 0.746, 0.202), V(0.066, 0.818, 0.202),
+      V(-0.066, 0.818, 0.202), black, 5)
+    for i in -7...7 {
+      let rgb: V = i > 4 ? [0.18, 0.35, 1] : i > 0 ? [1, 0.04, 0.016] : [0.12, 1, 0.33]
+      box(V(Float(i) * 0.0095, 0.834, 0.205), V(0.0061, 0.0040, 0.003), rgb, 6)
+    }
+    for side: Float in [-1, 1] {
+      shell(
+        [
+          Q(0.166, 0.775, 0.013, 0.036), Q(0.182, 0.779, 0.028, 0.054),
+          Q(0.209, 0.784, 0.024, 0.060), Q(0.239, 0.784, 0.012, 0.050),
+        ], V(0.026, 0.029, 0.034), 18, side * 0.164)
+      for finger in 0..<4 {
+        let y = 0.738 + 0.024 * Float(finger)
+        let x = side * (0.157 - 0.005 * sin(Float(finger)))
+        shell(
+          [
+            Q(0.161, y + 0.005, 0.0097, 0.0083),
+            Q(0.174, y + 0.008, 0.020, 0.0089),
+            Q(0.197, y + 0.004, 0.0203, 0.0093),
+            Q(0.221, y, 0.0173, 0.0092),
+            Q(0.243, y + 0.007, 0.0068, 0.0054),
+          ], V(0.036, 0.038, 0.041), 18, x)
+      }
+      rod(V(side * 0.192, 0.631, -0.003), V(side * 0.170, 0.746, 0.177), 0.033, black, 18)
+      rod(V(side * 0.167, 0.788, 0.184), V(side * 0.125, 0.817, 0.191), 0.013, black, 18)
+      rod(V(side * 0.084, 0.774, 0.267), V(side * 0.158, 0.784, 0.256), 0.009, black, 20)
+      let controls: [(Float, Float, Float, V)] = [
+        (0.108, 0.814, 0.0075, V(0.72, 0.048, 0.019)),
+        (0.123, 0.780, 0.0075, V(0.085, 0.31, 0.55)),
+        (0.108, 0.746, 0.0075, V(0.56, 0.43, 0.09)),
+        (0.089, 0.730, 0.012, V(0.032, 0.036, 0.043)),
+        (0.089, 0.836, 0.0035, steel),
+      ]
+      for (position, y, radius, rgb) in controls {
+        let x = side * position
+        rod(V(x, y, 0.195), V(x, y, 0.213), radius, rgb, 19)
+        let hub = V(x, y, 0.192)
+        for index in 0..<8 {
+          let angle = Float(index) * .pi / 4
+          let next = Float(index + 1) * .pi / 4
+          let first = V(x + radius * cos(angle), y + radius * sin(angle), 0.195)
+          let second = V(x + radius * cos(next), y + radius * sin(next), 0.195)
+          for point in [hub, second, first] {
+            data.append(Q(point, 19))
+            data.append(Q(V(0, 0, -1), group))
+            data.append(Q(rgb, 0))
+          }
+        }
+      }
+    }
+  }
+
   mutating func car() {
     group = 1
     box(V(0, 0.085, -0.41), V(1.54, 0.067, 3.10), black)
@@ -133,37 +213,14 @@ private struct Geometry {
       [
         Q(-0.355, 0.868, 0.01, 0.02), Q(-0.31, 0.87, 0.123, 0.13), Q(-0.21, 0.865, 0.159, 0.17),
         Q(-0.084, 0.859, 0.13, 0.14), Q(-0.027, 0.84, 0.014, 0.018),
-      ], paint)
+      ], paint, 21)
     shell(
       [
         Q(-0.216, 0.893, 0.16, 0.053), Q(-0.10, 0.893, 0.15, 0.066), Q(-0.038, 0.893, 0.106, 0.06),
         Q(-0.013, 0.893, 0.055, 0.052), Q(-0.003, 0.893, 0.00001, 0.00001),
       ], black, 3)
-    // Steering wheel with shift LEDs and textured grips
-    box(V(0, 0.78, 0.238), V(0.30, 0.159, 0.048), black, 4)
-    box(V(0, 0.785, 0.21), V(0.15, 0.089, 0.01), black, 5)
-    for i in -7...7 {
-      box(
-        V(Float(i) * 0.012, 0.845, 0.21), V(0.008, 0.007, 0.006),
-        i > 4 ? V(0.16, 0.3, 1) : i > 0 ? V(1, 0.03, 0.01) : V(0.1, 1, 0.24), 6)
-    }
+    steering()
     for s: Float in [-1, 1] {
-      box(V(s * 0.144, 0.786, 0.218), V(0.05, 0.17, 0.078), black, 4)
-      for j in 0..<4 {
-        let y: Float = 0.735 + 0.029 * Float(j)
-        shell(
-          [
-            Q(0.131, y, 0.012, 0.012), Q(0.153, y, 0.037, 0.016), Q(0.197, y, 0.044, 0.015),
-            Q(0.226, y, 0.021, 0.012),
-          ], black, 4, s * 0.151)
-      }
-      rod(V(s * 0.191, 0.655, 0.076), V(s * 0.155, 0.77, 0.165), 0.054, black, 4)
-      rod(V(s * 0.172, 0.784, 0.16), V(s * 0.113, 0.808, 0.172), 0.019, black, 4)
-      for j in 0...2 {
-        box(
-          V(s * 0.106, 0.744 + 0.036 * Float(j), 0.203), V(0.021, 0.019, 0.016),
-          [paint, white, V(0.01, 0.2, 0.9)][j], 4)
-      }
       shell(
         [
           Q(-1.58, 0.265, 0.09, 0.10), Q(-1.01, 0.29, 0.235, 0.155), Q(-0.44, 0.352, 0.32, 0.217),
@@ -271,7 +328,7 @@ final class Picture {
         userInfo: [NSLocalizedDescriptionKey: "Metal is required for the study."])
     }
     visor = try MTKTextureLoader(device: device).newTexture(
-      URL: URL(fileURLWithPath: "driver-level.jpg"),
+      URL: URL(fileURLWithPath: "driver-eyes.jpg"),
       options: [.SRGB: true, .origin: MTKTextureLoader.Origin.topLeft])
     self.queue = queue
     self.width = width
