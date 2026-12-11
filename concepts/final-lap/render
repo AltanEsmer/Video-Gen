@@ -62,6 +62,7 @@ else
         -vf scale=out_color_matrix=bt709:out_range=tv
         -c:v libx264 -preset fast -crf 16 -pix_fmt yuv420p
         -color_primaries bt709 -color_trc bt709 -colorspace bt709
+        -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709
     )
 fi
 
