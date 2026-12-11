@@ -18,4 +18,18 @@ sound=$(ffprobe -v error -select_streams a \
     -show_entries stream=codec_name,sample_rate,channels,duration -of csv=p=0 "$output")
 [[ "$sound" == aac,48000,2,5.000000 ]] || { echo "Unexpected sound: $sound" >&2; exit 1; }
 ffmpeg -nostdin -v error -xerror -i "$output" -f null -
+
+channel_level() {
+    ffmpeg -nostdin -hide_banner -ss "$1" -i "$output" -vn \
+        -af "atrim=duration=0.4,pan=mono|c0=c$2,volumedetect" -f null - 2>&1 |
+        awk '/mean_volume:/ { print $(NF-1) }'
+}
+# Cars enter from screen right and travel to screen left past the microphone.
+approach_left=$(channel_level 1.15 0)
+approach_right=$(channel_level 1.15 1)
+exit_left=$(channel_level 3.45 0)
+exit_right=$(channel_level 3.45 1)
+awk -v al="$approach_left" -v ar="$approach_right" -v el="$exit_left" -v er="$exit_right" \
+    'BEGIN { exit !(ar != "" && al != "" && er != "" && el != "" && ar-al > 3 && el-er > 3) }' ||
+    { echo "Expected the engines to sweep from right to left." >&2; exit 1; }
 printf 'Verified five-second corner sample with 720p60 picture and stereo sound.\n'
