@@ -232,12 +232,13 @@ final class Picture {
   private let roadCount: Int
   private let carCount: Int
   private let visor: MTLTexture
-  private let rgba: MTLTexture
+  private let output: MTLTexture
+  private let hdr: Bool
   private let pass = MTLRenderPassDescriptor()
   private let width: Int
   private let height: Int
 
-  init(width: Int, height: Int) throws {
+  init(width: Int, height: Int, hdr: Bool) throws {
     guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
       throw NSError(
         domain: "Race", code: 1,
@@ -249,6 +250,7 @@ final class Picture {
     self.queue = queue
     self.width = width
     self.height = height
+    self.hdr = hdr
     let lib = try device.makeLibrary(
       source: String(contentsOfFile: "Race.metal", encoding: .utf8), options: nil)
     exposure = try device.makeComputePipelineState(function: lib.makeFunction(name: "exposeRace")!)
@@ -264,10 +266,13 @@ final class Picture {
     z.isDepthWriteEnabled = true
     depth = device.makeDepthStencilState(descriptor: z)!
     let tex = MTLTextureDescriptor.texture2DDescriptor(
-      pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+      pixelFormat: hdr ? .rgba16Unorm : .bgra8Unorm, width: width, height: height, mipmapped: false)
     tex.usage = .shaderWrite
     tex.storageMode = .shared
-    rgba = device.makeTexture(descriptor: tex)!
+    guard let output = device.makeTexture(descriptor: tex) else {
+      throw RenderError("Metal could not allocate the output texture for the selected profile.")
+    }
+    self.output = output
     tex.storageMode = .private
     tex.pixelFormat = .rgba16Float
     tex.usage = [.renderTarget, .shaderRead]
@@ -321,9 +326,9 @@ final class Picture {
       meter.setComputePipelineState(exposure)
       meter.setTexture(light, index: 0)
       meter.setTexture(accumulated, index: 1)
-      meter.setTexture(rgba, index: 2)
-      var sample = SIMD2<UInt32>(UInt32(i), UInt32(samples))
-      meter.setBytes(&sample, length: 8, index: 0)
+      meter.setTexture(output, index: 2)
+      var sample = SIMD4<UInt32>(UInt32(i), UInt32(samples), hdr ? 1 : 0, 0)
+      meter.setBytes(&sample, length: MemoryLayout.size(ofValue: sample), index: 0)
       meter.dispatchThreads(
         MTLSize(width: width, height: height, depth: 1),
         threadsPerThreadgroup: MTLSize(width: 16, height: 8, depth: 1))
@@ -332,10 +337,11 @@ final class Picture {
     job.commit()
     job.waitUntilCompleted()
     if let error = job.error { throw error }
-    var bytes = Data(count: width * height * 4)
+    let bytesPerRow = width * (hdr ? 8 : 4)
+    var bytes = Data(count: bytesPerRow * height)
     bytes.withUnsafeMutableBytes { b in
-      rgba.getBytes(
-        b.baseAddress!, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height),
+      output.getBytes(
+        b.baseAddress!, bytesPerRow: bytesPerRow, from: MTLRegionMake2D(0, 0, width, height),
         mipmapLevel: 0)
     }
     return bytes
