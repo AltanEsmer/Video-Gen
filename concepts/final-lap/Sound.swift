@@ -42,28 +42,44 @@ private struct Stereo {
 private struct Engine {
   var phase = 0.0
   var spool = 0.0
+  var intake = 0.0
+  var turboLoad = 0.0
   var resonant = 0.0
+  var pressure = [Double](repeating: 0, count: 53)
+  var exhaustHead = 0
   var delay = [Double](repeating: 0, count: 40)
   var head = 0
 
   mutating func sample(rpm: Double, load: Double, doppler: Double, filtered: Bool, air: Double)
     -> Double
   {
-    // Three firing impulses per revolution for a four-stroke V6.
-    phase += cycle * (rpm / 60) * doppler / Double(sampleRate)
-    if phase >= cycle { phase -= cycle }
-    spool += cycle * (510 + rpm * 0.088) * doppler / Double(sampleRate)
-    if spool >= cycle { spool -= cycle }
-
-    let crank = 0.18 * sin(phase) + 0.06 * sin(phase * 2 + 0.4)
+    let revolution = cycle * (rpm / 60) * doppler / Double(sampleRate)
+    // Keep both revolutions of a four-stroke cycle for cylinder variations.
+    phase += revolution
+    if phase >= 2 * cycle { phase -= 2 * cycle }
+    let firingPhase = 3 * phase
+    let imbalance = 1 + 0.076 * sin(phase * 0.5) + 0.045 * sin(phase + 0.92)
     let pulse =
-      0.51 * sin(phase * 3) + 0.20 * sin(phase * 6 + 0.7)
-      + 0.12 * sin(phase * 9 + 1.7) + 0.06 * sin(phase * 12 + 0.3)
-    let exhaust = tanh((crank + pulse) * (1.3 + load * 0.7))
-    let turbo = (0.025 * sin(spool) + 0.009 * sin(2 * spool)) * load
-    let engine = (exhaust + turbo + 0.055 * air) * (0.27 + load * 0.73)
-    resonant += (engine - resonant) * 0.065
-    return filtered ? resonant : engine * 0.85 + resonant * 0.15
+      0.60 * sin(firingPhase) + 0.24 * sin(2 * firingPhase + 0.61)
+      + 0.13 * sin(3 * firingPhase + 1.53) + 0.081 * sin(4 * firingPhase + 2.2)
+      + 0.044 * sin(6 * firingPhase + 2.9)
+    let blowdown = max(0, sin(firingPhase + 0.33))
+    let rasp = air * (0.023 + 0.13 * blowdown * blowdown) * load
+    let crank = 0.15 * sin(phase - 0.39) + 0.11 * sin(phase * 1.5 + 0.38)
+    let exhaust = tanh((pulse * imbalance + crank + rasp) * (1.0 + load * 0.85))
+    let runner = 0.82 * exhaust - 0.31 * pressure[exhaustHead]
+    pressure[exhaustHead] = exhaust
+    exhaustHead = (exhaustHead + 1) % pressure.count
+
+    // Compressor inertia keeps the high whine running across ignition cuts.
+    turboLoad += (load - turboLoad) * 0.0016
+    spool += cycle * (910 + rpm * 0.106 + turboLoad * 250) * doppler / Double(sampleRate)
+    if spool >= cycle { spool -= cycle }
+    let turbo = (0.046 * sin(spool) + 0.008 * sin(2 * spool)) * turboLoad
+    intake += (air - intake) * 0.08
+    let engine = runner * (0.28 + load * 0.79) + turbo + intake * 0.18 * load
+    resonant += (engine - resonant) * 0.056
+    return filtered ? resonant : engine * 0.88 + resonant * 0.12
   }
 
   mutating func place(_ sample: Double, pan: Double, in mix: inout Stereo) {
@@ -119,28 +135,39 @@ private func samples(for beat: Timeline.Beat, index: Int) -> [Float] {
     var mix = Stereo()
     switch index {
     case 0:
+      // The camera is beside the front left slick at 67 m/s.
+      let wheelPhase = time * 67 / 0.36
       let motor = hero.sample(
-        rpm: 6_700 + 640 * time, load: 0.82,
+        rpm: 7_950 + 195 * time, load: 0.86,
         doppler: 1, filtered: true, air: noise.high)
-      let judder = sin(cycle * (33 * time + 0.8 * time * time))
-      mix.add(0.57 * motor + 0.24 * judder + 0.50 * noise.low, pan: -0.24)
-      mix.add(0.21 * noise.high + 0.63 * noise.warm, pan: 0.45)
+      let tread = 0.62 + 0.18 * cos(wheelPhase) + 0.08 * cos(2 * wheelPhase)
+      let judder = 0.09 * sin(wheelPhase) + 0.04 * sin(wheelPhase * 2.7)
+      mix.add(0.68 * motor + judder + 0.37 * other.low, pan: -0.31)
+      mix.add((0.18 * noise.high + 0.83 * noise.warm) * tread, pan: 0.43)
 
     case 1:
       let state = shiftState(time, at: shifts)
+      let rpm = state.rpm + 580 + 270 * time
       let motor = hero.sample(
-        rpm: state.rpm, load: state.load, doppler: 1,
+        rpm: rpm, load: state.load, doppler: 1,
         filtered: false, air: noise.high)
       let wake = rival.sample(
-        rpm: state.rpm + 260, load: 0.93, doppler: 1.02,
+        rpm: 9_170 + 120 * time + 170 * sin(time * 2.2), load: 0.83, doppler: 1.009,
         filtered: true, air: other.high)
-      let whine = leader.sample(
-        rpm: state.rpm - 280, load: 0.92, doppler: 0.99,
+      let distant = leader.sample(
+        rpm: 9_480 + 158 * time, load: 0.90, doppler: 1.011,
         filtered: true, air: noise.high)
-      hero.place(motor * 0.55, pan: 0, in: &mix)
-      rival.place(wake * (0.07 + 0.04 * time), pan: 0.54, in: &mix)
-      leader.place(whine * 0.07, pan: -0.57, in: &mix)
-      mix.add((noise.warm + other.high * 0.24) * (0.44 + 0.035 * time), pan: 0.16)
+      hero.place(motor * 0.62, pan: -0.07, in: &mix)
+      let whiteGap = hypot(21 - 3.22 * time, 2.78)
+      let redGap = hypot(30 - 3.85 * time, 2.65)
+      rival.place(wake * min(0.39, 2.25 / whiteGap), pan: 0.51, in: &mix)
+      leader.place(distant * min(0.27, 1.88 / redGap), pan: -0.48, in: &mix)
+
+      let recentShift = shifts.last(where: { $0 <= time }) ?? -1
+      let restart = time - recentShift - 0.041
+      let ignition = noise.high * 0.38 * envelope(restart, attack: 0.002, fall: 0.017)
+      let rushingAir = (noise.warm + other.high * 0.20) * (0.39 + 0.041 * time)
+      mix.add(rushingAir + ignition, pan: 0.15)
 
     case 2:
       let slow = Double(beat.slowRate)
@@ -152,21 +179,40 @@ private func samples(for beat: Timeline.Beat, index: Int) -> [Float] {
       let speed = slow + (0.8 - slow) * (eased + 6 * blend * blend * (1 - blend))
       let heroPosition = trackside(along: 47 * warped, speed: 47 * speed, lane: 12)
       let rivalPosition = trackside(along: 41.5 * warped - 1, speed: 41.5 * speed, lane: 14.7)
-      let apex = exp(-12 * centre * centre)
+      let heroSlip = exp(-pow(warped * 4.2 + 0.14, 2))
+      let rivalSlip = exp(-pow(warped * 4.0 - 0.09, 2))
+      let heroCoast = exp(-pow(warped * 2.4 + 0.43, 2))
+      let rivalCoast = exp(-pow(warped * 2.25 + 0.28, 2))
+      let orangeShift = envelope(time - 3.64, attack: 0.005, fall: 0.072)
+      let whiteShift = envelope(time - 3.88, attack: 0.005, fall: 0.078)
+      let orangeRPM =
+        9_550 - 820 * heroCoast + 540 * max(0, warped)
+        - 680 * bounded((time - 3.64) / 0.034)
+      let whiteRPM =
+        9_400 - 770 * rivalCoast + 480 * max(0, warped)
+        - 730 * bounded((time - 3.88) / 0.043)
       let heroSample = hero.sample(
-        rpm: 8_350 - 450 * apex + 240 * max(0, centre),
-        load: 0.90 - 0.35 * apex, doppler: heroPosition.doppler,
-        filtered: false, air: noise.high)
+        rpm: orangeRPM, load: 0.91 - 0.37 * heroCoast - 0.43 * orangeShift,
+        doppler: heroPosition.doppler, filtered: false, air: noise.high)
       let rivalSample = rival.sample(
-        rpm: 8_030 - 500 * apex + 200 * max(0, centre),
-        load: 0.83 - 0.42 * apex, doppler: rivalPosition.doppler,
-        filtered: false, air: other.high)
+        rpm: whiteRPM, load: 0.84 - 0.34 * rivalCoast - 0.48 * whiteShift,
+        doppler: rivalPosition.doppler, filtered: false, air: other.high)
       hero.place(heroSample * 0.67 * heroPosition.gain, pan: heroPosition.pan, in: &mix)
       rival.place(rivalSample * 0.59 * rivalPosition.gain, pan: rivalPosition.pan, in: &mix)
-      let scrub = sin(cycle * (940 + centre * 56) * centre) * 0.05 + noise.high * 0.12
+
+      // Independent, momentary scrub and turbulent air follow each car.
+      let orangeScrub = 0.043 * sin(cycle * (834 + warped * 29) * centre) + 0.084 * noise.high
+      let whiteScrub = 0.028 * sin(cycle * (794 - warped * 22) * centre) + 0.063 * other.high
+      let orangeAir = noise.warm * 0.55 + noise.low * 0.42
+      let whiteAir = other.warm * 0.48 + other.low * 0.35
       mix.add(
-        scrub * apex + noise.warm * 0.57 * heroPosition.gain,
-        pan: heroPosition.pan / 2)
+        (orangeScrub * heroSlip + orangeAir - orangeShift * other.high * 0.038)
+          * heroPosition.gain,
+        pan: heroPosition.pan)
+      mix.add(
+        (whiteScrub * rivalSlip + whiteAir - whiteShift * noise.high * 0.035)
+          * rivalPosition.gain,
+        pan: rivalPosition.pan)
 
     case 3:
       let offset = time - cut

@@ -30,7 +30,10 @@ float2 offset(uint car,float4 u) {
     bool white=car==2;
     switch(int(u.x)){
         case 0: return white?float2(-2,33):float2(2,52);
-        case 1: return white?float2(1.75+0.55*sin(t),24-3.1*t):float2(-2.36,37-4.6*t);
+        case 1:
+            return white
+                ? float2(mix(2.40,2.78,smoothstep(2.6,5.,t)),21.-3.22*t)
+                : float2(-2.65+.80*smoothstep(2.3,5.,t),30.-3.85*t);
         case 2: return white?float2(2.70,-5.5*c-1.0):float2(1.6,20-1.2*t);
         case 3: return white?float2(-1.9,-9-t):float2(1.65,14-t);
         case 4: return white?float2(-1.3,-15.0-1.6*t):float2(2.82,11.2-4.9*t);
@@ -49,14 +52,24 @@ Rig camera(float4 u){
     Rig r;
     switch(int(u.x)){
         case 0:
-            r={float3(-0.99-0.065*t,0.227+0.065*t,0.86+0.093*t),float3(-0.791,0.344,1.69),1.78};
+            r={float3(-1.11-.052*t,.255+.035*t,.81-.042*t),
+                float3(-.77+.023*t,.321+.009*t,1.72),1.70-.051*t};
             break;
-        case 1:
-            r={float3(0.06,1.038,-0.06),float3(-0.05,0.075,7.85),1.69+0.079*t};
+        case 1: {
+            float approach = smoothstep(2.7,5.,t);
+            float pitch = 0.014*sin(t*12.) + 0.008*sin(t*25.);
+            r={float3(0.019+0.012*sin(t*3.2),1.083+pitch*.13,-0.12),
+               float3(0.06+0.43*approach,0.53+pitch,9.0),1.82+0.13*approach};
             break;
-        case 2:
-            r={float3(-12+bend(-s,u),1.22,-s),float3(1.1,0.57,-2.35*cornerTime(u)),clamp(length(float2(s,13.))/3.33,4.35,29.)};
+        }
+        case 2: {
+            // Fixed trackside position and a gentle pan with room for both cars.
+            float anticipation=-3.6*cornerTime(u);
+            r={float3(-12+bend(-s,u),1.44,-s),
+               float3(1.27,0.53,anticipation),
+               clamp(length(float2(s,12.))/3.76,3.55,24.)};
             break;
+        }
         case 3:
             if(t<u.z) r={float3(0.009-0.008*t,0.895,0.198-0.012*t),float3(0,0.893,-0.08),3.64};
             else r={float3(0,0.921,0.027),float3(0,0.80+0.13*smoothstep(u.z,4.35,t),0.258),1.35};
@@ -99,25 +112,52 @@ vertex Surface projectRace(uint i [[vertex_id]],uint id [[instance_id]],
     o.kind=p.w;
     if(id==0 && p.w==14) {
         float seed=p.x*100.;
-        float age=fract(u.y*4.3+seed*0.373);
-        q=float3(-.25-.8*age-seed*.021,.021+p.y+.074*abs(sin(seed*8.14))*sin(age*3.14159),-1.6-age*3.-p.z);
-        if(u.x!=2||abs(u.y-2.45)>.48||age>.49)q.y=-1;
+        // The floor skims the asphalt briefly. Hot fragments trail and cool
+        // close to the road as the car pulls away from their contact point.
+        float start=2.35 + .21*fract(seed*.618);
+        float lifetime=.032 + .031*fract(seed*.414);
+        float age=(u.y-start)/lifetime;
+        float offset=fract(seed*.713)-.5;
+        q=float3(-.38+offset*.55+age*offset*.15,
+                 .010+p.y*.36+sin(saturate(age)*3.14159)*(.008+.032*abs(offset)),
+                 -.98-age*min(1.1, 21.*lifetime)-p.z*.51);
+        o.albedo=float3(1.65,.43,.075)*powr(1.-saturate(age),2.);
+        if(u.x!=2||age<0.||age>=1.||u.w>.88)q.y=-1.;
     }else if(id==0){
         q.z-=fmod(travel(u),5.);
         q.x+=bend(q.z,u);
     }else{
         float2 pos=offset(id,u);
-        float load=u.x==2?exp(-powr(abs(cornerTime(u))*1.6,2.)):0.;
+        float phase = cornerTime(u) + pos.y/47.;
+        float load=u.x==2?exp(-phase*phase*3.8):0.;
         if(p.w==2){
-            float compression=(0.007+load*(q.x<0?0.018:0.005));
-            q.y=max(0.002,q.y-compression);
+            float bumps=u.x==0 ? .0013*sin(u.y*73.)+.0011*sin(u.y*117.) : 0.;
+            float compression=.009+bumps+load*(q.x<0 ? .018 : .005);
+            float contact=1.-smoothstep(.013,.113,q.y);
+            q.x+=sign(q.x)*compression*.43*contact;
+            q.y=max(.0015,q.y-compression);
         }else{
             if(p.w>=4&&p.w<=6){
                 float dt=u.y-u.z;
                 float angle=u.x==3 ? 0.38*sin(dt*4)*exp(-1.1*abs(dt-0.72)):0.;
                 q.xy=turn(q.xy-float2(0,0.78),angle)+float2(0,0.78);
             }
-            q.y+=load*(-0.032+0.018*q.x)+0.0025*sin(95.*u.y+float(id));
+            // Pitch on turn-in, roll onto the outside tyres, then rebound.
+            float settle=0.;
+            if(u.x==2){
+                float braking=exp(-powr(abs(phase+.24)*2.9,2.));
+                float recover=max(0.,phase-.26);
+                float rebound=recover*.064*exp(-7.*recover)*sin(recover*16.);
+                settle=-.024*load-.007*q.z*braking+.016*q.x*load+rebound;
+                n=normalize(n+float3(-.016*n.y*load,0.,.007*n.y*braking));
+            }
+            q.y+=settle+.0015*sin(65.*u.y+float(id));
+        }
+        if(u.x==2 && p.w==2 && p.z>0.) {
+            float2 hub=float2(copysign(.815,p.x),1.745);
+            float steer=-.025*exp(-phase*phase*.23);
+            q.xz=turn(q.xz-hub,steer)+hub;
+            n.xz=turn(n.xz,steer);
         }
         float yaw=-(bend(pos.y+0.5,u)-bend(pos.y-0.5,u));
         q.xz=turn(q.xz,yaw)+pos+float2(bend(pos.y,u),0);
@@ -125,6 +165,22 @@ vertex Surface projectRace(uint i [[vertex_id]],uint id [[instance_id]],
     }
     float3 d=q-rig.eye;
     float z=dot(d,f);
+    if(u.x==1 && z>4. && id!=1){
+        // Refract geometry only behind the rivals' exhaust outlets. Keep the
+        // halo and tyre silhouettes stable as the narrow plumes trail back.
+        for(uint rival=2; rival<=3; rival++){
+            float2 position=offset(rival,u);
+            float behind=position.y-1.6-q.z;
+            float spread=0.28+0.045*max(behind,0.);
+            float localX=q.x-bend(q.z,u)-position.x+0.084*behind;
+            float plume=smoothstep(-.30,.65,behind)*(1.-smoothstep(4.,12.,behind))
+                       *exp(-powr(abs(localX)/spread,2.))
+                       *exp(-powr(abs(q.y-.31-.025*behind)/.31,2.));
+            float phase=(q.z+travel(u))*.93+q.y*19.-u.y*141.;
+            d.x+=plume*.037*(sin(phase)+.35*sin(2.13*phase+q.x*13.));
+            d.y+=plume*.019*sin(1.53*phase+q.x*8.);
+        }
+    }
     o.clip=float4(dot(d,right)*rig.focal*9./16.,dot(d,up)*rig.focal,z-0.023,z);
     o.p=q;
     o.n=n;
@@ -145,35 +201,113 @@ float3 sky(float3 dir) {
     return c+float3(1,.65,.31)*(0.55*powr(a,8.)+2.7*powr(a,200.)+20.*smoothstep(.99985,1.,a));
 }
 
-float3 road(float3 p,float4 u) {
-    float x=p.x-bend(p.z,u),z=p.z+travel(u);
-    float a=abs(x);
-    float spread=clamp(abs(p.z-camera(u).eye.z)*.001,.008,.25);
-    float grain=hash(floor(float2(x/spread,z/max(.22,spread*2.))));
-    float3 c=float3(.128,.134,.146)*(0.72+0.56*grain);
-    c*=1.-0.23*exp(-abs(a-1.)*1.6)-0.115*exp(-abs(a-3.)*1.8);
-    if(a>6.98)c=float3(.77,.78,.76);
-    if(a>7.16)c=fmod(abs(floor(z/2.5)),2.)<1.?float3(.93,.93,.91):float3(.032,.036,.038);
-    if(a>8.3)c=float3(.01,.32,.26);
-    if(a>9.6)c=float3(.14,.164,.052)*(.69+.5*grain);
-    if(u.x==5&&a<7.){
-        if(abs(z)<.33)c=float3(.98);
-        float boxX=abs(a-3.4),boxZ=fract(z/16.)*16.;
-        if((abs(boxX-1.33)<.068&&boxZ<3.1)||(boxX<1.38&&boxZ<.14))c=float3(.72);
+// Keep aggregate and loose rubber in track coordinates. Filtering out details
+// smaller than a pixel keeps the asphalt stable under the telephoto pan.
+float stoneNoise(float2 p, float footprint, float cell) {
+    float2 g=p/cell;
+    float2 f=fract(g);
+    f=f*f*(3.-2.*f);
+    float2 i=floor(g);
+    float a=mix(hash(i),hash(i+float2(1,0)),f.x);
+    float b=mix(hash(i+float2(0,1)),hash(i+1.),f.x);
+    return .5+(mix(a,b,f.y)-.5)*(1.-smoothstep(.42,1.55,footprint/cell));
+}
+
+float rectangle(float2 p,float2 halfSize) {
+    float2 q=abs(p)-halfSize;
+    return length(max(q,0.))+min(0.,max(q.x,q.y));
+}
+
+float silhouette(float2 p, float4 u, uint id) {
+    float2 centre=offset(id,u);
+    float yaw=-(bend(centre.y+.5,u)-bend(centre.y-.5,u));
+    float2 away=-sun.xz/sun.y;
+    float2 ray=turn(p-centre,yaw*-1.);
+    float2 cast=turn(away,yaw*-1.);
+    float core=rectangle(ray-cast*.23-float2(0,-.17),float2(.58,1.57));
+    float nose=rectangle(ray-cast*.11-float2(0,2.04),float2(.34,.61));
+    float front=rectangle(ray-cast*.15-float2(0,2.54),float2(.94,.15));
+    float rear=rectangle(ray-cast*.77-float2(0,-2.18),float2(.58,.27));
+    float frontTyre=rectangle(float2(abs(ray.x-cast.x*.31)-.815,ray.y-cast.y*.31-1.745),
+                              float2(.151,.29));
+    float rearTyre=rectangle(float2(abs(ray.x-cast.x*.33)-.815,ray.y-cast.y*.33+1.805),
+                             float2(.182,.31));
+    float canopy=rectangle(ray-cast*.46-float2(0,-.52),float2(.37,1.30));
+    float body=smoothstep(-.13,.19,min(min(core,nose),min(min(front,rear),canopy)));
+    float tyres=smoothstep(-.05,.15,min(frontTyre,rearTyre));
+    float2 contacts=float2(abs(ray.x)-.815,min(abs(ray.y-1.745),abs(ray.y+1.805)));
+    float contact=smoothstep(-.025,.105,rectangle(contacts,float2(.14,.08)));
+    float floor=smoothstep(0.,.19,rectangle(ray-float2(0,-.38),float2(.59,1.58)));
+    return (.27+.73*min(body,tyres))*(.54+.46*min(contact,floor));
+}
+
+float3 road(float3 p,float4 u,float3 view) {
+    float2 uv=float2(p.x-bend(p.z,u),p.z+travel(u));
+    float edge=abs(uv.x);
+    float footprint=max(length(dfdx(uv)),length(dfdy(uv)));
+    float px=clamp(footprint*.7,.002,.25);
+    float coarse=stoneNoise(uv,footprint,.061);
+    float grit=stoneNoise(uv+18.47,footprint,.013);
+    float mottling=stoneNoise(uv,footprint,.62);
+    float broad=stoneNoise(uv+33.3,footprint,4.3);
+    float racingLine=u.x==2 ? .82-.75*tanh((uv.y-1.)*.071) : .59;
+    float worn=exp(-powr(abs(uv.x-racingLine)*.76,2.));
+    float tyreMarks=stoneNoise(uv*float2(2.2,.055)+81.,footprint,.26);
+    float traction=worn*mix(.11,.35,tyreMarks);
+    float3 c=float3(.091,.096,.106)*mix(.57,1.33,.42*coarse+.37*grit+.21*mottling);
+    c*=1.-traction+.27*(broad-.5);
+
+    // Rubber marbles collect beyond the racing line, especially at turn-out.
+    if(edge>2.65&&edge<7.18&&footprint<.057) {
+        float2 id=floor(uv/.075);
+        float r=hash(id+113.2);
+        float2 chip=fract(uv/.075)-float2(.25+.49*r,.19+.60*hash(id+12.1));
+        chip=turn(chip,r*6.28);
+        float radius=length(chip*float2(1.75,1.));
+        float scatter=smoothstep(.72,.95,r)*smoothstep(2.65,5.1,edge)*
+            (1.-smoothstep(.02,.057,footprint));
+        c*=1.-.73*scatter*(1.-smoothstep(.14,.22,radius));
     }
-    float mask=1.;
-    for(uint i=1;i<=3;i++){
-        float2 rel=float2(x,p.z)-offset(i,u);
-        float2 sh=abs(rel-float2(.56,-.56));
-        float hard=max(sh.x-1.13,sh.y-2.42);
-        float under=max(abs(rel.x)-.89,abs(rel.y)-2.34);
-        mask*=mix(.32,1.,smoothstep(-.15,.22,hard))*mix(.32,1.,smoothstep(-.15,.29,under));
+
+    float line=smoothstep(6.96-px,6.96+px,edge)*(1.-smoothstep(7.10-px,7.10+px,edge));
+    float3 paint=float3(.71,.74,.72)*mix(.65,.97,.55*coarse+.45*grit);
+    c=mix(c,paint,line*.94);
+
+    float kerb=smoothstep(7.15-px,7.15+px,edge)*(1.-smoothstep(8.38-px,8.38+px,edge));
+    float z=uv.y+.008*sin(uv.x*15.);
+    float section=abs(fract(z/4.)-.5)*4.;
+    float white=1.-smoothstep(.97-px,.97+px,section);
+    float grooves=1.-.11*powr(.5+.5*cos(z*83.),6.)*(1.-smoothstep(.025,.08,footprint));
+    float3 stripes=mix(float3(.038,.041,.046),paint,white)*grooves;
+    c=mix(c,stripes,kerb);
+
+    float runoff=smoothstep(8.38-px,8.38+px,edge)*(1.-smoothstep(9.63-px,9.63+px,edge));
+    c=mix(c,float3(.024,.121,.083)*(.77+.27*coarse+.13*mottling),runoff);
+    float verge=smoothstep(9.62-px,9.72+px,edge);
+    float3 grass=mix(float3(.056,.085,.025),float3(.118,.154,.052),mottling*.65+broad*.35);
+    c=mix(c,grass*(.75+.32*grit+.26*coarse),verge);
+
+    if(u.x==5&&edge<7.){
+        float stripe=1.-smoothstep(.33-px,.33+px,abs(uv.y));
+        float boxX=abs(edge-3.4),boxZ=fract(uv.y/16.)*16.;
+        float startBox=max(min(1.-smoothstep(.055-px,.055+px,abs(boxX-1.33)),
+                               1.-smoothstep(3.1-px,3.1+px,boxZ)),
+                           min(1.-smoothstep(1.38-px,1.38+px,boxX),
+                               1.-smoothstep(.14-px,.14+px,boxZ)));
+        c=mix(c,paint*1.18,max(stripe,startBox*.82));
     }
-    float shade=mix(.44,1.,smoothstep(-.2,.25,x+4.0+1.6*sin(z*.049)));
-    float fence=fract((z+x)*.1);
-    if(fence<.021&&x<2.)shade*=.74;
-    float glint=powr(saturate(dot(reflect(normalize(p-camera(u).eye),float3(0,1,0)),sun)),40.);
-    return (c*float3(.91,.84,.83)+glint*float3(.37,.23,.09))*mask*shade;
+    float shade=1.;
+    if(edge<9.){
+        for(uint i=1;i<=3;i++) {
+            float2 origin=offset(i,u);
+            if(abs(p.z-origin.y)<5.2)shade*=silhouette(float2(uv.x,p.z),u,i);
+        }
+    }
+    float3 n=normalize(float3((coarse-.5)*.11,1.,(grit-.5)*.12));
+    float gloss=powr(saturate(dot(reflect(-view,n),sun)),47.);
+    float3 direct=float3(1.11,.90,.70)*shade;
+    float3 ambient=float3(.22,.28,.36);
+    return c*(direct+ambient)+gloss*shade*float3(.19,.125,.061);
 }
 
 float3 venue(Surface o,float4 u){
@@ -223,22 +357,71 @@ float3 car(Surface o,float4 u,float3 view,texture2d<float> visor){
         if(o.id==2)c=l.y<.38||l.z < -2.1 ? float3(.024,.094,.92):float3(.94,.94,.96);
         if(o.id==3)c=float3(.79,.014,.018);
         if(abs(l.x)<.046&&l.z>1.)c=float3(.04);
+        if(o.id==1 && l.y>.38 && l.z>.98){
+            float seam=l.z-1.16+.15*abs(l.x);
+            c*=mix(.48,1.,smoothstep(.001,.006+fwidth(seam),abs(seam)));
+            float screw=length(float2(abs(l.x)-.108,l.z-1.13));
+            c=mix(c,float3(.21,.22,.24),1.-smoothstep(.004,.009+fwidth(screw),screw));
+        }
         if(abs(l.x)>.5 && l.y<.43+.146*l.z)c=float3(.017,.021,.029);
         if(l.z<-.58 && l.y>.60-.18*l.z && l.y<.66-.18*l.z)c=float3(.019);
         if(l.z< -2. && l.y>.80)c*=.48;
     }
     if(o.kind==2){
-        float2 yz=l.yz-float2(.36,l.z>0?1.745:-1.805);
-        float rad=length(yz);
-        float angle=atan2(yz.y,yz.x)-travel(u)/.36;
-        float grain=hash(floor(float2(l.x*310.,angle*16.)));
-        c=float3(.046,.048,.053)*(.69+.57*grain);
-        if(rad<.23){
-            c=float3(.035+.006*cos(13.*angle)+.009*cos(185.*rad));
-            if(rad>.213||rad<.059)c=float3(.22,.23,.24);
+        float2 axle=l.yz-float2(.36,l.z>0 ? 1.745 : -1.805);
+        float radius=length(axle);
+        float spin=atan2(axle.y,axle.x)-travel(u)/.36;
+        float across=abs(l.x)-.815;
+        float strip=fwidth(spin);
+        float rubber=.020;
+        float roughness=.67;
+        if(radius>.325){
+            // Short circumferential scuffs and picked-up rubber across the worn shoulder.
+            float2 wear=float2(across*390.+1.9*sin(spin*17.),spin*44.);
+            float scuff=hash(floor(wear));
+            float pickup=hash(floor(float2(across*189.,spin*53.)));
+            float patch=smoothstep(.73,.97,pickup)*(1.-smoothstep(.010,.060,strip));
+            float shoulder=smoothstep(.071,.148,abs(across));
+            float rash=smoothstep(.48,.91,scuff)*(.29+.71*shoulder);
+            rubber=.022+.016*rash+.037*patch+.008*shoulder;
+            roughness=.49+.28*rash;
+        }else if(radius>.239){
+            float ribs=.003*cos(615.*radius)+.0018*cos(1040.*radius);
+            float cast=hash(floor(float2(radius*315.,spin*28.)));
+            rubber=.017+ribs+.007*cast;
+            float segments=smoothstep(.24,.45,sin(7.*spin+.3));
+            float raised=smoothstep(.278,.281,radius)*(1.-smoothstep(.287,.290,radius));
+            c=float3(.58,.305,.050)*segments*raised;
+            rubber+=.005*smoothstep(.301,.306,radius)*(1.-smoothstep(.310,.316,radius));
+        }else{
+            float bead=smoothstep(.204,.210,radius)*(1.-smoothstep(.222,.231,radius));
+            float spokes=powr(abs(cos(6.*spin+.85*radius)),5.);
+            float hub=1.-smoothstep(.041,.062,radius);
+            rubber=.013+.025*spokes+.115*bead+.090*hub;
+            roughness=.33;
         }
-        if(abs(rad-.283)<.006)c=float3(.83,.46,.046);
-        if(abs(rad-.295)<.002)c=float3(.46,.29,.12);
+        float ndl=max(0.,dot(n,sun));
+        float fresnel=powr(1.-saturate(dot(view,n)),4.);
+        float3 ambient=mix(float3(.047,.050,.054),sky(reflection),smoothstep(-.27,.20,reflection.y));
+        float spec=powr(saturate(dot(reflection,sun)),mix(111.,13.,roughness));
+        float3 reflected=ambient*(.014+.079*fresnel)*(1.09-.53*roughness);
+        float3 lamp=float3(1.86,1.30,.84)*ndl+float3(.28,.306,.34);
+        float contact=mix(.56,1.,smoothstep(.001,.12,o.p.y));
+        float3 markings=radius>.239&&radius<=.325 ? c : float3(0.);
+        return ((float3(rubber*.97,rubber,rubber*1.04)+markings)*lamp
+            +reflected+float3(.26,.17,.10)*spec*(1.-roughness))*contact;
+    }
+    if(o.kind==8){
+        // Crossed tow directions on the suspension links. Recede to matte at distance.
+        float2 fibres=float2(l.x+l.z,l.x-l.z)*670.;
+        float2 cell=floor(fibres);
+        float direction=fmod(abs(cell.x+cell.y),2.);
+        float tow=mix(sin(fibres.x*3.14159),sin(fibres.y*3.14159),direction);
+        float visible=1.-smoothstep(.36,1.22,max(fwidth(fibres.x),fwidth(fibres.y)));
+        float glint=powr(saturate(dot(reflection,sun)),52.);
+        float diffuse=saturate(dot(n,sun));
+        return float3(.021,.024,.026)*(.57+1.23*diffuse+.30*tow*visible)
+            +sky(reflection)*(.026+.009*tow*visible)+float3(.28,.164,.071)*glint;
     }
     if(o.kind==3){
         if(u.x==3&&u.y<u.z){
@@ -252,6 +435,14 @@ float3 car(Surface o,float4 u,float3 view,texture2d<float> visor){
         }
         return sky(reflection)*.18;
     }
+    if(o.kind==16){
+        float2 weave=l.xz*142.;
+        float fibre=sin(weave.x+weave.y)*sin(weave.x-weave.y);
+        float visible=1.-saturate(length(fwidth(weave))*.24);
+        return (float3(.025,.028,.031)+.005*fibre*visible)
+               *(0.40+0.68*saturate(dot(n,sun)))+sky(reflection)*.018;
+    }
+    if(o.kind==17) return sky(reflection)*.29+float3(.028,.033,.039);
     if(o.kind==5){
         float2 uv=fract(l.xy*float2(42,112));
         return uv.x<.75&&uv.y<.63 ? float3(.13,.41,.42):float3(.008);
@@ -260,7 +451,7 @@ float3 car(Surface o,float4 u,float3 view,texture2d<float> visor){
     float diffuse=max(0.,dot(n,sun));
     float3 shine=sky(reflection);
     if(reflection.y<0)shine=float3(.061,.065,.076);
-    float gloss=o.kind==2?.027:.13;
+    float gloss=.13;
     float fresnel=powr(1.-saturate(dot(view,n)),4.);
     float ao=smoothstep(-.15,.53,o.p.y);
     float3 light=float3(.24,.292,.355)*(.53+.45*n.y)+float3(1.95,1.38,.83)*diffuse;
@@ -279,8 +470,8 @@ fragment float4 shadeRace(Surface o [[stage_in]],texture2d<float> visor [[textur
     }
     else{
         if(o.id>0)c=car(o,u,v,visor);
-        else if(o.kind==14)c=float3(13.,3.8,.18);
-        else if(o.kind==10)c=road(o.p,u);
+        else if(o.kind==14)c=o.albedo;
+        else if(o.kind==10)c=road(o.p,u,v);
         else c=venue(o,u);
         c=mix(c,float3(.55,.53,.49),1.-exp(-distance(o.eye,o.p)*.00114));
     }

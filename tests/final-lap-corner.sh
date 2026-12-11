@@ -22,6 +22,16 @@ sound=$(ffprobe -v error -select_streams a \
 [[ "$sound" == aac,48000,2,5.000000 ]] || { echo "Unexpected sound: $sound" >&2; exit 1; }
 ffmpeg -nostdin -v error -xerror -i "$output" -f null -
 
+# Slow motion must preserve continuous movement in the decoded apex frames.
+ffmpeg -nostdin -v error -ss 2.25 -i "$output" -an -frames:v 31 -f framemd5 "$work/apex.md5"
+awk '!/^#/ {
+    if ($NF == previous) repeated = 1
+    previous = $NF
+    frames++
+}
+END { exit !(frames == 31 && !repeated) }' "$work/apex.md5" ||
+    { echo "Expected 31 distinct consecutive frames through the apex." >&2; exit 1; }
+
 channel_level() {
     ffmpeg -nostdin -hide_banner -ss "$1" -i "$output" -vn \
         -af "atrim=duration=0.4,pan=mono|c0=c$2,volumedetect" -f null - 2>&1 |
