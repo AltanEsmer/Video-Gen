@@ -121,7 +121,7 @@ awk -v click="$click" -v pre_click="$pre_click" -v crowd="$crowd" -v pre_crowd="
 # The Stowe apex should retain encoded highlights above neutral 203 cd/m² white.
 peak=$(ffmpeg -nostdin -v error -xerror -ss 12.5 -i "$movie" -an \
     -vf 'signalstats,metadata=print:key=lavfi.signalstats.YMAX:file=-' -frames:v 1 -f null - |
-    awk -F= '/lavfi.signalstats.YMAX=/ { print $2 }') || fail "Could not measure decoded HDR highlights."
+    awk -F= '/lavfi.signalstats.YMAX=/ && !seen++ { print $2 }') || fail "Could not measure decoded HDR highlights."
 [[ "$peak" =~ ^[0-9]+$ && "$peak" -gt 573 ]] ||
     fail "Expected highlight headroom in the decoded HDR apex frame, got '$peak'."
 printf 'Verified 1,800 frames at 60 fps, six beat windows, HDR highlights and synchronized stereo cues.\n'
