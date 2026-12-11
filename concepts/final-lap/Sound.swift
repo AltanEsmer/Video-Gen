@@ -1,0 +1,226 @@
+import Foundation
+
+private let sampleRate = 48_000
+private let cycle = 2 * Double.pi
+
+private func bounded(_ value: Double) -> Double {
+  min(max(value, 0), 1)
+}
+
+private func envelope(_ time: Double, attack: Double, fall: Double) -> Double {
+  guard time >= 0 else { return 0 }
+  return bounded(time / attack) * exp(-time / fall)
+}
+
+private struct Air {
+  var seed: UInt64
+  private var low: Double = 0
+  private var room: Double = 0
+
+  init(seed: UInt64) { self.seed = seed }
+
+  mutating func next() -> (high: Double, warm: Double, low: Double) {
+    seed = seed &* 2_862_933_555_777_941_757 &+ 3_037_000_493
+    let white = Double(seed >> 40) / 8_388_608 - 1
+    low += (white - low) * 0.045
+    room += (low - room) * 0.035
+    return (white - low, low, room)
+  }
+}
+
+private struct Stereo {
+  var left = 0.0
+  var right = 0.0
+
+  mutating func add(_ sample: Double, pan: Double) {
+    let angle = (min(max(pan, -1), 1) + 1) * Double.pi / 4
+    left += sample * cos(angle)
+    right += sample * sin(angle)
+  }
+}
+
+private struct Engine {
+  var phase = 0.0
+  var spool = 0.0
+  var resonant = 0.0
+  var delay = [Double](repeating: 0, count: 40)
+  var head = 0
+
+  mutating func sample(rpm: Double, load: Double, doppler: Double, filtered: Bool, air: Double)
+    -> Double
+  {
+    // Three firing impulses per revolution for a four-stroke V6.
+    phase += cycle * (rpm / 60) * doppler / Double(sampleRate)
+    if phase >= cycle { phase -= cycle }
+    spool += cycle * (510 + rpm * 0.088) * doppler / Double(sampleRate)
+    if spool >= cycle { spool -= cycle }
+
+    let crank = 0.18 * sin(phase) + 0.06 * sin(phase * 2 + 0.4)
+    let pulse =
+      0.51 * sin(phase * 3) + 0.20 * sin(phase * 6 + 0.7)
+      + 0.12 * sin(phase * 9 + 1.7) + 0.06 * sin(phase * 12 + 0.3)
+    let exhaust = tanh((crank + pulse) * (1.3 + load * 0.7))
+    let turbo = (0.025 * sin(spool) + 0.009 * sin(2 * spool)) * load
+    let engine = (exhaust + turbo + 0.055 * air) * (0.27 + load * 0.73)
+    resonant += (engine - resonant) * 0.065
+    return filtered ? resonant : engine * 0.85 + resonant * 0.15
+  }
+
+  mutating func place(_ sample: Double, pan: Double, in mix: inout Stereo) {
+    // Small interaural delays reinforce panning on headphones.
+    delay[head] = sample
+    let lag = Int(min(abs(pan), 1) * 26)
+    let far = delay[(head + delay.count - lag) % delay.count]
+    let angle = (min(max(pan, -1), 1) + 1) * Double.pi / 4
+    mix.left += (pan > 0 ? far : sample) * cos(angle)
+    mix.right += (pan < 0 ? far : sample) * sin(angle)
+    head = (head + 1) % delay.count
+  }
+}
+
+private func shiftState(_ time: Double, at shifts: [Double]) -> (rpm: Double, load: Double) {
+  var rpm = 7_750 + 690 * time
+  var load = 0.97
+  for shift in shifts where time >= shift {
+    let elapsed = time - shift
+    rpm -= 690 * bounded(elapsed / 0.038)
+    if elapsed < 0.12 {
+      load *= 0.23 + 0.77 * bounded(elapsed / 0.101)
+    }
+  }
+  return (rpm, load)
+}
+
+private func trackside(_ time: Double, passingAt: Double, pace: Double, lane: Double)
+  -> (pan: Double, gain: Double, doppler: Double)
+{
+  let along = (time - passingAt) * pace
+  let range = hypot(along, lane)
+  let radialSpeed = pace * along / range
+  return (along / range, min(1.0, lane / range), 343 / (343 + radialSpeed))
+}
+
+private func samples(for beat: Timeline.Beat, index: Int) -> [Float] {
+  let count = Int(beat.duration) * sampleRate
+  var frames = [Float]()
+  frames.reserveCapacity(count * 2)
+  var hero = Engine()
+  var rival = Engine()
+  var leader = Engine()
+  var air = Air(seed: 40_121 + UInt64(index) * 21_469)
+  var wash = Air(seed: 153_903 + UInt64(index) * 652)
+  let cut = Double(beat.cameraCut)
+  let crowdCue = Double(beat.crowdCue)
+  let shifts = [0.74, 1.66, 2.71, 3.92]
+
+  for sampleIndex in 0..<count {
+    let time = Double(sampleIndex) / Double(sampleRate)
+    let noise = air.next()
+    let other = wash.next()
+    var mix = Stereo()
+    switch index {
+    case 0:
+      let motor = hero.sample(
+        rpm: 6_700 + 640 * time, load: 0.82,
+        doppler: 1, filtered: true, air: noise.high)
+      let judder = sin(cycle * (33 * time + 0.8 * time * time))
+      mix.add(0.57 * motor + 0.24 * judder + 0.50 * noise.low, pan: -0.24)
+      mix.add(0.21 * noise.high + 0.63 * noise.warm, pan: 0.45)
+
+    case 1:
+      let state = shiftState(time, at: shifts)
+      let motor = hero.sample(
+        rpm: state.rpm, load: state.load, doppler: 1,
+        filtered: false, air: noise.high)
+      let wake = rival.sample(
+        rpm: state.rpm + 260, load: 0.93, doppler: 1.02,
+        filtered: true, air: other.high)
+      let whine = leader.sample(
+        rpm: state.rpm - 280, load: 0.92, doppler: 0.99,
+        filtered: true, air: noise.high)
+      hero.place(motor * 0.55, pan: 0, in: &mix)
+      rival.place(wake * (0.07 + 0.04 * time), pan: -0.54, in: &mix)
+      leader.place(whine * 0.07, pan: 0.57, in: &mix)
+      mix.add((noise.warm + other.high * 0.24) * (0.44 + 0.035 * time), pan: 0.16)
+
+    case 2:
+      let slow = Double(beat.slowRate)
+      let centre = time - 2.5
+      let warped = time - (1 - slow) * 0.65 * tanh(centre / 0.65)
+      let heroPosition = trackside(warped, passingAt: 2.5, pace: 52, lane: 8)
+      let rivalPosition = trackside(warped, passingAt: 2.57, pace: 49, lane: 12)
+      let apex = exp(-12 * centre * centre)
+      let heroSample = hero.sample(
+        rpm: 8_350 - 450 * apex + 240 * max(0, centre),
+        load: 0.90 - 0.35 * apex, doppler: heroPosition.doppler,
+        filtered: false, air: noise.high)
+      let rivalSample = rival.sample(
+        rpm: 8_030 - 500 * apex + 200 * max(0, centre),
+        load: 0.83 - 0.42 * apex, doppler: rivalPosition.doppler,
+        filtered: false, air: other.high)
+      hero.place(heroSample * 0.67 * heroPosition.gain, pan: heroPosition.pan, in: &mix)
+      rival.place(rivalSample * 0.59 * rivalPosition.gain, pan: rivalPosition.pan, in: &mix)
+      let scrub = sin(cycle * (940 + centre * 56) * centre) * 0.05 + noise.high * 0.12
+      mix.add(
+        scrub * apex + noise.warm * 0.57 * heroPosition.gain,
+        pan: heroPosition.pan / 2)
+
+    case 3:
+      let offset = time - cut
+      let state = shiftState(time, at: [cut])
+      let motor = hero.sample(
+        rpm: state.rpm, load: state.load, doppler: 1,
+        filtered: true, air: noise.high)
+      let breath = pow(0.5 + 0.5 * sin(cycle * 0.62 * time - 1.1), 2)
+      let click = sin(cycle * 3_200 * offset) * envelope(offset, attack: 0.0015, fall: 0.027)
+      let radio = (noise.high + other.warm) * envelope(offset - 0.34, attack: 0.028, fall: 0.12)
+      mix.add(0.52 * motor + noise.warm * (0.62 + 0.73 * breath), pan: -0.06)
+      mix.add(click * 0.61, pan: 0.55)
+      mix.add(radio * 0.26, pan: -0.35)
+
+    case 4:
+      let pan = tanh((time - 2.5) * 1.3) * 0.86
+      let heroSample = hero.sample(
+        rpm: 8_790 + time * 220, load: 1, doppler: 1 + 0.05 * pan,
+        filtered: false, air: noise.high)
+      let leaderSample = leader.sample(
+        rpm: 8_570 + time * 160, load: 0.97, doppler: 1 - 0.05 * pan,
+        filtered: false, air: other.high)
+      hero.place(heroSample * 0.47, pan: pan, in: &mix)
+      leader.place(leaderSample * 0.43, pan: -pan, in: &mix)
+      let stands = bounded(time / 4.5)
+      mix.add(other.warm * (0.20 + 0.78 * stands), pan: 0.63)
+      mix.add(noise.warm * 0.36, pan: -0.38)
+
+    default:
+      let after = time - crowdCue
+      let distance = 1 / (1 + 0.93 * max(0, after))
+      let strike = envelope(after, attack: 0.038, fall: 1.4)
+      let motor = hero.sample(
+        rpm: 9_460 + min(after, 0) * 410, load: 0.95,
+        doppler: 1 - 0.13 * bounded(after * 1.3),
+        filtered: time > cut, air: noise.high)
+      hero.place(motor * 0.72 * distance, pan: 0.67 * tanh(after * 2), in: &mix)
+      let stands = strike * 0.85 + 0.17 * distance
+      mix.add((other.warm * 2.2 + other.low * 0.72) * stands, pan: 0.72)
+      mix.add((noise.warm * 1.9 + noise.low * 0.74) * stands, pan: -0.68)
+      let coda = time - 3.28
+      let bass = sin(cycle * (48 * coda + 0.55 * sin(coda * 2)))
+      mix.add(bass * 0.66 * envelope(coda, attack: 0.09, fall: 0.45), pan: 0)
+    }
+
+    let fade = bounded(time / 0.009) * bounded((beat.duration - time) / (index == 5 ? 0.22 : 0.009))
+    frames.append(Float(tanh(mix.left * 1.42) * 0.83 * fade))
+    frames.append(Float(tanh(mix.right * 1.42) * 0.83 * fade))
+  }
+  return frames
+}
+
+func renderSound(for timeline: Timeline, to url: URL) throws {
+  var stereo = Data()
+  for (index, beat) in timeline.beats.enumerated() {
+    let frames = samples(for: beat, index: index)
+    frames.withUnsafeBytes { stereo.append(contentsOf: $0) }
+  }
+  try stereo.write(to: url)
+}
