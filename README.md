@@ -8,7 +8,7 @@ Video-Gen turns a written brief into a motion-graphics video on macOS. Astra 6.3
 
 ## Next film
 
-[Video-Gen launch](concepts/launch/README.md) explores a 30-second cinematic product film in Director mode. The creator reviews the look and timing before production. Autonomous and Studio modes offer different review points for other briefs.
+[Video-Gen launch](concepts/launch/README.md) is a 30-second Director-mode study with a 3D alpine sunrise and original stereo score. The revised 1080p cut is ready for creative review. Autonomous and Studio modes offer different review points for other briefs.
 
 ## Start here
 
