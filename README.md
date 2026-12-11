@@ -2,6 +2,10 @@
 
 Video-Gen turns a written brief into a motion-graphics video on macOS. Astra 6.3 writes an editable JSON timeline in Codex. One local command renders the saved timeline offline.
 
+![Write, Animate and Export in the first cut](examples/first-cut.jpg)
+
+[Download *From Brief to Video*](https://raw.githubusercontent.com/AltanEsmer/Video-Gen/main/examples/from-brief-to-video.mp4) · 10 seconds · 720p · silent
+
 ## Start here
 
 - Read the [scope](docs/scope.md) for the agreed constraints and the [harness design](docs/harness-design.md) for the build order and acceptance checks.
