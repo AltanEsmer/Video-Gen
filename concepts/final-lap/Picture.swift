@@ -360,6 +360,9 @@ private struct Geometry {
         quad(point(16, 12, a), point(16, 12, b), point(39, 14, b), point(39, 14, a), steel, 13)
         quad(point(16, 12, a), point(16, 12, b), point(16, 12.5, b), point(16, 12.5, a), white, 13)
         rod(point(27, 4, a), point(27, 13, a), 0.093, steel, 13)
+        rod(point(27, 12.85, a), point(16, 12, a), 0.12, steel, 13)
+        rod(point(27, 10.1, a), point(16, 12, a), 0.06, steel, 13)
+        rod(point(18, 1, a), point(18, 12, a), 0.065, steel, 13)
       }
     }
   }
@@ -376,6 +379,8 @@ final class Picture {
   private let roadCount: Int
   private let carCount: Int
   private let visor: MTLTexture
+  private let skyMap: MTLTexture
+  private let grandstand: MTLTexture
   private let output: MTLTexture
   private let hdr: Bool
   private let pass = MTLRenderPassDescriptor()
@@ -391,6 +396,12 @@ final class Picture {
     visor = try MTKTextureLoader(device: device).newTexture(
       URL: URL(fileURLWithPath: "driver-level.jpg"),
       options: [.SRGB: true, .origin: MTKTextureLoader.Origin.topLeft])
+    let loader = MTKTextureLoader(device: device)
+    let options: [MTKTextureLoader.Option: Any] = [
+      .SRGB: true, .generateMipmaps: true, .origin: MTKTextureLoader.Origin.topLeft,
+    ]
+    skyMap = try loader.newTexture(URL: URL(fileURLWithPath: "sky.jpg"), options: options)
+    grandstand = try loader.newTexture(URL: URL(fileURLWithPath: "stands.jpg"), options: options)
     self.queue = queue
     self.width = width
     self.height = height
@@ -457,6 +468,8 @@ final class Picture {
       var params = Q(Float(beat), max(0, shutter), cut, slow)
       e.setVertexBytes(&params, length: 16, index: 1)
       e.setFragmentTexture(visor, index: 0)
+      e.setFragmentTexture(skyMap, index: 1)
+      e.setFragmentTexture(grandstand, index: 2)
       e.setFragmentBytes(&params, length: 16, index: 1)
       e.setVertexBuffer(mesh, offset: 0, index: 0)
       e.drawPrimitives(

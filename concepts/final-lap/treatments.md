@@ -55,3 +55,13 @@ The stills establish composition, materials and light. The moving study must est
 
 - **Broadcast.** Four full-bleed photoreal motorsport frames with neutral warm colour and telephoto coverage. Show the spinning slick, a two-car Stowe pass, the fictional driver's eyes through an orange visor surround and a finish angle with the Wing on the right. Render the orange winner furthest down the straight, red second and white with blue closest to camera.
 - **Driver level.** Four full-bleed frames for a live-action sports film. Skim the asphalt beside a spinning slick, shoot low and wide by the kerb at Stowe, frame both eyes in the visor and end with an elevated view of the orange, red and white cars driving away in that order. Use warm low sun, natural wear, exposed carbon and original liveries across both sheets.
+
+## Production environment
+
+The moving cut uses two additional original ImageGen textures. A wraparound
+English summer sky with low sunlight and a distant tree line supplies the
+horizon and paint reflections. A two-strip atlas supplies grandstand seating
+and the pit façade. Both images are locally stored JPEGs. The camera, cars,
+track, wall, roof trusses, tyre contact and shading are rendered in 3D.
+The architecture is an interpretation of Silverstone and individual spectators
+are static within the seating texture.
