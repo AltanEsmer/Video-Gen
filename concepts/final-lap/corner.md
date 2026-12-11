@@ -40,3 +40,5 @@ suspension behaviour, natural motion blur, restrained sparks, engine
 authenticity and convincing trackside detail still need creative review.
 Geometry, painting and sound are original to the study. For the visual
 reference and concept-image provenance, see the [visual treatments](treatments.md).
+
+See the [HDR comparison](hdr.md) for a native 4K HDR render of the same beat.
