@@ -1,0 +1,7 @@
+{
+  "beats": [
+    { "title": "Write", "duration": 3, "motion": "write" },
+    { "title": "Animate", "duration": 4, "motion": "bounce" },
+    { "title": "Export", "duration": 3, "motion": "play" }
+  ]
+}
