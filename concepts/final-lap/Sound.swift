@@ -119,12 +119,15 @@ private func samples(for beat: Timeline.Beat, index: Int) -> [Float] {
     var mix = Stereo()
     switch index {
     case 0:
+      // The camera is beside the front left slick at 67 m/s.
+      let wheelPhase = time * 67 / 0.36
       let motor = hero.sample(
-        rpm: 6_700 + 640 * time, load: 0.82,
+        rpm: 7_950 + 195 * time, load: 0.86,
         doppler: 1, filtered: true, air: noise.high)
-      let judder = sin(cycle * (33 * time + 0.8 * time * time))
-      mix.add(0.57 * motor + 0.24 * judder + 0.50 * noise.low, pan: -0.24)
-      mix.add(0.21 * noise.high + 0.63 * noise.warm, pan: 0.45)
+      let tread = 0.62 + 0.18 * cos(wheelPhase) + 0.08 * cos(2 * wheelPhase)
+      let judder = 0.09 * sin(wheelPhase) + 0.04 * sin(wheelPhase * 2.7)
+      mix.add(0.68 * motor + judder + 0.37 * other.low, pan: -0.31)
+      mix.add((0.18 * noise.high + 0.83 * noise.warm) * tread, pan: 0.43)
 
     case 1:
       let state = shiftState(time, at: shifts)
