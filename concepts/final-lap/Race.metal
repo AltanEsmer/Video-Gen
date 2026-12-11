@@ -65,9 +65,9 @@ Rig camera(float4 u){
         case 2: {
             // Fixed trackside position and a gentle pan with room for both cars.
             float anticipation=-3.6*cornerTime(u);
-            r={float3(-12+bend(-s,u),1.44,-s),
-               float3(1.27,0.53,anticipation),
-               clamp(length(float2(s,12.))/3.76,3.55,24.)};
+            r={float3(-12+bend(-s,u),1.15,-s),
+               float3(1.27,0.60,anticipation),
+               clamp(length(float2(s,12.))/3.14,4.14,28.)};
             break;
         }
         case 3:
@@ -78,8 +78,8 @@ Rig camera(float4 u){
             float lead=offset(3,u).y;
             float sweep=sin(t*.628319);
             float approach=1.-smoothstep(0.,1.4,t);
-            r={float3(-8.8+1.4*sweep,1.05+.28*t,10.1+.36*lead),
-                float3(1.10,.57,.45*lead+.22+1.23*approach),2.56+.58*sweep-.22*approach};
+            r={float3(-8.8+1.4*sweep,1.12+.27*t,10.1+.36*lead),
+                float3(1.10,.57,.45*lead+.22+1.23*approach),2.46+1.24*sweep-.18*approach-.41*exp(-2.*(t-.91)*(t-.91))};
             break;
         }
         default:
@@ -125,6 +125,13 @@ vertex Surface projectRace(uint i [[vertex_id]],uint id [[instance_id]],
         if(u.x!=2||age<0.||age>=1.||u.w>.88)q.y=-1.;
     }else if(id==0){
         q.z-=fmod(travel(u),5.);
+        if(p.w==12 || p.w==13){
+            // A vertical pit façade, a shallower rake in the bleachers.
+            bool pits=q.x>0. && u.x>=4.;
+            if(p.w==12)q.x=sign(q.x)*(18.+(q.y-1.)*(pits?.04:.61));
+            if(p.w==13 && abs(q.x)>24.) q.x=sign(q.x)*(pits?24.:26.);
+            if(p.w==13 && abs(q.x)>22. && q.y>=13.)q.y=pits?13.25:12.9;
+        }
         q.x+=bend(q.z,u);
     }else{
         float2 pos=offset(id,u);
@@ -303,6 +310,11 @@ float3 road(float3 p,float4 u,float3 view) {
             if(abs(p.z-origin.y)<5.2)shade*=silhouette(float2(uv.x,p.z),u,i);
         }
     }
+    // Long shafts of light from the grandstand trusses and roof.
+    float occluder=sin((uv.y+uv.x)*.084)+.4*sin((uv.y+uv.x)*.042);
+    float truss=abs(fract((uv.x+uv.y)*.105)-.5);
+    float laneShade=smoothstep(-.45,.55,-uv.x-2.9+1.5*occluder);
+    shade*=1.-.7*laneShade-.36*(1.-smoothstep(.0,.034,truss))*smoothstep(-2.,1.,-uv.x);
     float3 n=normalize(float3((coarse-.5)*.11,1.,(grit-.5)*.12));
     float gloss=powr(saturate(dot(reflect(-view,n),sun)),47.);
     float3 direct=float3(1.11,.90,.70)*shade;
@@ -326,7 +338,9 @@ float3 venue(Surface o,float4 u,texture2d<float> seating){
     float trackX=p.x-bend(p.z,u);
     bool pit=trackX>0 && !stowe;
     float section=fract((z+38.)/142.);
-    if(stowe && o.kind!=11 && (section>.64 || (trackX>0 && u.x!=2)))discard_fragment();
+    if(stowe && o.kind!=11 && (trackX>0 && u.x!=2))discard_fragment();
+    if(stowe && u.x==2 && o.kind!=11 && abs(z)>70.)discard_fragment();
+    if(stowe && u.x!=2 && o.kind!=11 && section>.75)discard_fragment();
     if(o.kind==11){
         // Resolve the links to a net coverage below a pixel, preserving fence posts.
         float post=abs(fract(z/3.5)-.5);
@@ -471,7 +485,7 @@ float3 car(Surface o,float4 u,float3 view,texture2d<float> visor,texture2d<float
     shine=mix(shine,crowd*.55,edge);
     shine=mix(float3(.061,.060,.057),shine,smoothstep(-.11,.02,reflection.y));
     float ao=smoothstep(-.08,.54,o.p.y);
-    float3 light=float3(.19,.225,.264)*(.68+.31*n.y)+float3(1.51,1.01,.57)*diffuse;
+    float3 light=float3(.19,.225,.264)*(.68+.31*n.y)+float3(1.32,.95,.61)*diffuse;
     float ndh=saturate(dot(n,normalize(sun+view)));
     float spec=powr(ndh,426.)*4.1+powr(ndh,38.)*.21;
     float3 glint=float3(1.,.79,.58)*spec;
@@ -484,7 +498,25 @@ float3 car(Surface o,float4 u,float3 view,texture2d<float> visor,texture2d<float
         float lip=abs(l.y-.539-.078*l.z);
         if(l.z<-.28 && l.z>-.89 && abs(l.x)>.32 && lip<.021)c*=.13;
     }
-    float3 paint=c*light*(1.-.52*fresnel)+shine*(.066+.67*fresnel)+glint;
+    // Wheel, cockpit and wing occlusion on the painted bodywork.
+    float3 toHub=float3(-.815,.36,l.z>0?1.745:-1.805)-l;
+    float depth=dot(toHub,sun);
+    float caster=length(toHub-depth*sun);
+    float shadow=smoothstep(.04,.25,depth)*(1.-smoothstep(.26,.39,caster));
+    float inner=(1.-smoothstep(.24,.43,abs(l.x)))*(1.-smoothstep(.22,.6,abs(l.z)));
+    float darken=1.-.7*shadow;
+    float3 paint=c*light*(1.-.52*fresnel)*darken+shine*(.095+.67*fresnel)+glint*darken;
+    // Very fine clear-coat scratches catch grazing light on the sidepods.
+    float2 scuffs=float2(l.z*240.+l.y*21.,l.y*957.-l.z*15.);
+    float nick=smoothstep(.88,.998,hash(floor(scuffs)))*(1.-saturate(fwidth(scuffs.y)*.46));
+    paint+=float3(.067,.041,.028)*nick*diffuse;
+    paint*=mix(.54,1.,smoothstep(.05,.46,l.y));
+    paint*=1.-.52*inner*(1.-smoothstep(.72,.86,l.y));
+    if(o.kind==1 && abs(l.x)>.19 && l.z<.36 && l.y>.38){
+        float slit=abs(fract((l.z+l.y*.65)*16.)-.5);
+        float vents=smoothstep(-1.04,-.85,l.z)*(1.-smoothstep(-.36,-.28,l.z));
+        paint*=1.-.61*vents*(1.-smoothstep(.07,.17,slit));
+    }
     return paint*mix(.37,1.,ao);
 }
 
@@ -500,7 +532,7 @@ fragment float4 shadeRace(Surface o [[stage_in]],texture2d<float> visor [[textur
         else if(o.kind==14)c=o.albedo;
         else if(o.kind==10)c=road(o.p,u,v);
         else c=venue(o,u,seating);
-        c=mix(c,float3(.48,.436,.372),1.-exp(-distance(o.eye,o.p)*.00096));
+        c=mix(c,float3(.48,.436,.372),1.-exp(-distance(o.eye,o.p)*.00113));
     }
     float2 screen=float2(dot(-v,normalize(cross(float3(0,1,0),normalize(camera(u).target-o.eye)))),v.y);
     float vignette=1.-.38*saturate(dot(screen,screen)*1.6);
