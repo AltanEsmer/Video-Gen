@@ -4,16 +4,6 @@ let width = 1280
 let height = 720
 let framesPerSecond = 30
 
-struct Timeline: Decodable {
-    let beats: [Beat]
-}
-
-struct Beat: Decodable {
-    let title: String
-    let duration: Double
-    let motion: String
-}
-
 struct RenderError: LocalizedError {
     let message: String
     var errorDescription: String? { message }
