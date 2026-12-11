@@ -91,13 +91,12 @@ private func shiftState(_ time: Double, at shifts: [Double]) -> (rpm: Double, lo
   return (rpm, load)
 }
 
-private func trackside(_ time: Double, passingAt: Double, pace: Double, lane: Double)
+private func trackside(along: Double, speed: Double, lane: Double)
   -> (pan: Double, gain: Double, doppler: Double)
 {
-  let along = (time - passingAt) * pace
   let range = hypot(along, lane)
-  let radialSpeed = pace * along / range
-  return (along / range, min(1.0, lane / range), 343 / (343 + radialSpeed))
+  let radialSpeed = speed * along / range
+  return (-along / range, min(1.0, lane / range), 343 / (343 + radialSpeed))
 }
 
 private func samples(for beat: Timeline.Beat, index: Int) -> [Float] {
@@ -146,9 +145,13 @@ private func samples(for beat: Timeline.Beat, index: Int) -> [Float] {
     case 2:
       let slow = Double(beat.slowRate)
       let centre = time - 2.5
-      let warped = time - (1 - slow) * 0.65 * tanh(centre / 0.65)
-      let heroPosition = trackside(warped, passingAt: 2.5, pace: 52, lane: 8)
-      let rivalPosition = trackside(warped, passingAt: 2.57, pace: 49, lane: 12)
+      // Match the corner's time warp in Race.metal. Differentiate it for radial velocity.
+      let blend = abs(centre) / 3.2
+      let eased = blend * blend * (3 - 2 * blend)
+      let warped = centre * (slow + (0.8 - slow) * eased)
+      let speed = slow + (0.8 - slow) * (eased + 6 * blend * blend * (1 - blend))
+      let heroPosition = trackside(along: 47 * warped, speed: 47 * speed, lane: 12)
+      let rivalPosition = trackside(along: 41.5 * warped - 1, speed: 41.5 * speed, lane: 14.7)
       let apex = exp(-12 * centre * centre)
       let heroSample = hero.sample(
         rpm: 8_350 - 450 * apex + 240 * max(0, centre),
@@ -216,10 +219,10 @@ private func samples(for beat: Timeline.Beat, index: Int) -> [Float] {
   return frames
 }
 
-func renderSound(for timeline: Timeline, to url: URL) throws {
+func renderSound(for timeline: Timeline, beats: Range<Int>, to url: URL) throws {
   var stereo = Data()
-  for (index, beat) in timeline.beats.enumerated() {
-    let frames = samples(for: beat, index: index)
+  for index in beats {
+    let frames = samples(for: timeline.beats[index], index: index)
     frames.withUnsafeBytes { stereo.append(contentsOf: $0) }
   }
   try stereo.write(to: url)
