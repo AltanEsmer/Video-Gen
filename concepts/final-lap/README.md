@@ -7,7 +7,8 @@ third to first using the shape of the track, the racing order and the direction
 of the engine sounds. The director approved the hybrid look and timing after
 reviewing the animatic, visual treatments and short HDR study. See the
 [approval and continuity notes](director-approval.md) and
-[visual treatments](treatments.md).
+[visual treatments](treatments.md). The [production review](production-review.md)
+records the verified exports, timecoded notes and remaining realism checks.
 
 | Time | Picture | Sound |
 | --- | --- | --- |
