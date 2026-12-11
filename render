@@ -1,0 +1,42 @@
+#!/bin/bash
+set -euo pipefail
+
+if [[ $# != 2 ]]; then
+    echo "Usage: ./render TIMELINE.json OUTPUT.mp4" >&2
+    exit 2
+fi
+
+for tool in swiftc ffmpeg ffprobe; do
+    command -v "$tool" >/dev/null || { echo "Render requires $tool." >&2; exit 1; }
+done
+
+sources="$(cd "$(dirname "$0")" && pwd)/Sources"
+output=$2
+[[ "$output" == /* ]] || output="$PWD/$output"
+output_dir=$(dirname "$output")
+if [[ -e "$output" || -L "$output" ]]; then
+    echo "Output already exists: $output" >&2
+    exit 1
+fi
+
+work=$(mktemp -d "$output_dir/.video-gen.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+swiftc -O "$sources"/*.swift -o "$work/draw"
+frames=$("$work/draw" "$1" "$work")
+ffmpeg -nostdin -v error -xerror -framerate 30 -i "$work/frame-%09d.png" \
+    -c:v libx264 -pix_fmt yuv420p -movflags +faststart -an "$work/cut.mp4"
+
+streams=$(ffprobe -v error -show_entries stream=codec_type,width,height -of csv=p=0 "$work/cut.mp4")
+duration_ticks=$(ffprobe -v error -select_streams v:0 -show_entries stream=duration_ts \
+    -of csv=p=0 "$work/cut.mp4")
+time_base=$(ffprobe -v error -select_streams v:0 -show_entries stream=time_base \
+    -of csv=p=0 "$work/cut.mp4")
+if [[ "$streams" != video,1280,720 ]] ||
+    ! awk -v ticks="$duration_ticks" -v tb="$time_base" -v frames="$frames" \
+        'BEGIN { split(tb, rate, "/"); exit !(rate[2] > 0 && ticks * rate[1] * 30 == frames * rate[2]) }'; then
+    echo "Verification failed for cut dimensions, streams or duration." >&2
+    exit 1
+fi
+ffmpeg -nostdin -v error -xerror -i "$work/cut.mp4" -f null -
+ln -h "$work/cut.mp4" "$output"
+printf '%s\n' "$output"
