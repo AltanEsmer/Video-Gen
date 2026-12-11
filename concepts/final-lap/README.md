@@ -68,8 +68,9 @@ mkdir -p renders/final-lap
 The six five-second beats stay in order. The corner's `slow` factor controls
 the slowdown around the apex. In the driver beat, `cut` controls the switch
 from the visor to the wheel and schedules the paddle click at the same time.
-The finish beat sets the aerial cut and the crowd cue separately. The approved
-timing cuts to the wheel and plays the paddle click at 17.2 seconds. Director
+In the finish beat, `crowd` sets the stripe crossing and crowd onset together.
+The aerial cut is separate. The approved timing cuts to the wheel and plays
+the paddle click at 17.2 seconds. Director
 review 01 preserves an alternate draft that moves both to 17.8 seconds. Edit
 a copy of the JSON and choose a new destination to keep both cuts. See the
 [review files and checksums](director-approval.md) for the original comparison.
