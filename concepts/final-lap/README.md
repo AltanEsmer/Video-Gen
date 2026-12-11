@@ -5,8 +5,8 @@
 A fictional Silverstone finish for motorsport fans. Follow the papaya car from
 third to first using the shape of the track, the racing order and the direction
 of the engine sounds. The animatic uses temporary cars and sound for judging
-timing, continuity and camera placement. Review the visual treatments and moving
-corner study alongside it before approving production.
+timing, continuity and camera placement. Review the [visual treatments](treatments.md)
+and moving corner study alongside it before approving production.
 
 | Time | Picture | Temporary sound |
 | --- | --- | --- |
