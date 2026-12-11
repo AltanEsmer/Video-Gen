@@ -305,44 +305,52 @@ float3 road(float3 p,float4 u,float3 view) {
     return c*(direct+ambient)+gloss*shade*float3(.19,.125,.061);
 }
 
-float3 venue(Surface o,float4 u){
-    float3 p=o.p;
-    float z=p.z+travel(u), y=p.y;
-    float3 c=float3(.22,.24,.25);
-    bool stowe=u.x<4;
-    if(stowe && abs(p.z)>88 && o.kind!=11)discard_fragment();
-    if(stowe && o.kind!=11 && (fract((z+38.)/142.)>.54 || (p.x>0 && u.x!=2)))discard_fragment();
-    if(stowe && o.kind==13 && p.x>0)discard_fragment();
-    if(o.kind==13&&y>12.01 && abs(p.x)>17) return float3(.112,.127,.148)*(.88+.12*sin(z*3.));
-    if(o.kind==11){
-        if(y>1.08){
-            if(fract(z/3.5)>.02 && fract(y*6.)>.07 && fract(z*5.)>.06)discard_fragment();
-            return float3(.12);
-        }
-        float3 wall=mix(float3(.55,.53,.51),float3(.055,.058,.068),step(.68,fract(z/22.)));
-        return wall*(.59+.05*sin(y*40.));
-    }
-    if(o.kind==12){
-        if(p.x>0&&u.x>=4){
-            float2 tile=fract(float2(z*.18,y*.31));
-            return tile.x<.04||tile.y<.19 ? float3(.79,.80,.77):float3(.075,.145,.19);
-        }
-        float2 cell=float2(z*1.73,y*1.96);
-        float h=hash(floor(cell));
-        float2 st=fract(cell)-.5;
-        float3 shirt=mix(float3(.024,.037,.063),float3(.44,.136,.049),step(.81,h));
-        if(h<.24)shirt=float3(.245,.285,.32);
-        if(h>.45&&h<.62)shirt=float3(.077,.125,.209);
-        if(length(st-float2(0,.22))<.173)shirt=float3(.54,.32,.19);
-        c=abs(st.x)<.39?shirt:float3(.11,.12,.14);
-    }
-    if(o.kind==13 && abs(p.x)<16.1) return float3(.48,.43,.38);
-    if(o.kind==13)c=y>12.01?float3(.055,.072,.089):float3(.036,.039,.043);
-    float blur=saturate(fwidth(z)*.4+(u.x==4?.41:0.));
-    return mix(c,float3(.139,.134,.144),blur)*.48;
+// A spherical environment supplies the distant skyline and moves across the clear coat.
+constexpr sampler horizonSampler(coord::normalized,filter::linear,mip_filter::linear,address::repeat);
+float3 horizon(float3 d,texture2d<float> dome,float blur){
+    float2 uv=float2(.484+atan2(d.x,d.z)*.159155,.544-asin(clamp(d.y,-1.,1.))*.44);
+    float3 c=dome.sample(horizonSampler,uv,level(blur)).rgb;
+    float hot=saturate(dot(d,sun));
+    return c*1.52+float3(1,.68,.36)*(.52*powr(hot,48.)+11.*powr(hot,497.));
 }
 
-float3 car(Surface o,float4 u,float3 view,texture2d<float> visor){
+float3 venue(Surface o,float4 u,texture2d<float> seating){
+    float3 p=o.p;
+    float z=p.z+travel(u), y=p.y;
+    bool stowe=u.x<4;
+    float trackX=p.x-bend(p.z,u);
+    bool pit=trackX>0 && !stowe;
+    float section=fract((z+38.)/142.);
+    if(stowe && o.kind!=11 && (section>.64 || (trackX>0 && u.x!=2)))discard_fragment();
+    if(o.kind==11){
+        // Resolve the links to a net coverage below a pixel, preserving fence posts.
+        float post=abs(fract(z/3.5)-.5);
+        if(y>1.08){
+            float wire=min(abs(fract(z*4.+y*4.)-.5),abs(fract(z*4.-y*4.)-.5));
+            if(post>.009 && (wire>.021 || fwidth(z)>.055))discard_fragment();
+            return float3(.073,.071,.068)*(.72+.45*sin(z*31.));
+        }
+        float joint=abs(fract(z*.22)-.5);
+        float3 concrete=float3(.40,.37,.33)*(.78+.18*hash(floor(float2(z,y)*39.)));
+        if(joint<.004)concrete*=.32;
+        float3 rail=float3(.18,.19,.207)*(.7+.24*sin(y*44.)+.18*sin(y*88.));
+        return mix(stowe?rail:concrete,float3(.056,.05,.043),.52*(1.-smoothstep(.0,.48,y)));
+    }
+    if(o.kind==12){
+        float2 uv=float2(z/(pit?46.:38.),mix(pit?.996:.478,pit?.49:.004,saturate((y-1.)/11.)));
+        float distanceToRig=distance(p,o.eye);
+        float blur=u.x==0||u.x==3?3.5:(u.x==2?1.95:1.15);
+        float3 tex=seating.sample(horizonSampler,uv,level(clamp(log2(distanceToRig/24.)+blur,1.,5.))).rgb;
+        float sunPatch=.72+.28*smoothstep(-.4,.4,sin(.073*z)-.22*y+1.);
+        return tex*sunPatch*(pit?.91:.58)*float3(1.05,1.,1.02)+.005;
+    }
+    if(y<11.85) return float3(.06,.068,.071);
+    float corrugation=.72+.14*cos(z*29.)+.12*cos(z*37.);
+    if(abs(trackX)<16.1)return float3(.49,.48,.435)*corrugation;
+    return (o.eye.y>y ? float3(.29,.30,.32) : float3(.059,.062,.07))*corrugation;
+}
+
+float3 car(Surface o,float4 u,float3 view,texture2d<float> visor,texture2d<float> dome,texture2d<float> seating){
     float3 n=normalize(o.n);
     if(dot(n,view)<0)n=-n;
     float3 reflection=reflect(-view,n);
@@ -443,35 +451,57 @@ float3 car(Surface o,float4 u,float3 view,texture2d<float> visor){
         return uv.x<.75&&uv.y<.63 ? float3(.13,.41,.42):float3(.008);
     }
     if(o.kind==6||o.kind==7)return c*1.9;
-    float diffuse=max(0.,dot(n,sun));
-    float3 shine=sky(reflection);
-    if(reflection.y<0)shine=float3(.061,.065,.076);
-    float gloss=.13;
-    float fresnel=powr(1.-saturate(dot(view,n)),4.);
-    float ao=smoothstep(-.15,.53,o.p.y);
-    float3 light=float3(.24,.292,.355)*(.53+.45*n.y)+float3(1.95,1.38,.83)*diffuse;
-    return (c*light+shine*(gloss+.25*fresnel)+float3(2.,1.7,1.1)*powr(saturate(dot(reflection,sun)),80.))*mix(.42,1.,ao);
+    float diffuse=saturate(dot(n,sun));
+    float ndv=saturate(dot(n,view));
+    float fresnel=powr(1.-ndv,5.);
+    float3 shine=horizon(reflection,dome,1.52);
+    // Reflect grandstands and dark ground at grazing angles. Small moving
+    // reflections carry the car's speed through the painted surfaces.
+    float side=max(.05,abs(reflection.x));
+    float elevation=o.p.y+reflection.y*18./side;
+    float along=o.p.z+travel(u)+reflection.z*18./side;
+    float2 uv=float2(along*.0263,.47-clamp(elevation,0.,12.)*.038);
+    float3 crowd=seating.sample(horizonSampler,uv,level(3.7)).rgb;
+    float edge=smoothstep(.12,.28,side)*(1.-smoothstep(10.,12.5,elevation));
+    shine=mix(shine,crowd*.55,edge);
+    shine=mix(float3(.061,.060,.057),shine,smoothstep(-.11,.02,reflection.y));
+    float ao=smoothstep(-.08,.54,o.p.y);
+    float3 light=float3(.19,.225,.264)*(.68+.31*n.y)+float3(1.51,1.01,.57)*diffuse;
+    float ndh=saturate(dot(n,normalize(sun+view)));
+    float spec=powr(ndh,426.)*4.1+powr(ndh,38.)*.21;
+    float3 glint=float3(1.,.79,.58)*spec;
+    if(o.kind==1){
+        float panel=abs(l.z+.13*l.y+.64);
+        c*=mix(.32,1.,smoothstep(.0012,.003+fwidth(panel),panel));
+        if(o.id==1)c*=float3(.98,.68,.51);
+        float seam=abs(l.y-.429-.113*l.z);
+        if(abs(l.x)>.55 && l.z<.4 && seam<.012)c=float3(.008,.009,.012);
+        float lip=abs(l.y-.539-.078*l.z);
+        if(l.z<-.28 && l.z>-.89 && abs(l.x)>.32 && lip<.021)c*=.13;
+    }
+    float3 paint=c*light*(1.-.52*fresnel)+shine*(.066+.67*fresnel)+glint;
+    return paint*mix(.37,1.,ao);
 }
 
-fragment float4 shadeRace(Surface o [[stage_in]],texture2d<float> visor [[texture(0)]],constant float4& u [[buffer(1)]]) {
+fragment float4 shadeRace(Surface o [[stage_in]],texture2d<float> visor [[texture(0)]],texture2d<float> dome [[texture(1)]],texture2d<float> seating [[texture(2)]],constant float4& u [[buffer(1)]]) {
     float3 v=normalize(o.eye-o.p);
     float3 c;
     if(o.id==4) {
         float3 d=normalize(o.p);
-        c=sky(d);
-        float a=atan2(d.x,d.z);
-        float tree=.026+.014*sin(a*22.)+.011*sin(59.*a)+.004*sin(204.*a)+hash(floor(d.xz*410.))*.003;
-        if(d.y<tree && abs(d.x)>.046)c=mix(float3(.062,.076,.065),float3(.22,.225,.146),smoothstep(.0,.062,d.y));
+        c=horizon(d,dome,.25);
     }
     else{
-        if(o.id>0)c=car(o,u,v,visor);
+        if(o.id>0)c=car(o,u,v,visor,dome,seating);
         else if(o.kind==14)c=o.albedo;
         else if(o.kind==10)c=road(o.p,u,v);
-        else c=venue(o,u);
-        c=mix(c,float3(.55,.53,.49),1.-exp(-distance(o.eye,o.p)*.00114));
+        else c=venue(o,u,seating);
+        c=mix(c,float3(.48,.436,.372),1.-exp(-distance(o.eye,o.p)*.00096));
     }
     float2 screen=float2(dot(-v,normalize(cross(float3(0,1,0),normalize(camera(u).target-o.eye)))),v.y);
     float vignette=1.-.38*saturate(dot(screen,screen)*1.6);
+    float3 ray=o.id==4?normalize(o.p):-v;
+    float veil=powr(saturate(dot(ray,sun)),12.);
+    c=c*float3(1.04,1.,.966)+veil*float3(.053,.028,.012);
     return float4(c*vignette,1.);
 }
 
