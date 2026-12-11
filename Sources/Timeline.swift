@@ -40,8 +40,17 @@ struct Beat {
               !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw RenderError("Beat \(number) title must be a nonempty string.")
         }
+        guard let duration = try? fields.decode(Double.self, forKey: .duration),
+            duration.isFinite, duration > 0
+        else {
+            throw RenderError("Beat \(number) duration must be a positive number.")
+        }
+        let roundedFrames = (duration * Double(framesPerSecond)).rounded()
+        guard let count = Int(exactly: roundedFrames), count > 0 else {
+            throw RenderError("Beat \(number) duration must produce a valid frame count.")
+        }
         self.title = title
-        self.duration = try fields.decode(Double.self, forKey: .duration)
+        self.duration = duration
         self.motion = try fields.decode(String.self, forKey: .motion)
     }
 }
