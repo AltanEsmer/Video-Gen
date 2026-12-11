@@ -30,3 +30,9 @@ reject '{"beats":[{"title":"Write","duration":0.001,"motion":"write"}]}' \
     'Beat 1 duration must produce a valid frame count'
 reject '{"beats":[{"title":"Write","duration":1e300,"motion":"write"}]}' \
     'Beat 1 duration must produce a valid frame count'
+reject '{"beats":[{"title":"Write","duration":1,"motion":"unknown"}]}' \
+    'Beat 1 motion must be one of write, bounce or play'
+
+printf '%s\n' '{"beats":[{"title":"Write","duration":1,"motion":"write"}]}' > "$work/beat.json"
+[[ "$(./render "$work/beat.json" "$output")" == "$output" ]]
+ffmpeg -nostdin -v error -xerror -i "$output" -f null -
