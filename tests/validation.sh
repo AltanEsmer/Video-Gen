@@ -22,3 +22,11 @@ reject() {
 
 reject '{"beats":[{"title":"Write","duration":1,"motion":"write"},{"duration":1,"motion":"write"}]}' \
     'Beat 2 title must be a nonempty string'
+for duration in 0 -1; do
+    reject "{\"beats\":[{\"title\":\"Write\",\"duration\":$duration,\"motion\":\"write\"}]}" \
+        'Beat 1 duration must be a positive number'
+done
+reject '{"beats":[{"title":"Write","duration":0.001,"motion":"write"}]}' \
+    'Beat 1 duration must produce a valid frame count'
+reject '{"beats":[{"title":"Write","duration":1e300,"motion":"write"}]}' \
+    'Beat 1 duration must produce a valid frame count'
