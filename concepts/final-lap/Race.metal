@@ -284,10 +284,25 @@ fragment float4 shadeRace(Surface o [[stage_in]],texture2d<float> visor [[textur
     return float4(c*vignette,1.);
 }
 
+// Convert linear Rec.709/sRGB scene primaries to BT.2020 before PQ encoding.
+float3 gradeHDR(float3 light) {
+    float3 c = float3(dot(light,float3(.627404,.329283,.043313)),
+                      dot(light,float3(.069097,.919540,.011362)),
+                      dot(light,float3(.016391,.088013,.895595)));
+    // A unit scene value is diffuse white. Roll peak RGB smoothly from
+    // 203 cd/m² toward the 1000 cd/m² mastering target, preserving hue.
+    float3 nits = max(0.,c)*203.;
+    float peak = max(nits.r,max(nits.g,nits.b));
+    if(peak>203.) nits *= (203.+797.*(1.-exp(-(peak-203.)/797.)))/peak;
+    // ST 2084 Perceptual Quantizer, with a 10,000 cd/m² scale.
+    float3 p = powr(nits/10000.,float3(2610./16384.));
+    return powr((3424./4096. + (2413./128.)*p)/(1. + (2392./128.)*p),float3(2523./32.));
+}
+
 kernel void exposeRace(texture2d<float,access::read> light [[texture(0)]],
     texture2d<float,access::read_write> sum [[texture(1)]],
     texture2d<float,access::write> output [[texture(2)]],
-    constant uint2& sample [[buffer(0)]],uint2 xy [[thread_position_in_grid]]){
+    constant uint4& sample [[buffer(0)]],uint2 xy [[thread_position_in_grid]]){
     float3 c=light.read(xy).rgb;
     if(sample.x>0)c+=sum.read(xy).rgb;
     if(sample.x+1<sample.y){
@@ -295,6 +310,10 @@ kernel void exposeRace(texture2d<float,access::read> light [[texture(0)]],
         return;
     }
     c/=float(sample.y);
+    if(sample.z!=0){
+        output.write(float4(gradeHDR(c),1.),xy);
+        return;
+    }
     float3 x=max(0.,c*.84-0.005);
     float3 graded=saturate((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14));
     float grain=(hash(float2(xy))-.5)*.021;
