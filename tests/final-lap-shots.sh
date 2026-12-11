@@ -54,6 +54,29 @@ for shot in "${shots[@]}"; do
         at_stripe=$(finish_level 1.400000 'highpass=f=1700')
         bass_note=$(finish_level 3.65 'lowpass=f=75')
         bass_tail=$(finish_level 4.93 'lowpass=f=75')
+        sed 's/"crowd": 1.4/"crowd": 1.2/' concepts/final-lap/animatic.json > "$work/finish-revision.json"
+        revised="$work/finish-revision.mp4"
+        [[ "$(concepts/final-lap/render "$work/finish-revision.json" finish "$revised")" == "$revised" ]] || exit 1
+        finish_frame_similarity() {
+            ffmpeg -nostdin -hide_banner -ss "$1" -i "$movie" -ss 1.2 -i "$revised" \
+                -filter_complex '[0:v][1:v]ssim' -an -frames:v 1 -f null - 2>&1 |
+                awk -F 'All:' '/All:/ { print $2 + 0 }'
+        }
+        revised_same_time=$(finish_frame_similarity 1.2)
+        revised_at_stripe=$(finish_frame_similarity 1.4)
+        awk -v same="$revised_same_time" -v crossing="$revised_at_stripe" \
+            'BEGIN { exit !(same != "" && crossing != "" && crossing > same + 0.06) }' ||
+            { echo "Expected the revised winning frame to move with the crowd cue." >&2; exit 1; }
+        revised_before=$(ffmpeg -nostdin -hide_banner -ss 1.183333 -i "$revised" -vn \
+            -af 'atrim=duration=0.016667,highpass=f=1700,volumedetect' -f null - 2>&1 |
+            awk '/mean_volume:/ {print $(NF-1)}')
+        revised_crowd=$(ffmpeg -nostdin -hide_banner -ss 1.2 -i "$revised" -vn \
+            -af 'atrim=duration=0.016667,highpass=f=1700,volumedetect' -f null - 2>&1 |
+            awk '/mean_volume:/ {print $(NF-1)}')
+        awk -v before="$revised_before" -v at="$revised_crowd" \
+            'BEGIN { exit !(before != "" && at != "" && at-before > 4) }' ||
+            { echo "Expected the crowd to move to the revised winning frame." >&2; exit 1; }
+
         awk -v before="$before" -v at="$at_stripe" -v bass="$bass_note" -v tail="$bass_tail" \
             'BEGIN { exit !(before != "" && at != "" && bass != "" && tail != "" &&
                            at-before > 4 && bass-tail > 10) }' ||
