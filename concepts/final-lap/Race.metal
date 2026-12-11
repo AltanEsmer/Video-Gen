@@ -49,7 +49,8 @@ Rig camera(float4 u){
     Rig r;
     switch(int(u.x)){
         case 0:
-            r={float3(-0.99-0.065*t,0.227+0.065*t,0.86+0.093*t),float3(-0.791,0.344,1.69),1.78};
+            r={float3(-1.11-.052*t,.255+.035*t,.81-.042*t),
+                float3(-.77+.023*t,.321+.009*t,1.72),1.70-.051*t};
             break;
         case 1:
             r={float3(0.06,1.038,-0.06),float3(-0.05,0.075,7.85),1.69+0.079*t};
@@ -104,8 +105,11 @@ vertex Surface projectRace(uint i [[vertex_id]],uint id [[instance_id]],
         float2 pos=offset(id,u);
         float load=u.x==2?exp(-powr(abs(cornerTime(u))*1.6,2.)):0.;
         if(p.w==2){
-            float compression=(0.007+load*(q.x<0?0.018:0.005));
-            q.y=max(0.002,q.y-compression);
+            float bumps=u.x==0 ? .0013*sin(u.y*73.)+.0011*sin(u.y*117.) : 0.;
+            float compression=.009+bumps+load*(q.x<0 ? .018 : .005);
+            float contact=1.-smoothstep(.013,.113,q.y);
+            q.x+=sign(q.x)*compression*.43*contact;
+            q.y=max(.0015,q.y-compression);
         }else{
             if(p.w>=4&&p.w<=6){
                 float dt=u.y-u.z;
@@ -223,17 +227,60 @@ float3 car(Surface o,float4 u,float3 view,texture2d<float> visor){
         if(l.z< -2. && l.y>.80)c*=.48;
     }
     if(o.kind==2){
-        float2 yz=l.yz-float2(.36,l.z>0?1.745:-1.805);
-        float rad=length(yz);
-        float angle=atan2(yz.y,yz.x)-travel(u)/.36;
-        float grain=hash(floor(float2(l.x*310.,angle*16.)));
-        c=float3(.046,.048,.053)*(.69+.57*grain);
-        if(rad<.23){
-            c=float3(.035+.006*cos(13.*angle)+.009*cos(185.*rad));
-            if(rad>.213||rad<.059)c=float3(.22,.23,.24);
+        float2 axle=l.yz-float2(.36,l.z>0 ? 1.745 : -1.805);
+        float radius=length(axle);
+        float spin=atan2(axle.y,axle.x)-travel(u)/.36;
+        float across=abs(l.x)-.815;
+        float strip=fwidth(spin);
+        float rubber=.020;
+        float roughness=.67;
+        if(radius>.325){
+            // Short circumferential scuffs and picked-up rubber across the worn shoulder.
+            float2 wear=float2(across*390.+1.9*sin(spin*17.),spin*44.);
+            float scuff=hash(floor(wear));
+            float pickup=hash(floor(float2(across*189.,spin*53.)));
+            float patch=smoothstep(.73,.97,pickup)*(1.-smoothstep(.010,.060,strip));
+            float shoulder=smoothstep(.071,.148,abs(across));
+            float rash=smoothstep(.48,.91,scuff)*(.29+.71*shoulder);
+            rubber=.022+.016*rash+.037*patch+.008*shoulder;
+            roughness=.49+.28*rash;
+        }else if(radius>.239){
+            float ribs=.003*cos(615.*radius)+.0018*cos(1040.*radius);
+            float cast=hash(floor(float2(radius*315.,spin*28.)));
+            rubber=.017+ribs+.007*cast;
+            float segments=smoothstep(.24,.45,sin(7.*spin+.3));
+            float raised=smoothstep(.278,.281,radius)*(1.-smoothstep(.287,.290,radius));
+            c=float3(.58,.305,.050)*segments*raised;
+            rubber+=.005*smoothstep(.301,.306,radius)*(1.-smoothstep(.310,.316,radius));
+        }else{
+            float bead=smoothstep(.204,.210,radius)*(1.-smoothstep(.222,.231,radius));
+            float spokes=powr(abs(cos(6.*spin+.85*radius)),5.);
+            float hub=1.-smoothstep(.041,.062,radius);
+            rubber=.013+.025*spokes+.115*bead+.090*hub;
+            roughness=.33;
         }
-        if(abs(rad-.283)<.006)c=float3(.83,.46,.046);
-        if(abs(rad-.295)<.002)c=float3(.46,.29,.12);
+        float ndl=max(0.,dot(n,sun));
+        float fresnel=powr(1.-saturate(dot(view,n)),4.);
+        float3 ambient=mix(float3(.047,.050,.054),sky(reflection),smoothstep(-.27,.20,reflection.y));
+        float spec=powr(saturate(dot(reflection,sun)),mix(111.,13.,roughness));
+        float3 reflected=ambient*(.014+.079*fresnel)*(1.09-.53*roughness);
+        float3 lamp=float3(1.86,1.30,.84)*ndl+float3(.28,.306,.34);
+        float contact=mix(.56,1.,smoothstep(.001,.12,o.p.y));
+        float3 markings=radius>.239&&radius<=.325 ? c : float3(0.);
+        return ((float3(rubber*.97,rubber,rubber*1.04)+markings)*lamp
+            +reflected+float3(.26,.17,.10)*spec*(1.-roughness))*contact;
+    }
+    if(o.kind==8){
+        // Crossed tow directions on the suspension links. Recede to matte at distance.
+        float2 fibres=float2(l.x+l.z,l.x-l.z)*670.;
+        float2 cell=floor(fibres);
+        float direction=fmod(abs(cell.x+cell.y),2.);
+        float tow=mix(sin(fibres.x*3.14159),sin(fibres.y*3.14159),direction);
+        float visible=1.-smoothstep(.36,1.22,max(fwidth(fibres.x),fwidth(fibres.y)));
+        float glint=powr(saturate(dot(reflection,sun)),52.);
+        float diffuse=saturate(dot(n,sun));
+        return float3(.021,.024,.026)*(.57+1.23*diffuse+.30*tow*visible)
+            +sky(reflection)*(.026+.009*tow*visible)+float3(.28,.164,.071)*glint;
     }
     if(o.kind==3){
         if(u.x==3&&u.y<u.z){
@@ -255,7 +302,7 @@ float3 car(Surface o,float4 u,float3 view,texture2d<float> visor){
     float diffuse=max(0.,dot(n,sun));
     float3 shine=sky(reflection);
     if(reflection.y<0)shine=float3(.061,.065,.076);
-    float gloss=o.kind==2?.027:.13;
+    float gloss=.13;
     float fresnel=powr(1.-saturate(dot(view,n)),4.);
     float ao=smoothstep(-.15,.53,o.p.y);
     float3 light=float3(.24,.292,.355)*(.53+.45*n.y)+float3(1.95,1.38,.83)*diffuse;

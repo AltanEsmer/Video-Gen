@@ -78,17 +78,22 @@ private struct Geometry {
     let width: Float = axle > 0 ? 0.153 : 0.185
     let c = V(cx, 0.36, axle)
     let rings: [SIMD2<Float>] = [
-      [-1, 0.03], [-1, 0.22], [-0.99, 0.29], [-0.94, 0.34], [-0.82, 0.358], [0, 0.36],
-      [0.82, 0.358], [0.94, 0.34], [0.99, 0.29], [1, 0.22], [1, 0.03],
+      [-0.76, 0.025], [-0.76, 0.185], [-0.84, 0.213], [-1.04, 0.221],
+      [-1.06, 0.235], [-0.99, 0.247], [-1.025, 0.273], [-1.04, 0.298],
+      [-0.99, 0.322], [-0.94, 0.338], [-0.84, 0.351], [-0.73, 0.357],
+      [-0.47, 0.359], [0, 0.36], [0.47, 0.359], [0.73, 0.357],
+      [0.84, 0.351], [0.94, 0.338], [0.99, 0.322], [1.04, 0.298],
+      [1.025, 0.273], [0.99, 0.247], [1.06, 0.235], [1.04, 0.221],
+      [0.84, 0.213], [0.76, 0.185], [0.76, 0.025],
     ]
     for (a, b) in zip(rings, rings.dropFirst()) {
       func point(_ r: SIMD2<Float>, _ k: Int) -> (V, V) {
-        let angle = Float(k) * Float.pi / 48
+        let angle = Float(k) * Float.pi / 32
         let p = V(0, cos(angle), sin(angle))
         let tangent = simd_normalize(V((a.y - b.y) * side, 0, 0) + p * (b.x - a.x) * width)
         return (c + V(r.x * side * width, 0, 0) + p * r.y, tangent)
       }
-      for i in 0..<96 {
+      for i in 0..<64 {
         let (p, n) = point(a, i)
         let (q, m) = point(a, i + 1)
         let (r, l) = point(b, i + 1)
@@ -99,10 +104,10 @@ private struct Geometry {
     rod(c, c + V(side * (width + 0.013), 0, 0), 0.041, steel)
     for y: Float in [0.20, 0.45] {
       for dir: Float in [-1, 1] {
-        rod(V(side * 0.19, y, axle + 0.54 * dir), V(cx, y, axle), 0.021, black)
+        rod(V(side * 0.19, y, axle + 0.54 * dir), V(cx, y, axle), 0.021, black, 8)
       }
     }
-    rod(V(side * 0.15, 0.58, axle - 0.18), V(cx, 0.21, axle), 0.022, black)
+    rod(V(side * 0.15, 0.58, axle - 0.18), V(cx, 0.21, axle), 0.022, black, 8)
   }
 
   mutating func car() {
