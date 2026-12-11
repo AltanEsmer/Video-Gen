@@ -476,9 +476,9 @@ float3 car(Surface o,float4 u,float3 view,texture2d<float> visor,texture2d<float
             float3 glassRay=reflection;
             glassRay.xz=turn(glassRay.xz,.18*sin(u.y*1.1));
             float fresnel=powr(1.-saturate(dot(view,n)),3.45);
-            float horizon=exp(-powr(abs(glassRay.y+.027+.036*cos(u.y*1.7+glassRay.x*2.))*9.5,2.));
+            float veilBand=exp(-powr(abs(glassRay.y+.027+.036*cos(u.y*1.7+glassRay.x*2.))*9.5,2.));
             float shadowBar=.46+.54*smoothstep(-.19,.74,sin(glassRay.x*8.+u.y*3.6));
-            float3 glance=horizon(glassRay,dome,1.08)*(.015+.115*fresnel+.038*horizon*shadowBar)
+            float3 glance=horizon(glassRay,dome,1.08)*(.015+.115*fresnel+.038*veilBand*shadowBar)
                 *mix(.62,1.22,smoothstep(.904,.939,l.y));
             float sunGlint=powr(saturate(dot(glassRay,sun)),130.);
             float3 glass=mix(face*(1.26+.14*brow)*sweep,float3(.009,.011,.014),edge);
