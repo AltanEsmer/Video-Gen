@@ -1,8 +1,6 @@
 # Video-Gen
 
-Video-Gen is a macOS harness for turning a written brief into a motion-graphics video. Astra 6.3 writes an editable JSON timeline in Codex. The goal is to render that timeline locally with one command, then revise a cut without rebuilding the animation.
-
-**Status** — The one-beat renderer is available. The first complete example will be *From Brief to Video*, a silent 10-second MP4. A Sol comparison can follow once the Astra workflow works.
+Video-Gen turns a written brief into a motion-graphics video on macOS. Astra 6.3 writes an editable JSON timeline in Codex. One local command renders the saved timeline offline.
 
 ## Start here
 
@@ -15,21 +13,27 @@ Video-Gen is a macOS harness for turning a written brief into a motion-graphics 
 2. [Use Astra 6.3 for authoring and render locally on macOS](docs/adr/0002-render-locally-on-macos.md)
 3. [Prove revisions with one timing change](docs/adr/0003-verify-a-timing-only-revision.md)
 
-## Render one beat
+## Render *From Brief to Video*
 
 Install the macOS Command Line Tools for Swift and make sure `ffmpeg` and
 `ffprobe` are on your PATH. From the repository root, render to a fresh output
 path in an existing directory.
 
 ```sh
-./render examples/one-beat.json ./write.mp4
-open ./write.mp4
+./render examples/from-brief-to-video.json from-brief-to-video.mp4
+open from-brief-to-video.mp4
 ```
 
-The example timeline is editable JSON. Its beat names a title, duration in
-seconds, and the renderer's `write` motion. The renderer works offline and
-rounds playback to 30 fps. It prints an absolute path after verifying a silent
-1280 × 720 video stream, the duration, and a full decode. It preserves any
-existing output file.
+The [first timeline](examples/from-brief-to-video.json) plays Write for 3 seconds,
+Animate for 4 seconds and Export for 3 seconds. Watch for readable titles, smooth
+transitions at 3 and 7 seconds, and enough time to take in the closing image.
 
-Run the command-level tests with `./tests/render.sh`.
+Each beat has a title, a duration in seconds and a motion (`write`, `bounce` or
+`play`). The renderer rounds each duration to the nearest frame at 30 fps. It
+prints the MP4’s absolute path after verifying a silent 1280 × 720 video stream,
+the duration and a full decode. It preserves any existing output file.
+
+For a shorter preview, run `./render examples/one-beat.json write.mp4`.
+
+Run the command-level tests with `./tests/render.sh`, `./tests/validation.sh`
+and `./tests/first-cut.sh`.
