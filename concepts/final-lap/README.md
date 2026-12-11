@@ -46,3 +46,10 @@ directional separation. The engine and crowd are timing references pending
 comparison with authentic recordings.
 
 Run `./tests/final-lap.sh` to check the offline command and timing revision.
+
+The study builds original open-wheel car meshes and track scenery locally.
+The camera tracks one scene in metres. The visor uses the eye region from
+the driver-level sheet as a surface texture. Keep that JPEG beside the shader.
+The 720p preview samples motion across each shutter interval in linear light.
+Draft renders sample once per frame. The scenery, silhouettes, tyre loading,
+face and steering poses are approximations for review.

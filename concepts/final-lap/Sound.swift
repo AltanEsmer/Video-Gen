@@ -139,8 +139,8 @@ private func samples(for beat: Timeline.Beat, index: Int) -> [Float] {
         rpm: state.rpm - 280, load: 0.92, doppler: 0.99,
         filtered: true, air: noise.high)
       hero.place(motor * 0.55, pan: 0, in: &mix)
-      rival.place(wake * (0.07 + 0.04 * time), pan: -0.54, in: &mix)
-      leader.place(whine * 0.07, pan: 0.57, in: &mix)
+      rival.place(wake * (0.07 + 0.04 * time), pan: 0.54, in: &mix)
+      leader.place(whine * 0.07, pan: -0.57, in: &mix)
       mix.add((noise.warm + other.high * 0.24) * (0.44 + 0.035 * time), pan: 0.16)
 
     case 2:
@@ -179,7 +179,7 @@ private func samples(for beat: Timeline.Beat, index: Int) -> [Float] {
       mix.add(radio * 0.26, pan: -0.35)
 
     case 4:
-      let pan = tanh((time - 2.5) * 1.3) * 0.86
+      let pan = -tanh((time - 2.5) * 1.3) * 0.86
       let heroSample = hero.sample(
         rpm: 8_790 + time * 220, load: 1, doppler: 1 + 0.05 * pan,
         filtered: false, air: noise.high)
@@ -200,7 +200,7 @@ private func samples(for beat: Timeline.Beat, index: Int) -> [Float] {
         rpm: 9_460 + min(after, 0) * 410, load: 0.95,
         doppler: 1 - 0.13 * bounded(after * 1.3),
         filtered: time > cut, air: noise.high)
-      hero.place(motor * 0.72 * distance, pan: 0.67 * tanh(after * 2), in: &mix)
+      hero.place(motor * 0.72 * distance, pan: -0.67 * tanh(after * 2), in: &mix)
       let stands = strike * 0.85 + 0.17 * distance
       mix.add((other.warm * 2.2 + other.low * 0.72) * stands, pan: 0.72)
       mix.add((noise.warm * 1.9 + noise.low * 0.74) * stands, pan: -0.68)
