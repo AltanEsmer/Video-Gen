@@ -35,7 +35,7 @@ do {
     for frame in 0..<frameCount {
       let data = try picture.frame(
         beat: index, time: Float(frame) / Float(Timeline.framesPerSecond),
-        cut: beat.cameraCut, slow: beat.slowRate)
+        cut: beat.cameraCut, cue: index == 5 ? beat.crowdCue : beat.slowRate)
       try FileHandle.standardOutput.write(contentsOf: data)
     }
   }

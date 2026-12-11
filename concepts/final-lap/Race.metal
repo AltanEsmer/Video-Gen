@@ -20,8 +20,8 @@ float cornerTime(float4 u) {
 
 float travel(float4 u) {
     if (u.x==2) return cornerTime(u)*47.;
-    // The orange car's nose reaches the stripe at 1.4 seconds.
-    if (u.x==5) return (u.y-1.4)*78.-2.68;
+    // The finish uses the same winning-frame cue as the crowd sound.
+    if (u.x==5) return (u.y-u.w)*78.-2.68;
     return u.y*67.;
 }
 
@@ -45,6 +45,17 @@ float2 offset(uint car,float4 u) {
 float bend(float z, float4 u) {
     float k=u.x==2?0.0034:u.x==1?0.00055:u.x==3?-0.0016:u.x==4?0.001*(1.-u.y/5.):0.;
     return k*z*z/(1.+abs(z)*0.004);
+}
+
+float steeringInput(float4 u) {
+    float steer=max(0.,u.y-u.z-.090);
+    return -.46*sin(7.*steer)*exp(-2.10*steer);
+}
+
+float driverSlip(float4 u) {
+    if(u.x!=3) return 0.;
+    float t=max(0.,u.y-u.z-.025);
+    return .035*sin(5.15*t)*exp(-1.95*t);
 }
 
 struct Rig {float3 eye, target; float focal;};
@@ -123,6 +134,7 @@ vertex Surface projectRace(uint i [[vertex_id]],uint id [[instance_id]],
     if(id==4){
         float2 uv=float2(i==1?3:-1,i==2?3:-1);
         o.p=f*rig.focal+up*uv.y+right*(uv.x*16./9.);
+        o.p.xz=turn(o.p.xz,-driverSlip(u));
         o.clip=float4(uv,0.99999,1);
         return o;
     }
@@ -181,8 +193,7 @@ vertex Surface projectRace(uint i [[vertex_id]],uint id [[instance_id]],
             bool wheelPart=(p.w>=4&&p.w<=6)||(p.w>=18&&p.w<=20);
             if(u.x==3 && wheelPart){
                 float dt=u.y-u.z;
-                float steer=max(0.,dt-.090);
-                float angle = -.46*sin(7.*steer)*exp(-2.10*steer);
+                float angle=steeringInput(u);
                 q.xy=turn(q.xy-float2(0,0.78),angle)+float2(0,0.78);
                 n.xy=turn(n.xy,angle);
                 if(p.w==20 && p.x>.10)
@@ -199,9 +210,9 @@ vertex Surface projectRace(uint i [[vertex_id]],uint id [[instance_id]],
             }
             q.y+=settle+.0015*sin(65.*u.y+float(id));
         }
-        if(u.x==2 && p.w==2 && p.z>0.) {
+        if((u.x==2||u.x==3) && p.w==2 && p.z>0.) {
             float2 hub=float2(copysign(.815,p.x),1.745);
-            float steer=-.025*exp(-phase*phase*.23);
+            float steer=u.x==2 ? -.025*exp(-phase*phase*.23) : .084*steeringInput(u);
             q.xz=turn(q.xz-hub,steer)+hub;
             n.xz=turn(n.xz,steer);
         }
@@ -210,6 +221,8 @@ vertex Surface projectRace(uint i [[vertex_id]],uint id [[instance_id]],
         n.xz=turn(n.xz,yaw);
     }
     float3 d=q-rig.eye;
+    // The cockpit stays attached to the car as its heading slips and settles.
+    if(id!=1) d.xz=turn(d.xz,driverSlip(u));
     float z=dot(d,f);
     if(u.x==1 && z>4. && id!=1){
         // Refract geometry only behind the rivals' exhaust outlets. Keep the

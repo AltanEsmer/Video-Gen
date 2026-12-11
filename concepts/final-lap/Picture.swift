@@ -547,7 +547,7 @@ final class Picture {
     mesh = device.makeBuffer(bytes: g.data, length: g.data.count * MemoryLayout<Q>.stride)!
   }
 
-  func frame(beat: Int, time: Float, cut: Float, slow: Float) throws -> Data {
+  func frame(beat: Int, time: Float, cut: Float, cue: Float) throws -> Data {
     let job = queue.makeCommandBuffer()!
     // Average sub-frame geometry samples in linear light. Stay on this side of a cut.
     let samples = width < 900 ? 1 : (beat == 2 ? 6 : 4)
@@ -557,7 +557,7 @@ final class Picture {
       let e = job.makeRenderCommandEncoder(descriptor: pass)!
       e.setRenderPipelineState(pipeline)
       e.setDepthStencilState(depth)
-      var params = Q(Float(beat), max(0, shutter), cut, slow)
+      var params = Q(Float(beat), max(0, shutter), cut, cue)
       e.setVertexBytes(&params, length: 16, index: 1)
       e.setFragmentTexture(visor, index: 0)
       e.setFragmentTexture(skyMap, index: 1)
