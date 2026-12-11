@@ -42,3 +42,25 @@ Geometry, painting and sound are original to the study. For the visual
 reference and concept-image provenance, see the [visual treatments](treatments.md).
 
 See the [HDR comparison](hdr.md) for a native 4K HDR render of the same beat.
+
+## Production pass
+
+The same command renders the complete Stowe beat. Orange approaches alongside
+white and clears it on exit with red still ahead. The lower broadcast camera
+keeps both passing cars in frame. A short hold at peak load gives way to full
+speed out of the corner.
+
+Track-space asphalt detail includes aggregate, deposited rubber along the racing
+line and loose rubber marbles near the edges. Warm sunlight casts separate body
+and wheel shadows, with tighter contact shading immediately under the tyres.
+The body pitches forward with braking, rolls toward the outside tyres and
+recovers under acceleration. The front tyres steer into the right-hand corner.
+A brief floor scrape sends small sparks along the road behind the car.
+
+Ten decoded views across the beat show the approach, overlap and clearance.
+The render check verifies 300 frames at 60 fps, 31 distinct consecutive decoded
+frames through the apex and the direction of the stereo sweep. The inspected
+720p SDR pass measured −12.8 LUFS integrated and −3.2 dBTP. Both engines have
+separate throttle, shift, distance and tyre scrub cues. Audio uses synthesis,
+and the assets and suspension are procedural. The realism of the assembled cut
+and audio still need creative assessment against the approved direction.
