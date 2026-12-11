@@ -258,19 +258,67 @@ private func samples(for beat: Timeline.Beat, index: Int) -> [Float] {
 
     default:
       let after = time - crowdCue
-      let distance = 1 / (1 + 0.93 * max(0, after))
-      let strike = envelope(after, attack: 0.038, fall: 1.4)
-      let motor = hero.sample(
-        rpm: 9_460 + min(after, 0) * 410, load: 0.95,
-        doppler: 1 - 0.13 * bounded(after * 1.3),
-        filtered: time > cut, air: noise.high)
-      hero.place(motor * 0.72 * distance, pan: -0.67 * tanh(after * 2), in: &mix)
-      let stands = strike * 0.85 + 0.17 * distance
-      mix.add((other.warm * 2.2 + other.low * 0.72) * stands, pan: 0.72)
-      mix.add((noise.warm * 1.9 + noise.low * 0.74) * stands, pan: -0.68)
-      let coda = time - 3.28
-      let bass = sin(cycle * (48 * coda + 0.55 * sin(coda * 2)))
-      mix.add(bass * 0.66 * envelope(coda, attack: 0.09, fall: 0.45), pan: 0)
+      let flight = bounded((time - cut + 0.032) / 0.093)
+      let frontCar = trackside(along: 77 * after - 62, speed: 77, lane: 17)
+      let redCar = trackside(along: 75.5 * after - 74, speed: 75.5, lane: 18.5)
+      let blueCar = trackside(along: 76 * after - 83, speed: 76, lane: 16)
+      let retreat = exp(-1.22 * max(0, time - cut))
+      let orangeRPM = 10_085 + 145 * time
+      let orange = hero.sample(
+        rpm: orangeRPM, load: 0.98,
+        doppler: frontCar.doppler * (1 - flight) + 0.91 * flight,
+        filtered: false, air: noise.high)
+      let red = leader.sample(
+        rpm: 9_750 + 126 * time, load: 0.96,
+        doppler: redCar.doppler * (1 - flight) + 0.92 * flight,
+        filtered: false, air: other.high)
+      let blue = rival.sample(
+        rpm: 9_560 + 153 * time, load: 0.97,
+        doppler: blueCar.doppler * (1 - flight) + 0.93 * flight,
+        filtered: true, air: noise.high)
+      let ground = 1 - flight
+      hero.place(
+        orange * (0.72 * frontCar.gain * ground + 0.30 * retreat * flight),
+        pan: frontCar.pan * ground - flight * 0.19, in: &mix)
+      leader.place(
+        red * (0.53 * redCar.gain * ground + 0.29 * retreat * flight),
+        pan: redCar.pan * ground + 0.32 * flight, in: &mix)
+      rival.place(
+        blue * (0.42 * blueCar.gain * ground + 0.27 * retreat * flight),
+        pan: blueCar.pan * ground + 0.05 * flight, in: &mix)
+
+      // The first near-row claps land in the crossing frame. Offset the
+      // opposite stand and build the wider response over the next half-second.
+      let firstClap = 0.46 * envelope(after - 0.002, attack: 0.003, fall: 0.028)
+      let farClap = 0.23 * envelope(after - 0.019, attack: 0.005, fall: 0.032)
+      let nearStand = envelope(after - 0.018, attack: 0.13, fall: 1.02)
+      let farStand = envelope(after - 0.082, attack: 0.22, fall: 1.17)
+      mix.add(
+        noise.high * (firstClap + 0.098 * nearStand)
+          + noise.warm * (0.17 + 1.37 * nearStand),
+        pan: -0.67)
+      mix.add(
+        other.high * (farClap + 0.089 * farStand)
+          + other.warm * (0.14 + 1.08 * farStand),
+        pan: 0.68)
+      for fan in 0..<8 {
+        let n = Double(fan)
+        let shoutTime = after - (0.038 + 0.039 * n)
+        let pitch = 385 + 47 * n + 21 * sin(n * 4.12)
+        let vowel =
+          0.68 * sin(cycle * (pitch * shoutTime + 2.4 * shoutTime * shoutTime))
+          + 0.21 * sin(cycle * (pitch * 2.04 * shoutTime + n))
+        let throat = 0.82 + 0.18 * sin(cycle * (4.4 + n * 0.84) * shoutTime)
+        let shout =
+          0.050 * vowel * throat
+          * envelope(
+            shoutTime, attack: 0.077 + n * 0.008, fall: 0.27 + n * 0.019)
+        mix.add(shout, pan: fan.isMultiple(of: 2) ? -0.77 + 0.046 * n : 0.74 - 0.054 * n)
+      }
+      let coda = time - 3.24
+      let bass = 0.81 * sin(cycle * 48 * coda) + 0.19 * sin(cycle * 73 * coda + 0.28)
+      mix.add(bass * 0.59 * envelope(coda, attack: 0.083, fall: 0.38), pan: 0)
+
     }
 
     let fade = bounded(time / 0.009) * bounded((beat.duration - time) / (index == 5 ? 0.22 : 0.009))

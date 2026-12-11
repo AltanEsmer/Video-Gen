@@ -20,7 +20,8 @@ float cornerTime(float4 u) {
 
 float travel(float4 u) {
     if (u.x==2) return cornerTime(u)*47.;
-    if (u.x==5) return (u.y-1.4)*78.;
+    // The orange car's nose reaches the stripe at 1.4 seconds.
+    if (u.x==5) return (u.y-1.4)*78.-2.68;
     return u.y*67.;
 }
 
@@ -89,10 +90,23 @@ Rig camera(float4 u){
                 float3(1.10,.57,.45*lead+.22+1.23*approach),2.46+1.24*sweep-.18*approach-.41*exp(-2.*(t-.91)*(t-.91))};
             break;
         }
-        default:
-            if(t<u.z) r={float3(-12,6.8,59.-s),float3(.84,.55,-4.),clamp(length(float2(13.,63.-s))/4.95,2.1,30.)};
-            else r={float3(-4-1.1*t,7+2.7*t,-27-(t-u.z)*31),float3(0,0,-12),2.05+0.29*(t-u.z)};
+        default: {
+            if(t<u.z) {
+                // Three-quarter view from the main grandstand. Follow the
+                // winner loosely so the rivals and painted line stay visible.
+                float range=61.-s;
+                r={float3(-13.7,7.7,range),float3(.65,.39,-3.4),
+                   clamp(length(float2(15.,range))/5.55,2.4,26.)};
+            } else {
+                // The camera continues forward but climbs and drifts left,
+                // opening the frame as the cars pull away toward Abbey.
+                float follow=t-u.z;
+                float rise=smoothstep(0.,2.85,follow);
+                r={float3(-7.6-7.5*rise,15.2+17.6*rise,-43.-16.1*follow),
+                   float3(.8,1.25,-1.+11.9*rise),1.52-.08*rise};
+            }
             break;
+        }
     }
     float shake=0.00086*sin(t*92)+0.00052*sin(t*131);
     r.eye.y+=shake;
@@ -117,7 +131,17 @@ vertex Surface projectRace(uint i [[vertex_id]],uint id [[instance_id]],
     o.local=q;
     o.albedo=mesh[3*i+2].xyz;
     o.kind=p.w;
-    if(id==0 && p.w==14) {
+    if(id==0 && (p.w==30||p.w==31)) {
+        q.z-=travel(u);
+        if(u.x!=5)q.y=-1000.;
+        if(p.w==31){
+            float cloth=saturate((-p.x-8.98)/.78);
+            float wave=sin(cloth*7.5-u.y*13.+p.y*4.6);
+            q.z+=cloth*.15*wave;
+            q.y+=cloth*(.19*sin(u.y*9.4)+.036*wave);
+            n=normalize(float3(-.20*wave,.075*cloth,1.));
+        }
+    }else if(id==0 && p.w==14) {
         float seed=p.x*100.;
         // The floor skims the asphalt briefly. Hot fragments trail and cool
         // close to the road as the car pulls away from their contact point.
@@ -307,13 +331,19 @@ float3 road(float3 p,float4 u,float3 view) {
     c=mix(c,grass*(.75+.32*grit+.26*coarse),verge);
 
     if(u.x==5&&edge<7.){
-        float stripe=1.-smoothstep(.33-px,.33+px,abs(uv.y));
-        float boxX=abs(edge-3.4),boxZ=fract(uv.y/16.)*16.;
+        float checkerX=abs(fract(uv.x/.64)-.5)*.64;
+        float xTile=smoothstep(.16-px,.16+px,checkerX);
+        float yTile=smoothstep(-px,px,uv.y);
+        float stripe=(xTile+yTile-2.*xTile*yTile)*(1.-smoothstep(.32-px,.32+px,abs(uv.y)));
+        float boundary=1.-smoothstep(.027-px,.027+px,abs(abs(uv.y)-.32));
+        float boxX=abs(edge-3.4);
+        float boxZ=fract((uv.y+(uv.x>0.?8.:0.))/16.)*16.;
+        float grid=smoothstep(-173.,-172.,uv.y)*(1.-smoothstep(-2.,-1.,uv.y));
         float startBox=max(min(1.-smoothstep(.055-px,.055+px,abs(boxX-1.33)),
                                1.-smoothstep(3.1-px,3.1+px,boxZ)),
                            min(1.-smoothstep(1.38-px,1.38+px,boxX),
                                1.-smoothstep(.14-px,.14+px,boxZ)));
-        c=mix(c,paint*1.18,max(stripe,startBox*.82));
+        c=mix(c,paint*1.24,max(max(stripe,boundary),grid*startBox*.62));
     }
     float shade=1.;
     if(edge<9.){
@@ -321,6 +351,10 @@ float3 road(float3 p,float4 u,float3 view) {
             float2 origin=offset(i,u);
             if(abs(p.z-origin.y)<5.2)shade*=silhouette(float2(uv.x,p.z),u,i);
         }
+    }
+    if(u.x==5 && edge<9.5) {
+        float gantryShadow=-12.4-6.46*sun.z/sun.y;
+        shade*=.64+.36*smoothstep(.22,.74,abs(uv.y-gantryShadow));
     }
     // Long shafts of light from the grandstand trusses and roof.
     float occluder=sin((uv.y+uv.x)*.084)+.4*sin((uv.y+uv.x)*.042);
@@ -598,6 +632,18 @@ fragment float4 shadeRace(Surface o [[stage_in]],texture2d<float> visor [[textur
     }
     else{
         if(o.id>0)c=car(o,u,v,visor,dome,seating);
+        else if(o.kind==30||o.kind==31){
+            float3 n=normalize(o.n);
+            if(dot(n,v)<0.)n=-n;
+            float3 material=o.albedo;
+            if(o.kind==31){
+                float2 tile=floor((o.local.xy-float2(-9.76,2.81))/.11);
+                float checks=fmod(abs(tile.x+tile.y),2.);
+                material=mix(float3(.018,.021,.027),float3(.84,.84,.78),checks);
+            }
+            float diffuse=max(0.,dot(n,sun));
+            c=material*(float3(.19,.24,.31)+float3(1.37,1.13,.91)*diffuse);
+        }
         else if(o.kind==14)c=o.albedo;
         else if(o.kind==10)c=road(o.p,u,v);
         else c=venue(o,u,seating);
