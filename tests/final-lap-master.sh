@@ -7,7 +7,6 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 study=./concepts/final-lap/render
-timeline=./concepts/final-lap/animatic.json
 
 check_profiles() {
     for profile in master hd; do
