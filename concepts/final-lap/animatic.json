@@ -1,0 +1,10 @@
+{
+  "beats": [
+    { "camera": "tyre", "duration": 5 },
+    { "camera": "cockpit", "duration": 5 },
+    { "camera": "corner", "duration": 5, "slow": 0.32 },
+    { "camera": "driver", "duration": 5, "cut": 2.2 },
+    { "camera": "pass", "duration": 5 },
+    { "camera": "finish", "duration": 5, "cut": 2.0, "crowd": 1.4 }
+  ]
+}
