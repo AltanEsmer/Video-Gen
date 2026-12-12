@@ -4,6 +4,7 @@
 import argparse
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -16,13 +17,52 @@ def save_json(path, data):
     path.write_text(json.dumps(data, indent=2) + "\n")
 
 
+def check_mix(parser, mix):
+    if not mix.is_file():
+        parser.error(f"mix WAV is missing: {mix}")
+    command = [
+        "ffprobe", "-v", "error", "-show_entries",
+        "format=format_name:stream=codec_type,sample_rate,channels,duration_ts,time_base",
+        "-of", "json", mix,
+    ]
+    try:
+        info = json.loads(subprocess.check_output(command, stderr=subprocess.DEVNULL))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        parser.error(f"could not probe mix WAV: {mix}")
+    streams = info.get("streams", [])
+    expected = {"codec_type": "audio", "sample_rate": "48000", "channels": 2,
+                "time_base": "1/48000", "duration_ts": 384000}
+    if info.get("format", {}).get("format_name") != "wav" or streams != [expected]:
+        parser.error("mix must be an eight-second 48 kHz stereo WAV")
+
+
+def check_native_stills(output):
+    for frame in (76, 166):
+        path = output / f"native-{frame:04d}.png"
+        size = subprocess.check_output([
+            "ffprobe", "-v", "error", "-select_streams", "v",
+            "-show_entries", "stream=width,height", "-of", "csv=p=0", path,
+        ], text=True).strip()
+        if size != "3840,2160":
+            raise ValueError(f"{path} expected 3840 × 2160, got {size}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", help="fresh output directory", type=Path)
     parser.add_argument("--timeline", type=Path, help="copy or edit the beats from a saved timeline")
     parser.add_argument("--cue", action="append", default=[], metavar="NAME=FRAME")
     parser.add_argument("--production", action="store_true", help="use the production performers and arena")
+    parser.add_argument("--finish", action="store_true", help="finish the production scene and render native checks")
+    parser.add_argument("--mix", type=Path, help="copy an exact eight-second 48 kHz stereo WAV into the cut")
+    parser.add_argument("--mix-cues", type=Path, help="copy the matching external mix cue sheet")
     args = parser.parse_args()
+    if args.finish and not args.production:
+        parser.error("--finish requires --production")
+    if args.mix_cues and not args.mix:
+        parser.error("--mix-cues requires --mix")
+    if args.mix:
+        check_mix(parser, args.mix)
     cut = "performance" if args.production else "animatic"
     cues = BASE_CUES.copy()
     titles = [title for title, _, _, _ in BEATS]
@@ -57,6 +97,16 @@ def main():
             parser.error(f"{name} must fall within frames {frames.start}–{frames.stop - 1}")
         cues[name] = frame
 
+    external_events = None
+    if args.mix_cues:
+        try:
+            external_events = json.loads(args.mix_cues.read_text())
+            events_by_name = {event["name"]: event["frame"] for event in external_events}
+            if any(events_by_name.get(name) != frame for name, frame in cues.items()):
+                raise ValueError("the mix cue sheet must match the selected contact frames")
+        except (OSError, KeyError, TypeError, ValueError) as error:
+            parser.error(f"invalid mix cue sheet: {error}")
+
     sources = Path(__file__).resolve().parent
     blender = Path(os.environ.get("BLENDER_BIN", "/Applications/Blender.app/Contents/MacOS/Blender"))
     if not os.access(blender, os.X_OK):
@@ -76,13 +126,22 @@ def main():
     timeline = output / "timeline.json"
     save_json(timeline, {"scene": f"{cut}.blend", "audio": "guide.wav", "beats": beats})
 
-    audio = sources / "audio"
-    events = json.loads((audio / "animatic.json").read_text())
-    for event in events:
-        event["frame"] = revised_frame(event["frame"], cues)
     guide = output / "guide.json"
-    save_json(guide, events)
-    subprocess.run([sys.executable, audio / "mix.py", guide, output / "guide.wav"], check=True)
+    if args.mix:
+        shutil.copyfile(args.mix, output / "guide.wav")
+        if external_events is not None:
+            shutil.copyfile(args.mix_cues, guide)
+    else:
+        audio = sources / "audio"
+        sheet = audio / ("final.json" if args.finish else "animatic.json")
+        if cues == BASE_CUES:
+            shutil.copyfile(sheet, guide)
+        else:
+            events = json.loads(sheet.read_text())
+            for event in events:
+                event["frame"] = revised_frame(event["frame"], cues)
+            save_json(guide, events)
+        subprocess.run([sys.executable, audio / "mix.py", guide, output / "guide.wav"], check=True)
 
     with (output / "build.log").open("w") as log:
         command = [
@@ -91,9 +150,23 @@ def main():
         ]
         if args.production:
             command.append("--production")
+        if args.finish:
+            command.append("--finish")
         if subprocess.run(command, stdout=log, stderr=subprocess.STDOUT).returncode:
             parser.exit(1, f"Blender project build failed. See {output / 'build.log'}.\n")
-    subprocess.run([sources / "render", timeline, "preview", output / f"{cut}.mp4"], check=True)
+    preview = subprocess.check_output(
+        [sources / "render", timeline, "preview", output / f"{cut}.mp4"], text=True
+    )
+    if args.finish:
+        with (output / "native.log").open("w") as log:
+            command = [
+                blender, "--background", output / f"{cut}.blend", "--disable-autoexec", "--python-exit-code", "1",
+                "--python", sources / "render-finish-stills.py", "--", output,
+            ]
+            if subprocess.run(command, stdout=log, stderr=subprocess.STDOUT).returncode:
+                parser.exit(1, f"Native sample render failed. See {output / 'native.log'}.\n")
+        check_native_stills(output)
+    print(preview.strip())
 
 
 if __name__ == "__main__":

@@ -33,7 +33,7 @@ swift "$sources/Validate.swift" "$timeline" >"$work/resources"
 } <"$work/resources"
 
 if ! DUEL_TIMELINE="$timeline" DUEL_SCENE_SCRIPT="$sources/prepare_scene.py" DUEL_WIDTH="$width" \
-    DUEL_HEIGHT="$height" DUEL_FRAME_PREFIX="$work/frame-" \
+    DUEL_HEIGHT="$height" DUEL_PROFILE="$2" DUEL_FRAME_PREFIX="$work/frame-" \
     "$blender" --background "$scene" --disable-autoexec --python-exit-code 1 \
     --python "$sources/render_scene.py" >"$work/blender.log" 2>&1; then
     cat "$work/blender.log" >&2
