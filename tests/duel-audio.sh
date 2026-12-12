@@ -8,7 +8,7 @@ audio=concepts/duel/audio
 python3 "$audio/mix.py" "$audio/guide.json" "$work/mix.wav"
 [[ "$(ffprobe -v error -show_entries stream=sample_rate,channels,duration_ts -of csv=p=0 "$work/mix.wav")" == 48000,2,384000 ]]
 ffmpeg -v error -xerror -i "$work/mix.wav" -f null -
-python3 "$audio/mix.py" "$audio/guide.json" "$work/revision.wav" --cue clash=69
+python3 "$audio/mix.py" "$audio/guide.json" "$work/revision.wav" --cue clash=81
 python3 - "$work" <<'PY'
 import array
 import pathlib
@@ -24,8 +24,8 @@ original = read('mix.wav')
 revision = read('revision.wav')
 assert max(map(abs, original)) < 30000
 assert all(max(map(abs, original[i:i + 24000])) > 40 for i in range(0, len(original), 24000))
-assert original[:240000] == revision[:240000]
-assert original[240000:300000] != revision[240000:300000]
+assert original[:290000] == revision[:290000]
+assert original[290000:340000] != revision[290000:340000]
 PY
 if python3 "$audio/mix.py" "$audio/guide.json" "$work/invalid.wav" --cue clash=193; then
     exit 1
