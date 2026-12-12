@@ -154,7 +154,9 @@ def main():
             command.append("--finish")
         if subprocess.run(command, stdout=log, stderr=subprocess.STDOUT).returncode:
             parser.exit(1, f"Blender project build failed. See {output / 'build.log'}.\n")
-    subprocess.run([sources / "render", timeline, "preview", output / f"{cut}.mp4"], check=True)
+    preview = subprocess.check_output(
+        [sources / "render", timeline, "preview", output / f"{cut}.mp4"], text=True
+    )
     if args.finish:
         with (output / "native.log").open("w") as log:
             command = [
@@ -164,6 +166,7 @@ def main():
             if subprocess.run(command, stdout=log, stderr=subprocess.STDOUT).returncode:
                 parser.exit(1, f"Native sample render failed. See {output / 'native.log'}.\n")
         check_native_stills(output)
+    print(preview.strip())
 
 
 if __name__ == "__main__":
