@@ -41,3 +41,25 @@ Open the comparison JPEG with Direction A on the left and Direction B on the rig
 **Direction B** uses a lower, wider position with a 31 mm lens. The frame gives more space to the crowd and upper arcades while keeping the two performers visible. The wider view favors arena scale and historical setting.
 
 The recommended direction for the animatic is A. Its tighter framing keeps the opening stances, contact and final posture readable. B is available if establishing the Colosseum matters more. Both are layout studies. Their procedural character meshes, simplified crowd, rigid fabric, contact poses and lighting remain subject to the quality gaps in the feasibility review. The choice of direction and timing remains open for Director review.
+
+## Eight-second animatic
+
+```sh
+mkdir -p renders/duel/animatic
+concepts/duel/render-animatic renders/duel/animatic/recommended
+concepts/duel/render-animatic renders/duel/animatic/clash-frame-81 --cue clash=81
+```
+
+The two cuts use Direction A, with a brief widening during the strike to keep the raised blade visible. Each cut folder contains the MP4, editable Blender project, relative `guide.wav` for the project, picture timeline, and guide timing. Keep the project and WAV together. Blender 5.3.1, the local Swift toolchain, Apple Metal, FFmpeg and Python 3 are sufficient to rebuild the previews with no network or MCP session.
+
+The cue options are `clash`, `bash` and `knee`. You can also copy a cut’s `timeline.json`, edit one of its cue frames and pass `--timeline EDITED.json` with a fresh output directory. The four beats retain two seconds each. Picture motion and sound cues share the same 24 fps clock. The guide uses the recordings and credits in the arena audio study.
+
+Both cuts decoded fully at 768 × 432, 192 frames and 24 fps, with 8.000 seconds of 48 kHz stereo. The second cut moves the first contact five frames later from frame 76 to 81. A clean Blender session reopened both projects and found identical performer transforms at the respective contacts, with unchanged poses at the checked beat boundaries and at the later two contacts. Correlating the direct sounds in the decoded mixes against the guide recordings found zero samples of shift from the intended f76 or f81, f116 and f160 cues at 12 kHz analysis resolution.
+
+```sh
+tests/duel-animatic.sh
+python3 tests/duel-animatic-sync.py renders/duel/animatic/recommended 76
+python3 tests/duel-animatic-sync.py renders/duel/animatic/clash-frame-81 81
+```
+
+Review the approach, readability of both contacts, backward recovery, and length of the final kneeling pose before approving the timing. The sand particles are a visual timing guide. Cloth, anatomy, collision response, crowd variation and lighting still use prototype treatments. The guide uses stereo panning and arena reflections. Final foley, headphone and speaker checks, the independent production scene audit and the native 4K master are later milestones.

@@ -180,6 +180,9 @@ def step(f,keys):
     return x,0
 
 def cast(clash=76,bash=116,knee=160):
+    from animatic_clock import base_frame
+
+    cues = {'clash': clash, 'bash': bash, 'knee': knee}
     for bronze in (True,False):
         base = parent('Bronze' if bronze else 'Iron',None)
         base.rotation_euler.z = 0 if bronze else pi
@@ -197,10 +200,7 @@ def cast(clash=76,bash=116,knee=160):
             hands=[(1,.26,1.08,1.18),(55,.35,1.12,1.04),(80,.205,1.01,1.7),(106,.01,1.17,1.68),(120,-.29,1.01,2.36),(157,.026,.92,2.61),(192,.117,.94,2.76)]
             guard=[(1,.494,1.13,.08),(47,.47,1.21,.04),(70,.471,1.425,-.17),(76,.471,1.425,-.17),(80,.301,1.32,-.34),(95,.45,1.21,-.08),(108,.31,1.25,.04),(116,.646,1.31,.02),(125,.58,1.18,.13),(145,.47,1.05,.14),(192,.414,1.091,.22)]
         for frame in range(1,193):
-            for a,b,u,v in zip([1,clash,bash,knee],[clash,bash,knee,192],[1,76,116,160],[76,116,160,192]):
-                if frame<=b:
-                    f=u+(frame-a)*(v-u)/max(1,b-a)
-                    break
+            f = base_frame(frame, cues)
             x,z,lean=sample(f,path)
             breath=sin(f*.34)*.011
             hip=V((x,0,z+breath*.35))

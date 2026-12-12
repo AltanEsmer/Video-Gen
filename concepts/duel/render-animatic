@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Build a saved eight-second Blender scene and render its synchronized animatic."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+from animatic_clock import BEATS, BASE_CUES, revised_frame
+
+
+def save_json(path, data):
+    path.write_text(json.dumps(data, indent=2) + "\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", help="fresh output directory", type=Path)
+    parser.add_argument("--timeline", type=Path, help="copy or edit the beats from a saved timeline")
+    parser.add_argument("--cue", action="append", default=[], metavar="NAME=FRAME")
+    args = parser.parse_args()
+    cues = BASE_CUES.copy()
+    titles = [title for title, _, _, _ in BEATS]
+    if args.timeline:
+        try:
+            beats = json.loads(args.timeline.read_text())["beats"]
+            if len(beats) != len(BEATS):
+                raise ValueError("the animatic requires four beats")
+            for index, (beat, (_, motion, name, frames)) in enumerate(zip(beats, BEATS)):
+                if beat["motion"] != motion or beat["duration"] != 2:
+                    raise ValueError(f"beat {index + 1} must be a two-second {motion} beat")
+                title = beat["title"]
+                if not isinstance(title, str) or not title.strip():
+                    raise ValueError(f"beat {index + 1} requires a title")
+                titles[index] = title
+                if name:
+                    frame = beat["cue"]
+                    if type(frame) is not int or frame not in frames:
+                        raise ValueError(f"{name} must fall within frames {frames.start}–{frames.stop - 1}")
+                    cues[name] = frame
+        except (OSError, KeyError, TypeError, ValueError) as error:
+            parser.error(f"invalid timeline: {error}")
+
+    for override in args.cue:
+        try:
+            name, value = override.split("=")
+            _, _, _, frames = next(beat for beat in BEATS if beat[2] == name)
+            frame = int(value)
+        except (ValueError, StopIteration):
+            parser.error(f"invalid cue override: {override}")
+        if frame not in frames:
+            parser.error(f"{name} must fall within frames {frames.start}–{frames.stop - 1}")
+        cues[name] = frame
+
+    sources = Path(__file__).resolve().parent
+    blender = Path(os.environ.get("BLENDER_BIN", "/Applications/Blender.app/Contents/MacOS/Blender"))
+    if not os.access(blender, os.X_OK):
+        parser.error("set BLENDER_BIN to the Blender executable")
+    output = args.output.resolve()
+    try:
+        output.mkdir()
+    except OSError as error:
+        parser.error(str(error))
+
+    beats = []
+    for title, (_, motion, name, frames) in zip(titles, BEATS):
+        beat = {"title": title, "motion": motion, "duration": len(frames) // 24}
+        if name:
+            beat["cue"] = cues[name]
+        beats.append(beat)
+    timeline = output / "timeline.json"
+    save_json(timeline, {"scene": "animatic.blend", "audio": "guide.wav", "beats": beats})
+
+    audio = sources / "audio"
+    events = json.loads((audio / "animatic.json").read_text())
+    for event in events:
+        event["frame"] = revised_frame(event["frame"], cues)
+    guide = output / "guide.json"
+    save_json(guide, events)
+    subprocess.run([sys.executable, audio / "mix.py", guide, output / "guide.wav"], check=True)
+
+    with (output / "build.log").open("w") as log:
+        command = [
+            blender, "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
+            "--python", sources / "build_animatic.py", "--", timeline,
+        ]
+        if subprocess.run(command, stdout=log, stderr=subprocess.STDOUT).returncode:
+            parser.exit(1, f"Blender project build failed. See {log.name}.\n")
+    subprocess.run([sources / "render", timeline, "preview", output / "animatic.mp4"], check=True)
+
+
+if __name__ == "__main__":
+    main()
