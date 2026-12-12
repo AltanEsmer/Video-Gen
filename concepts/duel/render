@@ -47,9 +47,17 @@ if [[ -z "$audio" ]]; then
     ffmpeg -nostdin -v error -f lavfi -i 'sine=frequency=620:sample_rate=48000:duration=0.1' \
         -af "adelay=${delay}S,apad,atrim=duration=8" "$audio"
 fi
+encode=(-c:v libx264 -pix_fmt yuv420p -c:a aac -ac 2 -ar 48000)
+if [[ "$2" == master ]]; then
+    # Blender's SDR PNGs are full-range sRGB. Convert the matrix, range and
+    # transfer characteristic before tagging the encoded video as BT.709.
+    color_filter='scale=in_range=full:out_range=limited:out_color_matrix=bt709,format=yuv444p,colorspace=iall=bt709:itrc=iec61966-2-1:irange=tv:all=bt709:range=tv:format=yuv420p'
+    encode+=(-vf "$color_filter" -crf 15 -color_range tv -colorspace bt709
+        -color_trc bt709 -color_primaries bt709 -b:a 256k)
+fi
 ffmpeg -nostdin -v error -xerror -framerate 24 -start_number 1 -i "$work/frame-%04d.png" -i "$audio" \
     -map 0:v:0 -map 1:a:0 -af 'apad,atrim=duration=8' \
-    -c:v libx264 -pix_fmt yuv420p -c:a aac -ac 2 -ar 48000 -movflags +faststart "$work/cut.mp4"
+    "${encode[@]}" -movflags +faststart "$work/cut.mp4"
 
 picture=$(ffprobe -v error -select_streams v -count_frames \
     -show_entries stream=width,height,sample_aspect_ratio,avg_frame_rate,start_time,duration,nb_read_frames -of csv=p=0 "$work/cut.mp4")
