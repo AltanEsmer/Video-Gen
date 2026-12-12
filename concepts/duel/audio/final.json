@@ -1,0 +1,315 @@
+[
+  {
+    "name": "crowd",
+    "recording": "crowd.mp3",
+    "frame": 1,
+    "source_start": 21.7,
+    "duration": 8,
+    "gain": -6,
+    "lowpass": 3900,
+    "fade_in": 0.06
+  },
+  {
+    "name": "cheer",
+    "recording": "cheer.mp3",
+    "frame": 161,
+    "source_start": 2.3,
+    "duration": 1.38,
+    "gain": 2.8,
+    "lowpass": 5100,
+    "fade_in": 0.52
+  },
+  {
+    "name": "clash",
+    "recording": "clash.mp3",
+    "frame": 76,
+    "source_start": 0.012,
+    "duration": 0.48,
+    "gain": 8,
+    "pan": -0.02,
+    "lowpass": 8200
+  },
+  {
+    "name": "bash",
+    "recording": "bash.mp3",
+    "frame": 116,
+    "source_start": 0.855,
+    "duration": 1.1,
+    "gain": -4,
+    "pan": -0.11,
+    "lowpass": 2650
+  },
+  {
+    "name": "knee",
+    "recording": "sand.mp3",
+    "frame": 160,
+    "source_start": 4.07,
+    "duration": 0.5,
+    "gain": -3,
+    "pan": -0.19,
+    "lowpass": 4300
+  },
+  {
+    "name": "cloth_approach",
+    "recording": "cloth.mp3",
+    "frame": 13,
+    "source_start": 0.3,
+    "duration": 0.42,
+    "gain": 1,
+    "pan": -0.34
+  },
+  {
+    "name": "cloth_turn",
+    "recording": "cloth.mp3",
+    "frame": 106,
+    "source_start": 0.3,
+    "duration": 0.42,
+    "gain": 4,
+    "pan": 0.24
+  },
+  {
+    "name": "cloth_finish",
+    "recording": "cloth.mp3",
+    "frame": 156,
+    "source_start": 0.3,
+    "duration": 0.42,
+    "gain": 3,
+    "pan": -0.18
+  },
+  {
+    "name": "breath_open",
+    "recording": "breath.mp3",
+    "frame": 4,
+    "source_start": 1.95,
+    "duration": 1.65,
+    "gain": 18,
+    "pan": 0.39,
+    "fade_in": 0.11,
+    "pan_end": 0.27,
+    "lowpass": 4900
+  },
+  {
+    "name": "breath_finish",
+    "recording": "breath.mp3",
+    "frame": 137,
+    "source_start": 2.6,
+    "duration": 2.46,
+    "gain": 28,
+    "pan": 0.15,
+    "fade_in": 0.1,
+    "pan_end": 0.26,
+    "lowpass": 7600
+  },
+  {
+    "name": "bash_body",
+    "recording": "body.mp3",
+    "frame": 116,
+    "source_start": 2.717,
+    "duration": 0.39,
+    "gain": -8,
+    "pan": -0.1,
+    "lowpass": 330
+  },
+  {
+    "name": "knee_body",
+    "recording": "body.mp3",
+    "frame": 160,
+    "source_start": 4.745,
+    "duration": 0.29,
+    "gain": -13,
+    "pan": -0.19,
+    "lowpass": 280
+  },
+  {
+    "name": "bronze_exertion",
+    "recording": "breath.mp3",
+    "frame": 110,
+    "source_start": 4.55,
+    "duration": 0.59,
+    "gain": 25,
+    "pan": -0.22,
+    "lowpass": 7200,
+    "fade_in": 0.035
+  },
+  {
+    "name": "iron_settle",
+    "recording": "breath.mp3",
+    "frame": 83,
+    "source_start": 3.8,
+    "duration": 0.59,
+    "gain": 21,
+    "pan": 0.26,
+    "lowpass": 5900,
+    "fade_in": 0.035
+  },
+  {
+    "name": "bronze_plate_lift",
+    "recording": "armor.mp3",
+    "frame": 63,
+    "source_start": 0.24,
+    "duration": 0.34,
+    "gain": -12,
+    "pan": -0.27,
+    "lowpass": 5100
+  },
+  {
+    "name": "iron_plate_brace",
+    "recording": "armor.mp3",
+    "frame": 108,
+    "source_start": 3.375,
+    "duration": 0.36,
+    "gain": -10,
+    "pan": 0.25,
+    "lowpass": 4400
+  },
+  {
+    "name": "bronze_plate_recover",
+    "recording": "armor.mp3",
+    "frame": 122,
+    "source_start": 6.987,
+    "duration": 0.36,
+    "gain": -10,
+    "pan": -0.27,
+    "lowpass": 4100
+  },
+  {
+    "name": "bronze_plate_settle",
+    "recording": "armor.mp3",
+    "frame": 157,
+    "source_start": 8.822,
+    "duration": 0.38,
+    "gain": -13,
+    "pan": -0.21,
+    "lowpass": 3900
+  },
+  {
+    "name": "iron_foot_14",
+    "recording": "sand.mp3",
+    "frame": 14,
+    "source_start": 0.297,
+    "duration": 0.24,
+    "gain": -4,
+    "pan": 0.43,
+    "lowpass": 6300
+  },
+  {
+    "name": "bronze_foot_24",
+    "recording": "sand.mp3",
+    "frame": 24,
+    "source_start": 3.516,
+    "duration": 0.24,
+    "gain": -4,
+    "pan": -0.42,
+    "lowpass": 6300
+  },
+  {
+    "name": "iron_foot_33",
+    "recording": "sand.mp3",
+    "frame": 33,
+    "source_start": 4.067,
+    "duration": 0.24,
+    "gain": -5,
+    "pan": 0.35,
+    "lowpass": 6300
+  },
+  {
+    "name": "bronze_foot_44",
+    "recording": "sand.mp3",
+    "frame": 44,
+    "source_start": 5.631,
+    "duration": 0.24,
+    "gain": -5,
+    "pan": -0.34,
+    "lowpass": 6300
+  },
+  {
+    "name": "bronze_foot_66",
+    "recording": "sand.mp3",
+    "frame": 66,
+    "source_start": 6.143,
+    "duration": 0.24,
+    "gain": -3,
+    "pan": -0.27,
+    "lowpass": 6300
+  },
+  {
+    "name": "iron_foot_84",
+    "recording": "sand.mp3",
+    "frame": 84,
+    "source_start": 6.913,
+    "duration": 0.24,
+    "gain": -5,
+    "pan": 0.32,
+    "lowpass": 6300
+  },
+  {
+    "name": "iron_foot_108",
+    "recording": "sand.mp3",
+    "frame": 108,
+    "source_start": 8.75,
+    "duration": 0.24,
+    "gain": 1,
+    "pan": 0.27,
+    "lowpass": 6300
+  },
+  {
+    "name": "iron_foot_118",
+    "recording": "sand.mp3",
+    "frame": 118,
+    "source_start": 8.862,
+    "duration": 0.24,
+    "gain": -2,
+    "pan": 0.17,
+    "lowpass": 6300
+  },
+  {
+    "name": "bronze_foot_126",
+    "recording": "sand.mp3",
+    "frame": 126,
+    "source_start": 9.403,
+    "duration": 0.24,
+    "gain": -2,
+    "pan": -0.35,
+    "lowpass": 6300
+  },
+  {
+    "name": "iron_foot_126",
+    "recording": "sand.mp3",
+    "frame": 126,
+    "source_start": 0.316,
+    "duration": 0.24,
+    "gain": -6,
+    "pan": 0.21,
+    "lowpass": 6300
+  },
+  {
+    "name": "bronze_foot_136",
+    "recording": "sand.mp3",
+    "frame": 136,
+    "source_start": 5.632,
+    "duration": 0.24,
+    "gain": -1,
+    "pan": -0.31,
+    "lowpass": 6300
+  },
+  {
+    "name": "iron_foot_142",
+    "recording": "sand.mp3",
+    "frame": 142,
+    "source_start": 4.068,
+    "duration": 0.24,
+    "gain": -5,
+    "pan": 0.22,
+    "lowpass": 6300
+  },
+  {
+    "name": "bronze_foot_148",
+    "recording": "sand.mp3",
+    "frame": 148,
+    "source_start": 6.145,
+    "duration": 0.24,
+    "gain": -1,
+    "pan": -0.23,
+    "lowpass": 6300
+  }
+]

@@ -50,8 +50,17 @@ def main():
     parser.add_argument("folder", type=Path)
     parser.add_argument("clash_frame", type=int)
     parser.add_argument("--movie", default="animatic.mp4")
+    parser.add_argument("--all-contacts", action="store_true")
     args = parser.parse_args()
     expected = {"clash": args.clash_frame, "bash": 116, "knee": 160}
+    if args.all_contacts:
+        expected.update(zip(
+            ("iron_foot_14", "bronze_foot_24", "iron_foot_33", "bronze_foot_44",
+             "bronze_foot_66", "iron_foot_84", "iron_foot_108", "iron_foot_118",
+             "bronze_foot_126", "iron_foot_126", "bronze_foot_136",
+             "iron_foot_142", "bronze_foot_148"),
+            (14, 24, 33, 44, 66, 84, 108, 118, 126, 126, 136, 142, 148),
+        ))
     soundtrack = decode(args.folder / args.movie)
     events = json.loads((args.folder / "guide.json").read_text())
     with tempfile.TemporaryDirectory() as output:

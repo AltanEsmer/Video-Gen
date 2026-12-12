@@ -21,9 +21,17 @@ def event_filter(index, event):
     chain = f'atrim=start={start}:duration={duration},asetpts=PTS-STARTPTS'
     if 'pan' in event:
         pan = event['pan']
-        left = ((1 - pan) / 2) ** 0.5
-        right = ((1 + pan) / 2) ** 0.5
-        chain += f',aformat=channel_layouts=mono,pan=stereo|c0={left:.6f}*c0|c1={right:.6f}*c0'
+        if 'pan_end' in event:
+            end = event['pan_end']
+            position = f"({pan}+({end}-{pan})*min(t/{duration},1))"
+            chain += (
+                ",aformat=channel_layouts=mono,"
+                f"aeval=exprs='val(0)*sqrt((1-{position})/2)|val(0)*sqrt((1+{position})/2)':c=stereo"
+            )
+        else:
+            left = ((1 - pan) / 2) ** 0.5
+            right = ((1 + pan) / 2) ** 0.5
+            chain += f',aformat=channel_layouts=mono,pan=stereo|c0={left:.6f}*c0|c1={right:.6f}*c0'
         chain += ',aecho=1:1:39|83|151:0.11|0.075|0.037'
     else:
         chain += ',aformat=channel_layouts=stereo'
