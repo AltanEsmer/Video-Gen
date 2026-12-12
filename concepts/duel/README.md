@@ -17,3 +17,12 @@ The timeline locates the saved Blender project with `scene`. Use `audio` for a l
 Preview exports at 768 × 432. The master profile targets 3840 × 2160. Both profiles render all 192 frames and verify that the picture and 48 kHz stereo soundtrack each play eight seconds from time zero. The command fully decodes both tracks before printing the absolute output path. Use a fresh destination in an existing directory for each cut.
 
 Run `tests/duel.sh` to verify a preview and rejection of invalid input.
+
+## Feasibility sample
+
+```sh
+mkdir -p renders/duel
+concepts/duel/render-feasibility renders/duel/feasibility
+```
+
+The benchmark rebuilds the scene from the original procedural arena and character artwork. It saves a reusable Blender scene, a native 4K image of frame 28, a silent 12-frame motion sample starting at frame 24, and a render log. Use a fresh output directory for each run. The same local Blender and FFmpeg tools work without a network or MCP session. The benchmark requires Cycles Metal and the first run can spend several minutes warming its render kernels.
