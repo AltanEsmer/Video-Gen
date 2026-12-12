@@ -30,3 +30,34 @@ The independent Blender audit and native samples establish the corrected geometr
 ## Audio credits
 
 The audience bed uses [Crowd Cheering - Ambience.wav by GregorQuendel](https://freesound.org/people/GregorQuendel/sounds/481774/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The recording was trimmed, filtered and mixed with other local sounds. Keep this credit with any distribution of the video. The [audio provenance and licenses](audio/README.md#recording-credits-and-rights) list every source and the [production mix notes](audio/README.md#production-mix) list the additional armor and body recordings.
+
+## Delivery sound revision
+
+The first production verification correlated each decoded contact against its
+source event. That established placement but allowed quiet lead-in before
+the actual transient. The updated verifier independently checks a strong
+transient in the decoded cue residual. It measures 5 ms RMS windows and
+requires an onset within the intended 41.667 ms picture frame. The threshold
+is 60% of the strongest local RMS, with minimum signal and pre-cue noise
+checks. For impacts with layered body sound, both source layers contribute.
+Correlation and timing checks still run with Python optimization enabled.
+
+Revised source trims reduce lead-in on the sand cues, including Iron's frame
+84 step at source time 7.09 seconds. Several very quiet layers were raised
+without changing overall headroom. The pan positions, scene, timeline and
+approved frames did not change. The original renders and sound inputs are
+preserved. The main checkout's `renders/duel/delivery/` directory holds a
+byte-identical copy of the audited scene and timeline, the revised cue sheet
+and WAV, and the remuxed `cue-audition.mp4`.
+
+| Revised delivery file | SHA-256 |
+| --- | --- |
+| `guide.json` | `e461dafe1b4e26ac93133b6e19401c738078308cd493e90bba470da68b402704` |
+| `guide.wav` | `f951bc48e47ebdfff7fec6fd9012ca388068f6ca258c167b41e5c8c42aea0111` |
+
+The remuxed 256 kbps stereo AAC audition decoded in full. All 16 cues
+correlated with zero sample placement offset at 12 kHz and strong transient
+onsets 5–30 ms after their cue frame began. The frame 84 transient arrived
+15 ms after its frame began. Both revised WAV and AAC audition measured
+−22.7 LUFS and −3.9 dBTP without a detected dropout at −55 dB for at least
+100 ms. The signal measurements do not certify physical listening quality.

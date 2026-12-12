@@ -32,7 +32,7 @@ swift "$sources/Validate.swift" "$timeline" >"$work/resources"
     IFS= read -r cue
 } <"$work/resources"
 
-if ! DUEL_TIMELINE="$timeline" DUEL_SCENE_SCRIPT="$sources/prepare_scene.py" DUEL_WIDTH="$width" \
+if ! DUEL_TIMELINE="$timeline" DUEL_FINISH_FLAG="$work/finished" DUEL_WIDTH="$width" \
     DUEL_HEIGHT="$height" DUEL_PROFILE="$2" DUEL_FRAME_PREFIX="$work/frame-" \
     "$blender" --background "$scene" --disable-autoexec --python-exit-code 1 \
     --python "$sources/render_scene.py" >"$work/blender.log" 2>&1; then
@@ -66,5 +66,10 @@ sound=$(ffprobe -v error -select_streams a \
 [[ "$picture" == "$width,$height,1:1,24/1,0.000000,8.000000,192" ]] || fail "Unexpected cut picture format: $picture"
 [[ "$sound" == "48000,2,0.000000,8.000000" ]] || fail "Unexpected cut sound format: $sound"
 ffmpeg -nostdin -v error -xerror -i "$work/cut.mp4" -map 0:v:0 -map 0:a:0 -f null -
+if [[ "$2" == master && -f "$work/finished" ]]; then
+    if ! "$sources/verify-master" "$work/cut.mp4" --cues "$(dirname "$timeline")" >"$work/verification.log"; then
+        fail "Staged production master did not pass verification."
+    fi
+fi
 ln -h "$work/cut.mp4" "$output"
 printf '%s\n' "$output"
