@@ -46,3 +46,43 @@ physical headphone and speaker listening checks remain pending. The guide
 uses a struck metal plate for the second impact and a lower-passed sand
 step for the knee. Final production needs picture-specific armor movement
 and knee foley, plus picture-locked sync and spatial listening checks.
+
+## Production mix
+
+Render the adjustable production cue sheet against the approved performance.
+
+```sh
+mkdir -p renders/duel/sound
+python3 concepts/duel/audio/mix.py concepts/duel/audio/final.json renders/duel/sound/mix.wav
+./tests/duel-final-audio.sh renders/duel/performance/performance.mp4
+```
+
+The source trims, cue frames, gain and pan can be adjusted per event. The
+optional `pan_end` gradually moves a mono source to a second position in the
+stereo field. The closing breath moves slightly right as the camera settles
+on Iron. Foreground recordings share the same reflection delays. The bed stays
+stereo and the cheer rises after the knee lands. The closing breath is tested
+as an independently adjustable source. Spatial delivery uses stereo panning
+and arena perspective. It has no HRTF processing.
+
+The final sheet includes 13 footsteps. Frame 126 has separate left and right
+performer cues. Iron lands on frames 14, 33, 84, 108, 118, 126 and 142.
+Bronze lands on frames 24, 44, 66, 126, 136 and 148. The clash, shield contact
+and knee land on 76, 116 and 160. The lower-frequency body layers at the shield
+and knee contacts use the following additional licensed recordings. The
+source files are compressed previews and are available locally.
+
+| Local recording | Source and author | License |
+| --- | --- | --- |
+| body.mp3 | [bodyfall on carpet.wav by kooust](https://freesound.org/people/kooust/sounds/455536/) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| armor.mp3 | [chainmail on metal by itinerantmonk108](https://freesound.org/people/itinerantmonk108/sounds/740037/) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
+The audition remuxes the original performance picture unchanged with the
+final mix. The source WAV starts at zero and lasts 8.000 seconds, with 384,000
+PCM samples per channel at 48 kHz. FFmpeg measured −22.7 LUFS integrated and
+−3.9 dBTP on the WAV, and −22.8 LUFS and −3.9 dBTP on the AAC audition.
+Neither track showed a dropout at −55 dB for at least 100 ms. All 16 contact
+cues correlated at the expected frame with zero measured residual at the
+12 kHz verification rate. The digital checks do not substitute for assessing
+naturalism, breath intelligibility and perspective on physical headphones
+and speakers. Those listening checks remain pending.
