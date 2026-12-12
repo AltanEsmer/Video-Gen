@@ -48,3 +48,7 @@ For a shorter preview, run `./render examples/one-beat.json write.mp4`.
 
 Run the command-level tests with `./tests/render.sh`, `./tests/validation.sh`
 and `./tests/first-cut.sh`.
+
+## Blender study
+
+The [gladiator duel study](concepts/duel/README.md) includes an offline Blender-to-MP4 fixture with editable timing and audio.
