@@ -179,14 +179,14 @@ def step(f,keys):
             return x,.064*sin(pi*(f-a)/(b-a))
     return x,0
 
-def cast(clash=76,bash=116,knee=160):
+def cast(clash=76,bash=116,knee=160, *, make_gear=gear):
     from animatic_clock import base_frame
 
     cues = {'clash': clash, 'bash': bash, 'knee': knee}
     for bronze in (True,False):
         base = parent('Bronze' if bronze else 'Iron',None)
         base.rotation_euler.z = 0 if bronze else pi
-        chest,head,limbs = gear(base,bronze)
+        chest,head,limbs = make_gear(base,bronze)
         if bronze:
             path=[(1,-1.47,.868,.14),(13,-1.38,.83,.18),(24,-1.22,.873,.12),(33,-1.13,.824,.19),(45,-1,.87,.13),(54,-1.06,.81,.04),(65,-1.01,.883,-.1),(76,-.77,.794,.28),(82,-.79,.799,.23),(96,-.85,.827,.14),(110,-.82,.794,.18),(116,-.78,.82,.16),(121,-.89,.88,-.28),(131,-1.14,.783,-.18),(140,-1.25,.84,.12),(150,-1.32,.725,.25),(160,-1.31,.474,.46),(169,-1.31,.479,.57),(192,-1.31,.48,.4)]
             feet={-1:[(1,-1.74),(11,-1.74),(24,-1.37),(114,-1.37),(126,-1.69),(135,-1.69),(148,-1.827)],

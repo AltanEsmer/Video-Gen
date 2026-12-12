@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+[[ $# == 1 ]] || fail "Usage: $0 FRESH_OUTPUT_DIRECTORY"
+for tool in ffmpeg ffprobe; do
+    command -v "$tool" >/dev/null || fail "Cast render requires $tool."
+done
+blender=${BLENDER_BIN:-/Applications/Blender.app/Contents/MacOS/Blender}
+[[ -x "$blender" ]] || fail "Cast render requires Blender. Set BLENDER_BIN to its executable."
+sources="$(cd "$(dirname "$0")" && pwd)"
+parent="$(cd "$(dirname "$1")" && pwd)"
+output="$parent/$(basename "$1")"
+mkdir "$output" || fail "Use a fresh output directory: $output"
+
+if ! "$blender" --background --factory-startup --disable-autoexec \
+    --python-exit-code 1 --python "$sources/characters.py" -- "$output" >"$output/render.log" 2>&1; then
+    tail -40 "$output/render.log" >&2
+    fail "Character preview failed. See $output/render.log."
+fi
+ffmpeg -nostdin -v error -xerror -framerate 24 -start_number 67 -i "$output/motion-%04d.png" \
+    -c:v libx264 -pix_fmt yuv420p -movflags +faststart -an "$output/motion.mp4"
+for name in bronze iron; do
+    dimensions=$(ffprobe -v error -select_streams v -show_entries stream=width,height \
+        -of csv=p=0 "$output/$name-frame-28-4k.png")
+    [[ "$dimensions" == 3840,2160 ]] || fail "Unexpected $name portrait dimensions: $dimensions."
+done
+motion=$(ffprobe -v error -select_streams v -count_frames \
+    -show_entries stream=width,height,avg_frame_rate,duration,nb_read_frames -of csv=p=0 "$output/motion.mp4")
+[[ "$motion" == "768,432,24/1,0.500000,12" ]] || fail "Unexpected motion sample format: $motion."
+ffmpeg -nostdin -v error -xerror -i "$output/motion.mp4" -f null -
+printf '%s\n' "$output"

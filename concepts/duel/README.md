@@ -65,3 +65,5 @@ python3 tests/duel-animatic-sync.py renders/duel/animatic/clash-frame-81 81
 Review the approach, readability of both contacts, backward recovery, and length of the final kneeling pose before approving the timing. The sand particles are a visual timing guide. Cloth, anatomy, collision response, crowd variation and lighting still use prototype treatments. The guide uses stereo panning and arena reflections. Final foley, headphone and speaker checks, the independent production scene audit and the native 4K master are later milestones.
 
 The [Director approval record](director-approval.md) identifies the selected direction and exact timing artifacts.
+
+The [production cast study](characters-review.md) records the local portrait and motion checks.
