@@ -27,6 +27,10 @@ def build_cast(output):
     arena.daylight()
     actors.cast(make_gear=gear)
     track(wide=False)
+    lens = bpy.context.scene.camera.data
+    for frame, length in ((46, 41), (49, 41), (70, 34), (87, 41), (97, 41)):
+        lens.lens = length
+        lens.keyframe_insert("lens", frame=frame)
 
     scene = bpy.context.scene
     configure_metal(scene)
@@ -56,7 +60,7 @@ def run(output):
         master = bpy.data.objects[name]
         head = next(obj for obj in master.children_recursive if obj.name.startswith("Helmet and face"))
         point = head.matrix_world.translation + Vector((0, 0, -.085))
-        view = (1.55, -1.60, .01) if name == "Bronze" else (-1.65, -1.46, .06)
+        view = (1.55, -1.60, .01) if name == "Bronze" else (-1.82, 1.50, .09)
         portrait_camera.location = point + Vector(view)
         portrait_camera.rotation_euler = (point - portrait_camera.location).to_track_quat("-Z", "Y").to_euler()
         portrait_camera.data.lens = 96
