@@ -16,3 +16,4 @@ reject '--finish requires --production' --finish
 reject 'mix WAV is missing' --production --finish --mix "$work/no.wav"
 ffmpeg -nostdin -v error -f lavfi -i 'sine=duration=1' "$work/short.wav"
 reject 'mix must be an eight-second 48 kHz stereo WAV' --production --finish --mix "$work/short.wav"
+reject '--mix-cues requires --mix' --production --finish --mix-cues "$work/cues.json"

@@ -16,7 +16,7 @@ import sand
 from tracking import track
 
 
-def run(timeline, *, production=False):
+def run(timeline, *, production=False, finish=False):
     for obj in tuple(bpy.data.objects):
         bpy.data.objects.remove(obj, do_unlink=True)
 
@@ -34,7 +34,8 @@ def run(timeline, *, production=False):
         arena.daylight()
         actors.cast(**cues)
     track(wide=False)
-    sand.grains(cues["knee"])
+    if not finish:
+        sand.grains(cues["knee"])
 
     scene = bpy.context.scene
     # Keep the raised prop inside the frame during the contact beat.
@@ -53,6 +54,10 @@ def run(timeline, *, production=False):
     scene.render.fps = 24
     scene.frame_start = 1
     scene.frame_end = 192
+    if finish:
+        from finish import apply
+
+        apply(scene, cues)
     for name, frame in cues.items():
         scene.timeline_markers.new(name, frame=frame)
 
@@ -69,4 +74,4 @@ def run(timeline, *, production=False):
 
 if __name__ == "__main__":
     timeline, *options = sys.argv[sys.argv.index("--") + 1:]
-    run(Path(timeline), production="--production" in options)
+    run(Path(timeline), production="--production" in options, finish="--finish" in options)

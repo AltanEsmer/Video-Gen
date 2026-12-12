@@ -28,6 +28,8 @@ scene.render.fps_base = 1
 scene.render.resolution_x = int(os.environ["DUEL_WIDTH"])
 scene.render.resolution_y = int(os.environ["DUEL_HEIGHT"])
 scene.render.resolution_percentage = 100
+if scene.get("duel_finishing") and os.environ.get("DUEL_PROFILE") == "preview":
+    scene.cycles.samples = 3
 scene.render.pixel_aspect_x = scene.render.pixel_aspect_y = 1
 scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGB"
