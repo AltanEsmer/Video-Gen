@@ -30,7 +30,7 @@ cat > "$work/bin/ffprobe" <<'STUB'
 #!/bin/bash
 for arg in "$@"; do
     case "$arg" in
-        width,height,sample_aspect_ratio,avg_frame_rate,start_time,duration,nb_read_frames)
+        stream=width,height,sample_aspect_ratio,avg_frame_rate,start_time,duration,nb_read_frames)
             echo 3840,2160,1:1,24/1,0.000000,8.000000,192
             exit ;;
     esac
