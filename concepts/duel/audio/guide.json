@@ -1,0 +1,188 @@
+[
+  {
+    "name": "crowd",
+    "recording": "crowd.mp3",
+    "frame": 1,
+    "source_start": 5,
+    "duration": 8,
+    "gain": 2,
+    "lowpass": 3900,
+    "fade_in": 0.1
+  },
+  {
+    "name": "cheer",
+    "recording": "cheer.mp3",
+    "frame": 162,
+    "source_start": 1.9,
+    "duration": 1.35,
+    "gain": -1,
+    "lowpass": 5100,
+    "fade_in": 0.32
+  },
+  {
+    "name": "clash",
+    "recording": "clash.mp3",
+    "frame": 76,
+    "source_start": 0,
+    "duration": 0.5,
+    "gain": -8,
+    "pan": 0.19
+  },
+  {
+    "name": "bash",
+    "recording": "bash.mp3",
+    "frame": 116,
+    "source_start": 0.402,
+    "duration": 1.15,
+    "gain": -7,
+    "pan": -0.16,
+    "lowpass": 2400
+  },
+  {
+    "name": "knee",
+    "recording": "sand.mp3",
+    "frame": 160,
+    "source_start": 4.07,
+    "duration": 0.5,
+    "gain": -2,
+    "pan": -0.28,
+    "lowpass": 2900
+  },
+  {
+    "name": "cloth_approach",
+    "recording": "cloth.mp3",
+    "frame": 13,
+    "source_start": 0.3,
+    "duration": 0.42,
+    "gain": 1,
+    "pan": -0.4
+  },
+  {
+    "name": "cloth_turn",
+    "recording": "cloth.mp3",
+    "frame": 106,
+    "source_start": 0.3,
+    "duration": 0.42,
+    "gain": 2,
+    "pan": 0.4
+  },
+  {
+    "name": "cloth_finish",
+    "recording": "cloth.mp3",
+    "frame": 156,
+    "source_start": 0.3,
+    "duration": 0.42,
+    "gain": 0,
+    "pan": -0.28
+  },
+  {
+    "name": "breath_open",
+    "recording": "breath.mp3",
+    "frame": 4,
+    "source_start": 0.3,
+    "duration": 1.65,
+    "gain": 7,
+    "pan": 0.32,
+    "fade_in": 0.11
+  },
+  {
+    "name": "breath_finish",
+    "recording": "breath.mp3",
+    "frame": 140,
+    "source_start": 2,
+    "duration": 2.25,
+    "gain": 12,
+    "pan": 0.26,
+    "fade_in": 0.1
+  },
+  {
+    "name": "step_1",
+    "recording": "sand.mp3",
+    "frame": 14,
+    "source_start": 0.32,
+    "duration": 0.28,
+    "gain": -5,
+    "pan": 0.43
+  },
+  {
+    "name": "step_2",
+    "recording": "sand.mp3",
+    "frame": 24,
+    "source_start": 3.53,
+    "duration": 0.28,
+    "gain": -5,
+    "pan": -0.41
+  },
+  {
+    "name": "step_3",
+    "recording": "sand.mp3",
+    "frame": 33,
+    "source_start": 4.07,
+    "duration": 0.28,
+    "gain": -5,
+    "pan": 0.39
+  },
+  {
+    "name": "step_4",
+    "recording": "sand.mp3",
+    "frame": 44,
+    "source_start": 5.63,
+    "duration": 0.28,
+    "gain": -5,
+    "pan": -0.37
+  },
+  {
+    "name": "step_5",
+    "recording": "sand.mp3",
+    "frame": 66,
+    "source_start": 6.14,
+    "duration": 0.28,
+    "gain": -5,
+    "pan": 0.35
+  },
+  {
+    "name": "step_6",
+    "recording": "sand.mp3",
+    "frame": 84,
+    "source_start": 6.9,
+    "duration": 0.28,
+    "gain": -5,
+    "pan": -0.32999999999999996
+  },
+  {
+    "name": "step_7",
+    "recording": "sand.mp3",
+    "frame": 108,
+    "source_start": 8.75,
+    "duration": 0.28,
+    "gain": -5,
+    "pan": 0.31
+  },
+  {
+    "name": "step_8",
+    "recording": "sand.mp3",
+    "frame": 126,
+    "source_start": 8.86,
+    "duration": 0.28,
+    "gain": -2,
+    "pan": -0.29
+  },
+  {
+    "name": "step_9",
+    "recording": "sand.mp3",
+    "frame": 136,
+    "source_start": 9.4,
+    "duration": 0.28,
+    "gain": -2,
+    "pan": 0.27
+  },
+  {
+    "name": "step_10",
+    "recording": "sand.mp3",
+    "frame": 148,
+    "source_start": 4.07,
+    "duration": 0.28,
+    "gain": -2,
+    "pan": -0.25
+  }
+]
