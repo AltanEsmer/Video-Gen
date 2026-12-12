@@ -1,0 +1,97 @@
+#!/bin/bash
+set -euo pipefail
+
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+
+[[ $# == 3 ]] || fail "Usage: $0 TIMELINE.json {master|hd|preview|draft|tyre|cockpit|corner|driver|pass|finish|corner-hdr} OUTPUT.mp4"
+timeline=$1
+profile=$2
+output=$3
+selection=all
+frames=1800
+colour=sdr
+raw_format=bgra
+duration=30.000000
+case "$profile" in
+    hd) width=1920; height=1080 ;;
+    preview) width=1280; height=720 ;;
+    draft) width=640; height=360 ;;
+    tyre|cockpit|corner|driver|pass|finish)
+        width=1280
+        height=720
+        selection=$profile
+        frames=300
+        duration=5.000000
+        ;;
+    master|corner-hdr)
+        width=3840
+        height=2160
+        colour=hdr
+        raw_format=rgba64le
+        if [[ "$profile" == corner-hdr ]]; then
+            selection=corner
+            frames=300
+            duration=5.000000
+        fi
+        ;;
+    *) fail "Unsupported output profile '$profile'. Choose master, hd, preview, draft, a shot name or corner-hdr." ;;
+esac
+[[ -f "$timeline" && -r "$timeline" ]] || fail "Missing or unreadable timeline: $timeline"
+[[ "$timeline" == /* ]] || timeline="$PWD/$timeline"
+[[ "$output" == /* ]] || output="$PWD/$output"
+[[ "$output" == *.mp4 ]] || fail "Output must end in .mp4."
+[[ ! -e "$output" && ! -L "$output" ]] || fail "Output already exists: $output"
+parent=$(dirname "$output")
+[[ -d "$parent" ]] || fail "Output directory does not exist: $parent"
+
+cd "$(dirname "$0")"
+[[ -r Race.metal && -f Race.metal ]] || fail "Missing required picture asset: Race.metal"
+for asset in driver-eyes.jpg sky.jpg stands.jpg; do
+    [[ -r "$asset" && -f "$asset" ]] || fail "Missing required picture asset: $asset"
+done
+work=$(mktemp -d "$parent/.final-lap.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+if [[ "$colour" == hdr ]]; then
+    # Mastering display target is BT.2020/D65, 0.005–1000 cd/m².
+    mastering='G(8500,39850)B(6550,2300)R(35400,14600)WP(15635,16450)L(10000000,50)'
+    picture_options=(
+        -vf 'scale=out_color_matrix=bt2020:out_range=tv,setsar=1'
+        -c:v libx265 -preset veryfast -crf 16 -profile:v main10 -pix_fmt yuv420p10le
+        -color_primaries bt2020 -color_trc smpte2084 -colorspace bt2020nc -color_range tv
+        -x265-params "range=limited:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:hdr10=1:master-display=$mastering:log-level=error"
+        -tag:v hvc1
+    )
+else
+    picture_options=(
+        -vf scale=out_color_matrix=bt709:out_range=tv
+        -c:v libx264 -preset fast -crf 16 -pix_fmt yuv420p
+        -color_primaries bt709 -color_trc bt709 -colorspace bt709
+        -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709
+    )
+fi
+
+swiftc -O Timeline.swift Sound.swift Picture.swift main.swift -o "$work/study"
+"$work/study" "$timeline" "$width" "$height" "$work/sound.f32" "$selection" "$colour" |
+    ffmpeg -y -nostdin -v error -xerror \
+        -f rawvideo -pixel_format "$raw_format" -video_size "${width}x${height}" -framerate 60 -i - \
+        -f f32le -ar 48000 -ac 2 -i "$work/sound.f32" \
+        "${picture_options[@]}" -c:a aac -b:a 256k -movflags +faststart "$work/cut.mp4"
+
+picture=$(ffprobe -v error -select_streams v \
+    -show_entries stream=width,height,r_frame_rate,duration,nb_frames -of csv=p=0 "$work/cut.mp4")
+[[ "$picture" == "$width,$height,60/1,$duration,$frames" ]] || fail "Unexpected picture format: $picture"
+if [[ "$colour" == hdr ]]; then
+    hdr=$(ffprobe -v error -select_streams v \
+        -show_entries stream=codec_name,profile,sample_aspect_ratio,field_order,pix_fmt,color_range,color_space,color_transfer,color_primaries \
+        -of csv=p=0 "$work/cut.mp4")
+    [[ "$hdr" == "hevc,Main 10,1:1,yuv420p10le,tv,bt2020nc,smpte2084,bt2020,progressive" ]] ||
+        fail "Unexpected HDR format: $hdr"
+fi
+sound=$(ffprobe -v error -select_streams a \
+    -show_entries stream=codec_name,sample_rate,channels,duration -of csv=p=0 "$work/cut.mp4")
+[[ "$sound" == "aac,48000,2,$duration" ]] || fail "Unexpected sound format: $sound"
+ffmpeg -nostdin -v error -xerror -i "$work/cut.mp4" -f null -
+# Publish a fully verified file without clobbering another render's destination.
+"$work/study" --publish "$work/cut.mp4" "$output"
+printf '%s\n' "$output"
