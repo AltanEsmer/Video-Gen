@@ -62,6 +62,7 @@ def refine(cues):
                 hip.z=(hip.z+ceiling-sqrt((hip.z-ceiling)**2+.00026))*.5
             if bronze:
                 hip.z+=.018*sample(f,[(148,0),(160,1),(169,.56),(180,.95),(192,.47)])[0]
+                hip.z-=sample(f,[(152,0),(160,.014),(170,.018),(185,.018),(192,.016)])[0]
             else:
                 pivot.y+=.028*sin((f-136)*.32)*sample(f,[(126,0),(146,1)])[0]
             hip.y=.021*sin(.179*f)*weight(f,0,24,54)
@@ -94,6 +95,11 @@ def refine(cues):
                     hand.x-=.079*weight(f,107,116,124)
                 if not bronze and i==0:
                     hand.y-=.08*weight(f,97,131,208)
+                # Clear contact-surface interpenetration without visible separation.
+                if bronze and i==0 and frame==cues["clash"]:
+                    hand.x-=.003
+                if not bronze and i==1 and frame==cues["bash"]:
+                    hand.x-=.003
                 d=hand-shoulder
                 if d.length>.635:
                     hand=shoulder+d.normalized()*.635

@@ -27,13 +27,23 @@ Without an argument, the test builds and renders a fresh preview.
 
 ## Motion review
 
-At the four beat boundaries and the adjacent cue frames, both performers
-and props remained inside the camera frustum. The sampled planted soles were
-within 3 mm of the sand. Evaluated mesh overlap checks around the strike and
-reversal found contact at the two cue frames and no cross-performer overlap
-in the checked frames on either side. At the strike the blade touches the
-shield boss. The reversal includes a small mask-to-shield intersection and
-should receive a dedicated close geometry check before the master.
+Around the beat boundaries and contact cues, both performers and props
+remained inside the camera frustum. The sampled planted soles were within
+3 mm of the sand. The original preview at `renders/duel/performance/`
+verified 768 × 432, 192 frames, 24 fps and 8.000 seconds, plus 48 kHz stereo
+sound fully decoded with zero measured cue offset at 12 kHz. A six-frame
+visual review covered the opening, approach, strike, reversal, and ending.
+
+Evaluated mesh checks on the original project found an overlap of the blade
+and shield boss at frame 76 and of the mask and shield at frame 116. A 3 mm
+local withdrawal at each cue cleared both overlaps. The revised saved scene
+had no detected cross-performer mesh overlaps at frames 73–79 and 112–120.
+
+The revision also lowers the Bronze pelvis through the kneeling hold.
+The right leg's evaluated surface reaches −2.6 mm at frame 160, −2.5 mm
+at frame 170 and −2.4 mm at frame 192 against sand at −2 mm. The prior
+preview MP4 remains available for comparison. Finishing will render the
+revised poses with the approved cue timing.
 
 The preview uses physically based shaders and procedurally modeled performers.
 It is a production motion review, with the final cloth and dust refinements,
