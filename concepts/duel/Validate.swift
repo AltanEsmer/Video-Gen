@@ -1,3 +1,4 @@
+import CoreFoundation
 import Foundation
 
 func fail(_ message: String) -> Never {
@@ -15,6 +16,13 @@ guard let document = (try? JSONSerialization.jsonObject(with: data)) as? [String
     fail("Timeline must contain an ordered list of beats.")
 }
 
+func jsonNumber(_ value: Any?) -> NSNumber? {
+    guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else {
+        return nil
+    }
+    return number
+}
+
 var start = 1
 var firstCue = 0
 for (index, beat) in beats.enumerated() {
@@ -22,7 +30,7 @@ for (index, beat) in beats.enumerated() {
     guard let title = beat["title"] as? String, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
         fail("\(label) requires a title.")
     }
-    guard let duration = beat["duration"] as? Double, !(beat["duration"] is Bool),
+    guard let duration = jsonNumber(beat["duration"])?.doubleValue,
           duration > 0, duration <= 8, abs(duration * 24 - (duration * 24).rounded()) < 0.000001 else {
         fail("\(label) (\(title)) duration must be positive and align with the 24 fps frame clock.")
     }
@@ -32,7 +40,7 @@ for (index, beat) in beats.enumerated() {
     }
     let end = start + Int((duration * 24).rounded())
     if let rawCue = beat["cue"] {
-        guard let cue = rawCue as? Int, !(rawCue is Bool), cue >= start, cue < end else {
+        guard let cue = jsonNumber(rawCue) as? Int, cue >= start, cue < end else {
             fail("\(label) (\(title)) cue must fall within that beat.")
         }
         if firstCue == 0 { firstCue = cue }
