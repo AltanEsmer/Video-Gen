@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import sys
+import json
 
 import bpy
 
@@ -15,14 +16,23 @@ import sand
 from tracking import track
 
 
-def run(timeline):
+def run(timeline, *, production=False):
     for obj in tuple(bpy.data.objects):
         bpy.data.objects.remove(obj, do_unlink=True)
 
     cues = cues_from(timeline)
-    arena.arena()
-    arena.daylight()
-    actors.cast(**cues)
+    if production:
+        import colosseum
+        import performance
+        import performers
+
+        actors.cast(make_gear=performers.gear, **cues)
+        performance.refine(cues)
+        colosseum.build()
+    else:
+        arena.arena()
+        arena.daylight()
+        actors.cast(**cues)
     track(wide=False)
     sand.grains(cues["knee"])
 
@@ -35,7 +45,7 @@ def run(timeline):
     for frame, length in ((46, 41), (49, 41), (lens_frame, lens_peak), (restore_frame, 41), (97, 41)):
         lens.lens = length
         lens.keyframe_insert("lens", frame=frame)
-    scene.cycles.samples = 4
+    scene.cycles.samples = 3 if production else 4
     scene.cycles.device = "GPU"
     scene.render.use_persistent_data = True
     scene.render.resolution_x = 768
@@ -53,8 +63,10 @@ def run(timeline):
     ).sound.filepath = "//guide.wav"
     scene.render.use_sequencer = False
     scene.frame_set(1)
-    bpy.ops.wm.save_as_mainfile(filepath=str(timeline.with_name("animatic.blend")), compress=True)
+    scene_name = json.loads(timeline.read_text())["scene"]
+    bpy.ops.wm.save_as_mainfile(filepath=str(timeline.with_name(scene_name)), compress=True)
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[sys.argv.index("--") + 1]))
+    timeline, *options = sys.argv[sys.argv.index("--") + 1:]
+    run(Path(timeline), production="--production" in options)
