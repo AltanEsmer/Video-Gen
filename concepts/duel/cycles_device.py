@@ -14,5 +14,3 @@ def configure_metal(scene):
         device.use = device.type == "METAL"
     scene.cycles.device = "GPU"
     print("Metal devices:", ", ".join(device.name for device in devices), flush=True)
-
-
