@@ -251,6 +251,8 @@ def build():
             add_atmospheric_perspective(mat)
     daylight()
     sun = bpy.data.objects["Late afternoon"]
-    sun.rotation_euler = Vector((.86,-.42,-.49)).to_track_quat("-Z","Y").to_euler()
+    sun.rotation_euler = Vector((.86,-.42,-.73)).to_track_quat("-Z","Y").to_euler()
     sun.data.energy = 7.6
     sun.data.angle = .035
+    sky = bpy.context.scene.world.node_tree.nodes.get("Background")
+    sky.inputs["Strength"].default_value = .64
