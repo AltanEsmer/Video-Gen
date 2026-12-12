@@ -67,3 +67,5 @@ Review the approach, readability of both contacts, backward recovery, and length
 The [Director approval record](director-approval.md) identifies the selected direction and exact timing artifacts.
 
 The [production cast study](characters-review.md) records the local portrait and motion checks.
+
+The [production picture finishing notes](finishing-review.md) document the finished preview, local rebuild and known visual limits.
