@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 sys.dont_write_bytecode = True
-from animatic_clock import BEATS, BASE_CUES, revised_frame
+from animatic_clock import BEATS, BASE_CUES, contact_events, contact_frames, cues_from, revised_frame
 
 
 def save_json(path, data):
@@ -63,6 +63,8 @@ def main():
         parser.error("--mix-cues requires --mix")
     if args.mix:
         check_mix(parser, args.mix)
+        if not args.mix_cues:
+            parser.error("--mix requires its matching --mix-cues cue sheet")
     cut = "performance" if args.production else "animatic"
     cues = BASE_CUES.copy()
     titles = [title for title, _, _, _ in BEATS]
@@ -71,18 +73,12 @@ def main():
             beats = json.loads(args.timeline.read_text())["beats"]
             if len(beats) != len(BEATS):
                 raise ValueError("the animatic requires four beats")
-            for index, (beat, (_, motion, name, frames)) in enumerate(zip(beats, BEATS)):
-                if beat["motion"] != motion or beat["duration"] != 2:
-                    raise ValueError(f"beat {index + 1} must be a two-second {motion} beat")
+            cues = cues_from(args.timeline)
+            for index, beat in enumerate(beats):
                 title = beat["title"]
                 if not isinstance(title, str) or not title.strip():
                     raise ValueError(f"beat {index + 1} requires a title")
                 titles[index] = title
-                if name:
-                    frame = beat["cue"]
-                    if type(frame) is not int or frame not in frames:
-                        raise ValueError(f"{name} must fall within frames {frames.start}–{frames.stop - 1}")
-                    cues[name] = frame
         except (OSError, KeyError, TypeError, ValueError) as error:
             parser.error(f"invalid timeline: {error}")
 
@@ -101,9 +97,7 @@ def main():
     if args.mix_cues:
         try:
             external_events = json.loads(args.mix_cues.read_text())
-            events_by_name = {event["name"]: event["frame"] for event in external_events}
-            if any(events_by_name.get(name) != frame for name, frame in cues.items()):
-                raise ValueError("the mix cue sheet must match the selected contact frames")
+            contact_events(external_events, contact_frames(cues, all_contacts=args.finish))
         except (OSError, KeyError, TypeError, ValueError) as error:
             parser.error(f"invalid mix cue sheet: {error}")
 

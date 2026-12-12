@@ -31,7 +31,8 @@ for (index, beat) in beats.enumerated() {
         fail("\(label) requires a title.")
     }
     guard let duration = jsonNumber(beat["duration"])?.doubleValue,
-          duration > 0, duration <= 8, abs(duration * 24 - (duration * 24).rounded()) < 0.000001 else {
+          duration > 0, duration <= 8, (duration * 24).rounded() >= 1,
+          abs(duration * 24 - (duration * 24).rounded()) < 0.000001 else {
         fail("\(label) (\(title)) duration must be positive and align with the 24 fps frame clock.")
     }
     guard let motion = beat["motion"] as? String,

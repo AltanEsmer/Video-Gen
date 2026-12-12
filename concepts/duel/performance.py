@@ -3,23 +3,11 @@ from math import sin, cos, pi, sqrt
 from mathutils import Vector as V
 import bpy
 from actors import pose, reach, sample, step
-from animatic_clock import base_frame
+from animatic_clock import base_frame, marks
 
 
 def weight(f, a, peak, b):
     return sample(f,[(a,0),(peak,1),(b,0)])[0]
-
-
-def marks(bronze):
-    if bronze:
-        return [[(1,-1.72),(11,-1.72),(24,-1.225),(114,-1.225),(126,-1.506),
-                 (135,-1.506),(148,-1.818)],
-                [(1,-1.21),(32,-1.21),(44,-.783),(54,-.783),(66,-.583),
-                 (120,-.583),(136,-1.02)]]
-    return [[(1,-1.626),(20,-1.626),(33,-1.197),(77,-1.197),(84,-1.245),
-             (99,-1.245),(118,-.608),(130,-.608),(142,-.414)],
-            [(1,-1.186),(3,-1.186),(14,-.793),(96,-.793),(108,-.343),
-             (116,-.343),(126,.033)]]
 
 
 def plant(side, f, steps, bronze):
