@@ -69,3 +69,5 @@ The [Director approval record](director-approval.md) identifies the selected dir
 The [production cast study](characters-review.md) records the local portrait and motion checks.
 
 The [production picture finishing notes](finishing-review.md) document the finished preview, local rebuild and known visual limits.
+
+Use the [4K master instructions](master-review.md) to render and verify the audited cut offline.
