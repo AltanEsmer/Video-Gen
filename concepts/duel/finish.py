@@ -4,7 +4,7 @@ from math import exp, sin
 
 import bpy
 
-from actors import band, shape
+from actors import band, oval, shape
 from haze import build as build_haze
 from performers import stroke
 
@@ -56,6 +56,9 @@ def connect_sandals(scene):
         for foot in (obj for obj in root.children if obj.name.split(".")[0] == "Sandal"):
             sole = next(obj for obj in foot.children if obj.name.startswith("Leather sandal sole"))
             leather = sole.data.materials[0]
+            # Fill the space above the outsole through the arch and forefoot.
+            pad = oval(foot, leather, (.052, 0, -.053), (.136, .056, .013))
+            pad.name = "Padded leather insole"
             ankle = shape(foot, leather, [
                 (-.032, .040, .038, .015), (-.004, .041, .037, .008),
                 (.018, .038, .034, .002), (.050, .036, .032), (.067, .035, .031),
