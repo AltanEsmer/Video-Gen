@@ -49,9 +49,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("clash_frame", type=int)
+    parser.add_argument("--movie", default="animatic.mp4")
     args = parser.parse_args()
     expected = {"clash": args.clash_frame, "bash": 116, "knee": 160}
-    soundtrack = decode(args.folder / "animatic.mp4")
+    soundtrack = decode(args.folder / args.movie)
     events = json.loads((args.folder / "guide.json").read_text())
     with tempfile.TemporaryDirectory() as output:
         work = Path(output)
