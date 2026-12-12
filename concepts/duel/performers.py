@@ -220,11 +220,11 @@ def facial_sculpt(head, skin, bronze, pigment):
         orbit = .039 * sign
         oval(head, skin, (-.016, .085 * sign, -.007), (.018, .013, .033), (sign * .26, -.12, 0))
         oval(head, pigment, (.126, .012 * sign, -.037), (.0037, .0037, .0022), n=14)
-        oval(head, sclera, (.079, orbit, .020), (.016, .017, .008), n=24)
-        oval(head, iris, (.094, orbit, .021), (.0025, .0065, .0065), n=24)
-        oval(head, shadow, (.096, orbit, .021), (.0015, .0028, .0028), n=16)
-        upper = [(.080, orbit - .018, .019), (.091, orbit - .009, .026),
-                 (.095, orbit + .002, .028), (.089, orbit + .013, .023), (.081, orbit + .018, .018)]
+        oval(head, sclera, (.074, orbit, .020), (.013, .016, .0078), n=24)
+        oval(head, iris, (.0865, orbit, .021), (.0021, .0057, .0057), n=24)
+        oval(head, shadow, (.0882, orbit, .021), (.0012, .0024, .0024), n=16)
+        upper = [(.076, orbit - .017, .019), (.083, orbit - .009, .026),
+                 (.087, orbit + .002, .028), (.082, orbit + .013, .023), (.075, orbit + .017, .018)]
         lower = [(x, y, .039 - z) for x, y, z in upper]
         stroke("Upper eyelid", head, eyelid, upper, .0017)
         stroke("Lower eyelid", head, skin, lower, .0020)
@@ -237,7 +237,7 @@ def facial_sculpt(head, skin, bronze, pigment):
 
 def visor(head, metal, trim, bronze):
     """Build the face guard with real openings and a separate brow rim."""
-    rows, columns = 48, 68
+    rows, columns = 150, 190
 
     def surface(angle, z):
         front = .069 + (.108 + .008 * exp(-((z + .021) / .037)**2)) * cos(angle)
@@ -256,7 +256,7 @@ def visor(head, metal, trim, bronze):
         for column in range(columns):
             angle = -1.14 + 2.28 * (column + .5) / columns
             side = abs(angle)
-            eye_slit = .16 < side < .70 and abs(z - (.022 + .008 * (side - .40))) < .0135
+            eye_slit = .18 < side < .64 and abs(z - (.022 + .006 * (side - .40))) < .0087
             breathing_hole = any(
                 ((angle - center) / .078)**2 + ((z + .043 + .025 * level) / .009)**2 < 1
                 for level, centers in enumerate(holes) for center in centers
@@ -270,8 +270,22 @@ def visor(head, metal, trim, bronze):
     thickness = guard.modifiers.new("Face guard thickness", "SOLIDIFY")
     thickness.thickness = .004
     bevel = guard.modifiers.new("Wear on aperture rims", "BEVEL")
-    bevel.width = .00135
+    bevel.width = .00055
     bevel.segments = 2
+
+    liner = material("Dark padded visor lining", (.013, .008, .005), rough=.92)
+    for side in (-1, 1):
+        inset = [
+            (x - .018, y * .94, z)
+            for x, y, z in (surface(side * angle, height) for height in (-.111, .049)
+                            for angle in (.63, .82, 1.03, 1.20))
+        ]
+        mesh("Dark lateral liner", head, liner, inset, [(i, i + 1, i + 5, i + 4) for i in range(3)])
+    breath_liner = [(x - .022, y * .96, z) for x, y, z in
+                    (surface(-1.07 + 2.14 * step / 20, height)
+                     for height in (-.116, -.018) for step in range(21))]
+    mesh("Dark padding behind breathing vents", head, liner, breath_liner,
+         [(i, i + 1, i + 22, i + 21) for i in range(20)])
 
     stroke("Brow edge", head, trim, [surface(-1.14 + 2.28 * i / 12, .050) for i in range(13)], .0032)
     stroke("Jaw edge", head, trim, [surface(-1.14 + 2.28 * i / 12, -.122) for i in range(13)], .0028)
