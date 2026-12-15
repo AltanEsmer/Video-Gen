@@ -1,1 +1,16 @@
-{"assets": []}
+{
+  "assets": [
+    {
+      "path": "audio/bed.flac",
+      "author": "Video-Gen contributors",
+      "source": "films/motion-study/audio/compose.mjs",
+      "licence": "Original"
+    },
+    {
+      "path": "audio/tap.flac",
+      "author": "Video-Gen contributors",
+      "source": "films/motion-study/audio/compose.mjs",
+      "licence": "Original"
+    }
+  ]
+}
