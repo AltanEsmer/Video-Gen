@@ -19,6 +19,24 @@
       "source": "https://github.com/notofonts/latin-greek-cyrillic",
       "licence": "OFL-1.1",
       "licenceFile": "fonts/OFL.txt"
+    },
+    {
+      "path": "logo/trace.svg",
+      "author": "Esmer Market and Video-Gen",
+      "source": "Creator-approved local trace of logo/original.png",
+      "licence": "Original"
+    },
+    {
+      "path": "style/groceries.mjs",
+      "author": "Video-Gen",
+      "source": "Original parametric models and textures for bread, hellim and fresh produce",
+      "licence": "Original"
+    },
+    {
+      "path": "style/set.mjs",
+      "author": "Video-Gen",
+      "source": "Original set, counters and surface textures",
+      "licence": "Original"
     }
   ]
 }

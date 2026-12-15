@@ -1,0 +1,35 @@
+{
+  "film": "esmer-market-lantern",
+  "assets": {
+    "logo": "logo/trace.svg",
+    "fontLatin": "fonts/noto-sans-latin.woff2",
+    "fontLatinExtended": "fonts/noto-sans-latin-ext.woff2"
+  },
+  "beats": [
+    {
+      "title": "The sign lights",
+      "duration": 1,
+      "text": [
+        "Her gece",
+        "01:00’e kadar açık"
+      ]
+    },
+    {
+      "title": "Aisle reveal",
+      "duration": 1,
+      "text": [
+        "Her gece",
+        "01:00’e kadar açık"
+      ]
+    },
+    {
+      "title": "Closing card",
+      "duration": 1,
+      "text": [
+        "Her gece",
+        "01:00’e kadar açık",
+        "Çemberden önce, Esmer Market."
+      ]
+    }
+  ]
+}
