@@ -1,8 +1,9 @@
-import { link, lstat, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
+import { lstat, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { captureFrame, openFilm } from './browser.mjs';
 import { encode } from './encode.mjs';
+import { publishFresh } from './output.mjs';
 import { getProfile } from './profiles.mjs';
 import { verify } from './verify.mjs';
 import { mixSound, prepareSound, verifySound } from './sound.mjs';
@@ -89,12 +90,7 @@ export async function main(args) {
     } finally {
       await browser.close();
     }
-    try {
-      await link(staged, output);
-    } catch (error) {
-      if (error.code === 'EEXIST') throw new Error(`Output already exists: ${output}`);
-      throw error;
-    }
+    await publishFresh(staged, output);
   } finally {
     await rm(staging, { recursive: true, force: true });
   }

@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { link, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
+import { publishFresh } from './harness/output.mjs';
 
 function run(command, args) {
   return execFileSync(command, args, { encoding: 'utf8' });
@@ -59,10 +60,7 @@ async function makeSheet(input, output, frames, cue) {
     try {
       const staged = join(folder, 'sheet.png');
       await drawSheet(staged, frames, pictures, cue);
-      await link(staged, output).catch(error => {
-        if (error.code === 'EEXIST') throw new Error(`Output already exists: ${output}`);
-        throw error;
-      });
+      await publishFresh(staged, output);
     } finally {
       await rm(folder, { recursive: true, force: true });
     }
