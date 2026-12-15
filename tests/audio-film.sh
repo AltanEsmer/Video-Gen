@@ -112,3 +112,36 @@ fi
 [[ ! -s "$work/stdout" ]]
 grep -Fq 'duplicates a transient from the same recording in frame 18' "$work/error"
 reject '.beats[0].cues[1].gainDb = null' 'gainDb must be between −60 and 12'
+
+reject_missing_cue() {
+    local manifest=$1 cut=$2 id=$3
+    if ./verify-film "$manifest" preview "$cut" >"$work/stdout" 2>"$work/error"; then
+        echo "Verification accepted missing cue $id." >&2
+        exit 1
+    fi
+    [[ ! -s "$work/stdout" ]]
+    grep -Fq "Transient \"$id\"" "$work/error"
+}
+
+# A single loud tap cannot cover a quieter neighbour on either side.
+jq 'del(.beats[0].cues[1])' "$work/film/adjacent.json" > "$work/film/only-later.json"
+./render-film "$work/film/only-later.json" preview "$work/only-later.mp4"
+reject_missing_cue "$work/film/adjacent.json" "$work/only-later.mp4" change
+
+jq '.beats[0].cues[1].gainDb = -3 | .beats[0].cues[2].gainDb = -19' \
+   "$work/film/adjacent.json" > "$work/film/earlier-louder.json"
+jq 'del(.beats[0].cues[2])' "$work/film/earlier-louder.json" > "$work/film/only-earlier.json"
+./render-film "$work/film/only-earlier.json" preview "$work/only-earlier.mp4"
+reject_missing_cue "$work/film/earlier-louder.json" "$work/only-earlier.mp4" adjacent
+
+# A steady-pitch ring's tail cannot establish an onset one frame later.
+ffmpeg -nostdin -v error -f lavfi -i 'aevalsrc=0.25*exp(-20*t)*sin(2*PI*1000*t):s=48000:d=0.16' \
+    -ac 2 -c:a flac "$work/film/audio/ring.flac"
+jq '.assets += [{path:"audio/ring.flac",author:"Video-Gen",source:"Synthesized in test",licence:"Original"}]' \
+   "$work/film/credits.json" > "$work/credits.json"
+mv "$work/credits.json" "$work/film/credits.json"
+jq '.assets.tap = "audio/ring.flac" | .beats[0].cues |= [.[1]]' \
+   "$fixture/audio-original.json" > "$work/film/ring.json"
+jq '.beats[0].cues[0].time = 19 / 30' "$work/film/ring.json" > "$work/film/ring-late.json"
+./render-film "$work/film/ring.json" preview "$work/ring.mp4"
+reject_missing_cue "$work/film/ring-late.json" "$work/ring.mp4" change
