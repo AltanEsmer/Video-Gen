@@ -83,3 +83,11 @@ reject() {
 reject '.assets.tap = "audio/missing.flac"' 'Beat 1 (Light and sound): missing asset tap'
 reject '.beats[0].cues[1].asset = "absent"' 'cue 2 (change) is missing audio asset "absent"'
 reject '.beats[0].cues[1].gainDb = 12' 'exceeds -1 dBTP'
+
+# Beat verification uses the exported beat's clock. An earlier bed can overlap the beat.
+jq '.beats |= ([{title:"Lead-in", duration:1, cues:[.[0].cues[0]]}] + [.[0] | .cues = [.[0].cues[1]]])' \
+   "$fixture/audio-original.json" > "$work/film/selected.json"
+selected="$work/selected.mp4"
+[[ "$(./render-film "$work/film/selected.json" preview "$selected" --beat 2)" == "$selected" ]]
+[[ "$(./verify-film "$work/film/selected.json" preview "$selected" --beat 2 2>"$work/selected-levels")" == "$selected" ]]
+grep -Fq 'Transient change: frame 18 ' "$work/selected-levels"
