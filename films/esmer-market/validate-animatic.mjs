@@ -1,4 +1,4 @@
-import { validateMotion } from '../../harness/view/motion.mjs';
+import { sampleMotion, validateMotion } from '../../harness/view/motion.mjs';
 
 const sequence = [
   ['score', 'digits', 'spill', 'glide'],
@@ -8,12 +8,19 @@ const sequence = [
 
 const sounds = new Set(['score', 'digits', 'counter', 'produce', 'plaque']);
 
+function requireRamp(motion, label) {
+  if (sampleMotion(motion, 0) !== 0 || sampleMotion(motion, 1) !== 1) {
+    throw Error(`${label} motion must start at 0 and finish at 1`);
+  }
+}
+
 export function validateAnimatic(beats) {
   if (beats.length < sequence.length) throw Error(`Beat ${beats.length + 1} is missing from Lantern`);
   if (beats.length > sequence.length) throw Error('Beat 4 is outside the three-beat Lantern film');
   for (const [index, beat] of beats.entries()) {
     const label = `Beat ${index + 1} (${beat.title})`;
     if (!beat.motion) throw Error(`${label} requires a motion`);
+    requireRamp(beat.motion, label);
     let previous;
     for (const id of sequence[index]) {
       const events = beat.cues.filter(event => event.id === id);
@@ -34,7 +41,11 @@ export function validateAnimatic(beats) {
 
 export function validateCut(beats) {
   validateAnimatic(beats);
-  const { motion } = beats[1].cues.find(cue => cue.id === 'produce');
-  const error = motion === undefined ? 'requires a motion' : validateMotion(motion);
-  if (error) throw Error(`Beat 2 produce cue ${error}`);
+  for (const [index, id] of [[0, 'glide'], [1, 'produce'], [1, 'rise']]) {
+    const { motion } = beats[index].cues.find(cue => cue.id === id);
+    const label = `Beat ${index + 1} ${id} cue`;
+    const error = motion === undefined ? 'requires a motion' : validateMotion(motion);
+    if (error) throw Error(`${label} ${error}`);
+    if (id !== 'produce') requireRamp(motion, label);
+  }
 }

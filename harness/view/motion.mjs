@@ -3,6 +3,7 @@ const easeOutCubic = progress => 1 - (1 - progress) ** 3;
 
 const motions = new Map([
   ['linear', { options: {}, sample: progress => progress }],
+  ['smoothstep', { options: {}, sample: t => t * t * (3 - 2 * t) }],
   ['ease-in-cubic', { options: {}, sample: progress => progress ** 3 }],
   ['ease-out-cubic', { options: {}, sample: easeOutCubic }],
   ['ease-in-out-cubic', {
