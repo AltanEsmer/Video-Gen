@@ -1,0 +1,20 @@
+{
+  "film": "motion-study",
+  "beats": [
+    {
+      "title": "Arrive",
+      "duration": 2,
+      "motion": { "name": "ease-out-cubic" }
+    },
+    {
+      "title": "Settle",
+      "duration": 2,
+      "motion": { "name": "spring-underdamped", "frequency": 2.5, "dampingRatio": 0.35 }
+    },
+    {
+      "title": "Follow",
+      "duration": 3,
+      "motion": { "name": "stagger", "delay": 0.18 }
+    }
+  ]
+}

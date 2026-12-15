@@ -1,6 +1,22 @@
 # Video-Gen
 
-Video-Gen turns a written brief into a motion-graphics video on macOS. Astra 6.3 writes an editable JSON timeline in Codex. One local command renders the saved timeline offline.
+Video-Gen turns a brief into motion graphics and stylized 3D films on macOS. Astra 6.3 authors editable timelines in Codex. The harness combines local three.js rendering with creative stages and independent look reviews. Esmer Market is the proving film for the new workflow.
+
+## Esmer Market
+
+The [Director brief](films/esmer-market/brief.md) and [reference board](films/esmer-market/references.md) guide the three-beat vertical film. Follow the [style-frame instructions](films/esmer-market/style-frames.md) to render the two directions and their comparison. The [look review](films/esmer-market/reviews/style-frames.md) records the stills reviewed and remaining limits.
+
+The creator chose Lantern and approved the timing of the [13-second animatic](films/esmer-market/reviews/animatic.md).
+
+The [finished cut](films/esmer-market/cut.md) passed its [independent look review](films/esmer-market/reviews/cut.md). After the [one-time setup](#render-the-esmer-market-end-card), use a fresh path for each local render.
+
+```sh
+mkdir -p renders && ./render-film films/esmer-market/cut-v1.json master renders/esmer-market.mp4
+```
+
+## Original fixture
+
+*From Brief to Video* is the frozen Swift fixture.
 
 ![Write, Animate and Export in the first cut](examples/first-cut.jpg)
 
@@ -23,6 +39,62 @@ Video-Gen turns a written brief into a motion-graphics video on macOS. Astra 6.3
 2. [Use Astra 6.3 for authoring and render locally on macOS](docs/adr/0002-render-locally-on-macos.md)
 3. [Prove revisions with one timing change](docs/adr/0003-verify-a-timing-only-revision.md)
 4. [Choose a review mode for each film](docs/adr/0004-choose-how-to-review-a-film.md)
+5. [Render new films with three.js](docs/adr/0005-render-new-films-with-three-js.md)
+6. [Use original and freely licensed assets](docs/adr/0006-use-original-and-freely-licensed-assets.md)
+7. [Require an independent look review](docs/adr/0007-require-an-independent-look-review.md)
+
+## Render the Esmer Market end card
+
+Install Node 24, FFmpeg and ffprobe. Set up the pinned three.js and Playwright
+dependencies once from the repository root. Chromium is pinned by Playwright.
+
+```sh
+npm ci
+npx playwright install chromium
+```
+
+Later renders work offline. Run the command with a timeline, a profile and a
+fresh output path in an existing directory.
+
+```sh
+mkdir -p renders
+./render-film films/esmer-market/end-card.json preview renders/end-card.mp4
+./render-film films/esmer-market/end-card.json preview renders/end-card.png --still 1.125
+./render-film films/esmer-market/end-card.json preview --live
+```
+
+In the live view, enter the time in seconds to inspect that exact position on
+the clock. Close the window to end the session. Add `--beat 1` to render only
+the first beat, or combine it with `--still` to measure the still time from that
+beat's start. Beat numbers start at 1.
+
+The end card is a harness test. Its timeline names the film and lists the
+beats in order with a `title`, `duration` in seconds and optional on-screen
+`text`. Beat durations round to whole frames. Asset paths are relative to the
+timeline. The scene module reads the frame clock supplied by the harness. It
+keeps all artwork and drawing choices in the film folder.
+
+The preview is 720 × 1280 at 30 fps with H.264 video and a 48 kHz stereo AAC
+track. The end-card fixture has no sound cues, so the stereo track is silent.
+The command stages the MP4, verifies its format and fully decodes it before
+printing its absolute path. Existing outputs are preserved.
+
+Run `./tests/render-film.sh` for the end-card checks. Install `jq` for the
+validation, master profile and sound cue tests. The
+[timeline validation guide](docs/timeline-validation.md),
+[motion study](films/motion-study/README.md),
+[master profile guide](docs/master-profile.md) and
+[sound cue guide](docs/sound-cues.md) document the remaining checks.
+
+Use the [look review kit](docs/look-review.md) to create frame-labelled contact
+sheets and record an independent verdict. The initial three-second fixture
+rendered and verified in 2.9 seconds on the production Mac. All 90 decoded
+frame hashes matched on repeat, including a render with outbound network
+connections denied. The supplied raster logo is used for this test. The
+[trial review](films/esmer-market/reviews/one-beat-look-review.md) records
+the two revisions and the remaining phone-size type concern. Render
+[the glyph check](films/esmer-market/glyph-check.json) with the same command
+to inspect Turkish İ, ş and ğ.
 
 ## Render *From Brief to Video*
 

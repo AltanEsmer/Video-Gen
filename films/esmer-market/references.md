@@ -1,0 +1,15 @@
+# Esmer Market reference board
+
+Use the linked work to make decisions about light, type, motion and continuity. Develop original scenes from those decisions.
+
+| Work | What to study | Try in the film |
+| --- | --- | --- |
+| [*Movie Night!* · Matt Partridge for GIPHY](https://www.mattpartridgeanimation.com/movie-night) | The video store's lighting comes from fixtures that belong in the scene. The limited palette makes the illuminated areas count. | A warm pool of light beneath the sign against a deep pine exterior. Let the glow touch the doorway or pavement so the sign feels like part of the street. |
+| [*Lights Out* · GOBELINS](https://www.youtube.com/watch?v=o7hIei-q7Mw) | Light spreading into shadow is the action of this night-time short. | Make the switch-on a short progression. Let the digits establish first and the spill follow, with the rest of the scene dim enough to keep the promise readable. |
+| [*Pinocchio*, village tracking shot · Walt Disney Animation, documented by the Walt Disney Family Museum](https://www.waltdisney.org/blog/machine-imagination-walt-disneys-pinocchio-and-multiplane-camera) | One continuous move uses layers of parallax to lead from the village into Geppetto's workshop. | Set the sign, shelf edges and distant aisle at three depths. Move past the shelf edge as the view opens, then ease to a level end-card composition along the same camera path. |
+| [*Bonnie Plants* · BUCK](https://www.buck.co/work/bonnie-plants) | The tomato recurs through different food settings, giving the moving camera a visual connection from one to the next. | Carry the shape and pine frame of the sign through the product reveal. Keep its silhouette or edge identifiable as the foreground shifts. |
+| [*Instacart Fresh* · BUCK](https://buck.co/work/instacart-fresh) | Groceries read as tactile miniatures through simplified proportions and a few recognizable details. | Use a bread score, the layered edge of sliced hellim and a produce stem or leaf. Test the silhouettes at feed size before spending time on surface detail. |
+| [*Misfits Market* · BUCK](https://www.buck.co/work/misfits-market) | Irregular produce shapes and stop-motion timing give the objects personality. | Introduce the objects in a short stagger as the camera passes. Allow a small follow-through on a leaf or crate tag after the main shape has settled. Keep the digits stable. |
+| [*Google Gemini* · Ordinary Folk](https://www.ordinaryfolk.co/project/gemini) | The opening type scales into a stable, centered reading position before the next phrase moves. See the [opening in the shot breakdown](https://launchscene.app/v/google-google-gemini-ordinary-folk). | Move `01:00` as one unit and let it settle early. Hold the full Turkish message over a quiet field at the close, with the digits carrying the most visual weight. |
+
+For the look review, check three things in the stills and motion contact sheets. The sign should read as the brightest local source, each grocery should read by shape, and the camera should lead the eye back to the hours without interrupting the closing hold.
