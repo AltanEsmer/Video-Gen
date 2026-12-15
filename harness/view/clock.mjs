@@ -1,3 +1,5 @@
+import { createShutter } from './shutter.mjs';
+
 function addSeekControl(draw, fps, frames) {
   document.body.classList.add('live');
   const label = document.createElement('label');
@@ -17,15 +19,18 @@ function addSeekControl(draw, fps, frames) {
 
 async function run() {
   const config = await (await fetch('/configuration.json')).json();
-  const { fps, scene, beats, frames, live, ...settings } = config;
+  const { fps, scene, beats, frames, live, shutterSamples, ...settings } = config;
   const { createFilm } = await import(scene);
   const film = await createFilm(settings);
 
-  function draw(position) {
-    const beatIndex = beats.findIndex(beat => position < beat.startFrame + beat.frameCount);
+  const findBeat = position => beats.findIndex(beat => position < beat.startFrame + beat.frameCount);
+
+  function draw(position, anchor = position) {
+    const beatIndex = findBeat(anchor);
     const beat = beats[beatIndex];
     film.draw({
       time: position / fps,
+      frame: Math.floor(anchor),
       beatTime: (position - beat.startFrame) / fps,
       beatDuration: beat.frameCount / fps,
       beatIndex,
@@ -33,11 +38,12 @@ async function run() {
     });
   }
 
-  document.body.append(film.canvas);
-  window.filmCanvas = film.canvas;
-  window.drawFilmFrame = draw;
-  draw(0);
-  if (live) addSeekControl(draw, fps, frames);
+  const shutter = createShutter(film, draw, shutterSamples, position => beats[findBeat(position)]);
+  document.body.append(shutter.canvas);
+  window.filmCanvas = shutter.canvas;
+  window.drawFilmFrame = shutter.capture;
+  shutter.capture(0);
+  if (live) addSeekControl(shutter.capture, fps, frames);
   window.filmReady = true;
 }
 

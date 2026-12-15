@@ -42,15 +42,10 @@ export function prepareSound(timeline) {
   const cues = [];
   const ids = new Set();
 
-  const beats = timeline.beats.map((beat, index) => {
-    const pictureCues = (beat.cues ?? []).map((cue, cueIndex) => {
+  for (const [index, beat] of timeline.beats.entries()) {
+    for (const [cueIndex, cue] of beat.cues.entries()) {
+      if (cue.asset === undefined) continue;
       const label = `Beat ${index + 1} (${beat.title}) cue ${cueIndex + 1}`;
-      const offset = Math.round(cue.time * FPS);
-      if (!Number.isFinite(cue.time) || offset < 0 || offset >= beat.frameCount) {
-        throw new Error(`${label} is outside its beat`);
-      }
-      const frame = beat.startFrame + offset;
-      if (cue.asset === undefined) return { ...cue, frame };
       if (typeof cue.id !== 'string' || !cue.id.trim() || ids.has(cue.id)) {
         throw new Error(`${label} sound cue needs a unique nonempty id`);
       }
@@ -84,12 +79,10 @@ export function prepareSound(timeline) {
           throw new Error(`${label} (${cue.id}) transient needs an audible peak in its first frame`);
         }
       }
-      cues.push({ id: cue.id, frame, gain, pcm, peakSample });
-      return { ...cue, frame };
-    });
-    return { ...beat, cues: pictureCues };
-  });
-  return { timeline: { ...timeline, beats }, cues };
+      cues.push({ id: cue.id, frame: cue.frame, gain, pcm, peakSample });
+    }
+  }
+  return cues;
 }
 
 export function mixSound(cues, startFrame, frameCount) {

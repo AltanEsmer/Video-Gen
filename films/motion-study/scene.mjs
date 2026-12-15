@@ -38,7 +38,7 @@ export async function createFilm({ width, height }) {
     cards.push(card);
   }
 
-  function draw({ beat, beatIndex, beatTime, beatDuration, frame = beat.startFrame + Math.round(beatTime * 30) }) {
+  function draw({ beat, beatIndex, beatTime, beatDuration, frame }) {
     const palette = palettes[beatIndex % palettes.length];
     const change = beat.cues?.find(cue => cue.id === 'change');
     scene.background.set(change && frame >= change.frame ? '#e5c773' : palette.background);
