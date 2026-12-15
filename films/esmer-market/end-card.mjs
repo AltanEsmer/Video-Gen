@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createFinishing, enableSoftShadows } from '/harness/view/finishing.mjs';
 
 const pine = '#173e30';
 const paper = '#faf6eb';
@@ -95,7 +96,7 @@ function makeSign() {
   const graphic = canvasPlane(6.99, 4.54, () => {});
   graphic.mesh.position.z = 0.235;
   sign.add(graphic.mesh);
-  return { sign, graphic };
+  return { sign, graphic, edge };
 }
 
 function paintSign(graphic, text) {
@@ -147,7 +148,7 @@ function makeFooter(logo) {
   return footer;
 }
 
-export async function createFilm({ width, height, assets }) {
+export async function createFilm({ width, height, assets, name }) {
   // The subsets are complementary. The Latin Extended face supplies Turkish glyphs.
   await Promise.all([
     loadFont(assets.fontLatin, 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122'),
@@ -162,21 +163,40 @@ export async function createFilm({ width, height, assets }) {
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-4.5, 4.5, 8, -8, 0.1, 50);
   camera.position.z = 11;
-  scene.add(makeBackground(), makeFooter(logo));
+  scene.add(makeBackground());
+  // Protect the brand artwork and informational text from lens effects.
+  const overlays = name === 'master' ? new THREE.Scene() : scene;
+  overlays.add(makeFooter(logo));
 
   const key = new THREE.DirectionalLight('#f8dfaf', 2.4);
   key.position.set(-4, 5, 7);
   scene.add(key, new THREE.AmbientLight('#a0b7ad', 0.72));
 
-  const { sign, graphic } = makeSign();
+  const { sign, graphic, edge } = makeSign();
   scene.add(sign);
+
+  if (name === 'master') {
+    enableSoftShadows(renderer, key, { radius: 7 });
+    edge.castShadow = true;
+    const receiver = new THREE.Mesh(
+      new THREE.PlaneGeometry(9, 16),
+      new THREE.ShadowMaterial({ opacity: 0.32 }),
+    );
+    receiver.position.z = -0.48;
+    receiver.receiveShadow = true;
+    scene.add(receiver);
+  }
+  const finish = createFinishing(renderer, camera, name, {
+    overlay: overlays, focusDistance: 10.36, focusTolerance: 0.52,
+    focusRange: 0.62, maxBlur: 5, bloomStrength: 0.22, grain: 0.022,
+  });
 
   const captions = canvasPlane(9, 16, () => {});
   captions.mesh.position.z = 0.08;
-  scene.add(captions.mesh);
+  overlays.add(captions.mesh);
   let lastBeat;
 
-  function draw({ beat, beatTime }) {
+  function draw({ beat, beatTime, frame }) {
     if (beat !== lastBeat) {
       const [greeting = '', promise = beat.title, location = ''] = beat.text ?? [];
       paintSign(graphic, promise);
@@ -197,7 +217,7 @@ export async function createFilm({ width, height, assets }) {
     sign.rotation.y = -0.17 * settle * Math.cos(7 * beatTime);
     sign.rotation.z = 0.052 * settle * Math.cos(9 * beatTime);
     sign.position.y = 1.32 - 0.27 * settle;
-    renderer.render(scene, camera);
+    finish(scene, frame);
   }
 
   return { canvas: renderer.domElement, draw };
