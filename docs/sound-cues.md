@@ -33,10 +33,11 @@ The harness adds recordings at the specified gain against a stereo silence
 track and trims them at the end of the cut. Beds can extend across beat
 boundaries. A selected beat inherits any overlapping sound from earlier beats.
 Verification measures the integrated loudness and enforces a ceiling of
-−1 dBTP on decoded AAC. It looks for the source waveform near each scheduled
-transient and requires its measured peak to land in the expected picture
-frame. A transient should be distinct from competing events and audible over
-the bed. Loudness is reported in LUFS. The appropriate level for the cut
+−1 dBTP on decoded AAC. It isolates each transient using the scheduled mix of the other cues.
+The decoded waveform must match near the scheduled onset and gain and
+the peak must fall in the intended picture frame. Continued ringing from
+an earlier event cannot establish a second onset. Keep a transient clearly
+audible over competing recordings. Loudness is reported in LUFS. The appropriate level for the cut
 remains a listening decision.
 
 ## Timing-only sound revision
