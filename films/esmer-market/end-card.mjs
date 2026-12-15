@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { createFinishing, enableSoftShadows } from '/harness/view/finishing.mjs';
+import { createFinishing, enableSoftShadows } from '../../harness/view/finishing.mjs';
+import { sampleMotion } from '../../harness/view/motion.mjs';
 
 const pine = '#173e30';
 const paper = '#faf6eb';
@@ -196,7 +197,7 @@ export async function createFilm({ width, height, assets, name }) {
   overlays.add(captions.mesh);
   let lastBeat;
 
-  function draw({ beat, beatTime, frame }) {
+  function draw({ beat, beatTime, beatDuration, frame }) {
     if (beat !== lastBeat) {
       const [greeting = '', promise = beat.title, location = ''] = beat.text ?? [];
       paintSign(graphic, promise);
@@ -213,10 +214,15 @@ export async function createFilm({ width, height, assets, name }) {
       lastBeat = beat;
     }
 
-    const settle = Math.exp(-5 * beatTime);
-    sign.rotation.y = -0.17 * settle * Math.cos(7 * beatTime);
-    sign.rotation.z = 0.052 * settle * Math.cos(9 * beatTime);
-    sign.position.y = 1.32 - 0.27 * settle;
+    const progress = beatTime / beatDuration;
+    const remaining = frequency => 1 - sampleMotion(beat.motion ?? {
+      name: 'follow-through',
+      damping: 5 * beatDuration,
+      frequency: frequency * beatDuration / (2 * Math.PI),
+    }, progress);
+    sign.rotation.y = -0.17 * remaining(7);
+    sign.rotation.z = 0.052 * remaining(9);
+    sign.position.y = 1.32 - 0.27 * remaining(0);
     finish(scene, frame);
   }
 
