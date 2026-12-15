@@ -1,6 +1,10 @@
 # Video-Gen
 
-Video-Gen turns a written brief into a motion-graphics video on macOS. Astra 6.3 writes an editable JSON timeline in Codex. One local command renders the saved timeline offline.
+Video-Gen turns a brief into motion graphics and stylized 3D films on macOS. Astra 6.3 authors editable timelines in Codex. The harness combines local three.js rendering with creative stages and independent look reviews. Esmer Market is the proving film for the new workflow.
+
+## Original fixture
+
+*From Brief to Video* is the frozen Swift fixture.
 
 ![Write, Animate and Export in the first cut](examples/first-cut.jpg)
 
@@ -23,6 +27,9 @@ Video-Gen turns a written brief into a motion-graphics video on macOS. Astra 6.3
 2. [Use Astra 6.3 for authoring and render locally on macOS](docs/adr/0002-render-locally-on-macos.md)
 3. [Prove revisions with one timing change](docs/adr/0003-verify-a-timing-only-revision.md)
 4. [Choose a review mode for each film](docs/adr/0004-choose-how-to-review-a-film.md)
+5. [Render new films with three.js](docs/adr/0005-render-new-films-with-three-js.md)
+6. [Use original and freely licensed assets](docs/adr/0006-use-original-and-freely-licensed-assets.md)
+7. [Require an independent look review](docs/adr/0007-require-an-independent-look-review.md)
 
 ## Render *From Brief to Video*
 

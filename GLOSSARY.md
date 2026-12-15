@@ -1,8 +1,20 @@
 # Video-Gen
 
-Video-Gen turns a brief into a motion-graphics video and supports targeted revisions.
+Video-Gen turns a brief into motion graphics and stylized 3D films, with support for targeted revisions.
 
 ## Language
+
+### Harness
+
+The tools, stages and review gates in which the agent works as designer and producer to turn a brief into a cut.
+
+### Reference board
+
+Links to motion work with notes on the visual and motion decisions that can inform the film.
+
+### Look review
+
+An independent check of rendered work against the brief and reference board before it reaches the creator.
 
 ### Brief
 

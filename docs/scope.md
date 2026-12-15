@@ -2,19 +2,18 @@
 
 ## Creative direction
 
-Build a general-purpose video creation system, beginning with product launches. Support [three review modes](adr/0004-choose-how-to-review-a-film.md). Use the [second brief](../concepts/launch/README.md) to test whether shared components and custom animation can carry a single visual idea across a longer film. Character-driven ads are a future use case.
+Make motion graphics and stylized 3D films, beginning with short work for social feeds. Astra 6.3 in Codex authors the film. The harness covers the tools, production stages and reviews that turn a brief into a cut. New films use three.js with fixed-clock browser capture and local FFmpeg encoding.
 
-The first cut shipped in [PR #7](https://github.com/AltanEsmer/Video-Gen/pull/7). The [timing revision](https://github.com/AltanEsmer/Video-Gen/issues/6) remains open. Work on the new concept can proceed independently. The launch study experiments with Metal terrain and locally synthesized stereo audio. These capabilities are isolated from the original render command. Imported footage remains a proposal.
+Use original, CC0 or CC BY assets with credits per film. Blender is available for manual asset preparation. The render runs locally after setup, without a network connection or model turn. Keep within the existing Codex allowance and use dependencies and assets that require no extra spend.
 
-## First example
+## Proving film
 
-- Use Astra 6.3 within the existing Codex allowance and render locally. The project has no added spend on paid APIs, subscriptions, hosted rendering, or free trials.
-- Start with a small motion-graphics video. Use animated text, shapes, and diagrams, with the option to add user-provided screenshots or images as the workflow grows.
-- Prove that one brief can become a finished MP4, then make one targeted revision through the same workflow. Use this baseline for any later Astra and Sol comparison.
-- Give Astra the brief in Codex and have it save the instructions needed to render. Rerender those instructions with a single local command that needs no model turn.
-- Save the instructions as an editable JSON timeline. Use a shared Swift renderer on macOS and FFmpeg for MP4 encoding.
-- Use *From Brief to Video* as the first test. The cut is a silent, 10-second, 720p landscape video made entirely from text and shapes. Its three beats are Write, Animate, and Export.
-- Render the first cut directly and pause for the creator’s feedback. Keep the first cut and the revised cut for comparison. Add audio and real assets after the first revision works.
-- Move one second from Animate to Export in the revision. Both cuts must be playable, silent, 10-second MP4s at 1280 × 720, with readable titles and a visibly longer closing hold in the revised cut.
+Esmer Market is a grocery in Yeni Boğaziçi. Make a 12–15 second, three-beat Director-mode film for locals. It should communicate in Turkish that the market is open every night until 01:00 and read with sound off. The vertical master is 1080 × 1920 at 30 fps with stereo sound.
 
-See the [harness design](harness-design.md) for the workflow, acceptance checks, and build order.
+Work through the brief, reference board, style frames, look review, animatic, creator timing approval, cut, look review and file verification. The creator selects a direction from the reviewed style frames. The timing revision should change only the timeline. A full preview should render in under two minutes and the master in under twenty minutes.
+
+## Boundaries
+
+Keep the original Swift renderer and *From Brief to Video* fixture reproducible. The launch, Final Lap and duel studies keep their original render paths. The proving film covers vertical SDR delivery and a duration up to 15 seconds. Photorealism, humanoid characters, voiceover, 4K, HDR and external publication are outside this work.
+
+See the [harness design](harness-design.md) for the workflow and acceptance checks.
