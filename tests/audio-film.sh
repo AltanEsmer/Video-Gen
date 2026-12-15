@@ -85,7 +85,7 @@ reject '.beats[0].cues[1].asset = "absent"' 'cue 2 (change) is missing audio ass
 reject '.beats[0].cues[1].gainDb = 12' 'exceeds -1 dBTP'
 
 # Beat verification uses the exported beat's clock. An earlier bed can overlap the beat.
-jq '.beats |= ([{title:"Lead-in", duration:1, cues:[.[0].cues[0]]}] + [.[0] | .cues = [.[0].cues[1]]])' \
+jq '.beats[0] as $beat | .beats = [{title:"Lead-in", duration:1, cues:[$beat.cues[0]]}, ($beat | .cues = [$beat.cues[1]])]' \
    "$fixture/audio-original.json" > "$work/film/selected.json"
 selected="$work/selected.mp4"
 [[ "$(./render-film "$work/film/selected.json" preview "$selected" --beat 2)" == "$selected" ]]
