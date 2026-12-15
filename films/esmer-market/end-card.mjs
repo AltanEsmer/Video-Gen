@@ -227,14 +227,18 @@ export async function createFilm({ width, height, assets, name }) {
     }
 
     const progress = beatTime / beatDuration;
-    const remaining = frequency => 1 - sampleMotion(beat.motion ?? {
+    const motion = beat.motion ?? {
       name: 'follow-through',
       damping: 5 * beatDuration,
-      frequency: frequency * beatDuration / (2 * Math.PI),
-    }, progress);
-    sign.rotation.y = -0.17 * remaining(7);
-    sign.rotation.z = 0.052 * remaining(9);
-    sign.position.y = 1.32 - 0.27 * remaining(0);
+      frequency: 7 * beatDuration / (2 * Math.PI),
+    };
+    const remaining = settings => 1 - sampleMotion(settings, progress);
+    const secondary = scale => motion.name === 'follow-through'
+      ? { ...motion, frequency: (motion.frequency ?? 1.5) * scale }
+      : motion;
+    sign.rotation.y = -0.17 * remaining(motion);
+    sign.rotation.z = 0.052 * remaining(secondary(9 / 7));
+    sign.position.y = 1.32 - 0.27 * remaining(secondary(0));
     finish(scene, frame);
   }
 
