@@ -10,6 +10,14 @@ const films = new Map([
     scene: 'films/esmer-market/end-card.mjs',
     requiredAssets: ['logo', 'fontLatin', 'fontLatinExtended'],
   }],
+  ['esmer-market-lantern', {
+    scene: 'films/esmer-market/style/lantern.mjs',
+    requiredAssets: ['logo', 'fontLatin', 'fontLatinExtended'],
+  }],
+  ['esmer-market-enamel', {
+    scene: 'films/esmer-market/style/enamel.mjs',
+    requiredAssets: ['logo', 'fontLatin', 'fontLatinExtended'],
+  }],
   ['motion-study', { scene: 'films/motion-study/scene.mjs', requiredAssets: [] }],
 ]);
 
