@@ -175,6 +175,29 @@ function countertop(scene, style) {
   }
 }
 
+function aisleShelves(scene, style) {
+  const frame = material('#2f5153', 0.64);
+  const lip = material(style.trim, 0.68);
+  const bin = material('#715744', 0.88);
+  const greens = ['#b2aa61', '#708f54', '#8d944d'].map(color => material(color, 0.8));
+  for (const z of [-0.53, 0.64]) {
+    box(scene, 0.066, 1.70, 0.063, frame, -1.61, 0.88, z);
+    box(scene, 0.066, 1.70, 0.063, frame, -0.90, 0.88, z);
+  }
+  for (const [index, y] of [0.34, 0.88, 1.42].entries()) {
+    const z = 0.02 - 0.11 * index;
+    box(scene, 0.72, 0.075, 1.23 - 0.14 * index, frame, -1.25, y, z);
+    box(scene, 0.73, 0.022, 0.042, lip, -1.25, y + 0.035, z + 0.62 - index * 0.07);
+    for (const [row, dz] of [-0.28, 0.14].entries()) {
+      box(scene, 0.63, 0.087, 0.35, bin, -1.25, y + 0.06, z + dz);
+      for (let item = 0; item < 3; item++) {
+        ball(scene, greens[(item + index + row) % greens.length], -1.43 + item * 0.18,
+          y + 0.14, z + dz, 0.088, 0.071 + item * 0.008, 0.094);
+      }
+    }
+  }
+}
+
 function skyBackdrop(scene) {
   const sky = texture((context, w, h) => {
     const night = context.createLinearGradient(0, 0, 0, h);
@@ -200,6 +223,7 @@ export function buildSet(scene, style) {
   if (style.tiles) skyBackdrop(scene);
   facade(scene, style);
   countertop(scene, style);
+  if (style.tiles) aisleShelves(scene, style);
   const floor = mesh(scene, new THREE.PlaneGeometry(19, 23),
     patternedSurface(style.floor, style.tiles, true), 0, 0, 3);
   floor.rotation.x = -Math.PI / 2;
