@@ -24,7 +24,8 @@ In this excerpt, `assets` belongs at the timeline root and `cues` belongs on
 the beat. Paths are relative to the timeline and must appear in its credits
 file. Use `bed` for music or sustained recordings and `transient` for a sharp
 sound that synchronizes with a picture event. Trim transient sources so their
-strongest sample is in the first 33⅓ ms. Audio cue IDs are unique per timeline.
+strongest sample is in the first 33⅓ ms. Audio cue IDs are unique per timeline. Use a single transient cue per
+recording and video frame so each hit can be measured.
 `gainDb` defaults to 0 and accepts −60 to +12. Omit `asset` for a picture-only
 cue.
 

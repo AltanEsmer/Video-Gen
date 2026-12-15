@@ -83,3 +83,32 @@ reject() {
 reject '.assets.tap = "audio/missing.flac"' 'Beat 1 (Light and sound): missing asset tap'
 reject '.beats[0].cues[1].asset = "absent"' 'cue 2 (change) is missing audio asset "absent"'
 reject '.beats[0].cues[1].gainDb = 12' 'exceeds -1 dBTP'
+
+# Beat verification uses the exported beat's clock. An earlier bed can overlap the beat.
+jq '.beats[0] as $beat | .beats = [{title:"Lead-in", duration:1, cues:[$beat.cues[0]]}, ($beat | .cues = [$beat.cues[1]])]' \
+   "$fixture/audio-original.json" > "$work/film/selected.json"
+selected="$work/selected.mp4"
+[[ "$(./render-film "$work/film/selected.json" preview "$selected" --beat 2)" == "$selected" ]]
+[[ "$(./verify-film "$work/film/selected.json" preview "$selected" --beat 2 2>"$work/selected-levels")" == "$selected" ]]
+grep -Fq 'Transient change: frame 18 ' "$work/selected-levels"
+
+# A louder copy of a transient on the next frame cannot steal the first match.
+jq '.beats[0].cues[1].gainDb = -19 |
+    .beats[0].cues += [.beats[0].cues[1] | .id = "adjacent" | .time = 19 / 30 | .gainDb = -3]' \
+    "$fixture/audio-original.json" > "$work/film/adjacent.json"
+adjacent="$work/adjacent.mp4"
+[[ "$(./render-film "$work/film/adjacent.json" preview "$adjacent")" == "$adjacent" ]]
+./verify-film "$work/film/adjacent.json" preview "$adjacent" 2>"$work/adjacent-levels"
+grep -Fq 'Transient change: frame 18 ' "$work/adjacent-levels"
+grep -Fq 'Transient adjacent: frame 19 ' "$work/adjacent-levels"
+
+# One decoded tap cannot prove two same-frame cues for that recording.
+jq '.beats[0].cues += [.beats[0].cues[1] | .id = "duplicate"]' \
+   "$fixture/audio-original.json" > "$work/film/duplicate.json"
+if ./verify-film "$work/film/duplicate.json" preview "$original" >"$work/stdout" 2>"$work/error"; then
+    echo 'Verification accepted two identical cues against a one-tap cut.' >&2
+    exit 1
+fi
+[[ ! -s "$work/stdout" ]]
+grep -Fq 'duplicates a transient from the same recording in frame 18' "$work/error"
+reject '.beats[0].cues[1].gainDb = null' 'gainDb must be between −60 and 12'

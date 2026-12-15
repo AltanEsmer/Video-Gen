@@ -20,3 +20,10 @@ for beat in 1 2 3; do
         exit 1
     fi
 done
+
+# A single on-screen line can override the heading while the hours use their default.
+cp -R films/esmer-market "$work/film"
+jq '.beats[0].text = ["Her gece"]' "$work/film/style-lantern.json" > "$work/film/partial.json"
+partial="$work/partial.png"
+[[ "$(./render-film "$work/film/partial.json" preview "$partial" --beat 1 --still 0.25)" == "$partial" ]]
+ffmpeg -nostdin -v error -xerror -i "$partial" -f null -

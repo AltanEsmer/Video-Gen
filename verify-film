@@ -1,21 +1,27 @@
 #!/usr/bin/env node
 import { resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 import { getProfile } from './harness/profiles.mjs';
-import { readTimeline } from './harness/timeline.mjs';
+import { getFrameRange, readTimeline } from './harness/timeline.mjs';
 import { prepareSound, verifySound } from './harness/sound.mjs';
 import { verify } from './harness/verify.mjs';
 
 try {
-  const [input, profile, output, ...rest] = process.argv.slice(2);
-  if (!input || !profile || !output || rest.length) {
-    throw new Error('Usage: verify-film TIMELINE PROFILE MP4');
+  const { positionals, values } = parseArgs({
+    allowPositionals: true,
+    options: { beat: { type: 'string' } },
+  });
+  const [input, profile, output] = positionals;
+  if (positionals.length !== 3) {
+    throw new Error('Usage: verify-film TIMELINE PROFILE MP4 [--beat N]');
   }
   const settings = getProfile(profile);
   const timeline = await readTimeline(input);
+  const { startFrame, frameCount } = getFrameRange(timeline, values.beat);
   const cues = prepareSound(timeline);
   const path = resolve(output);
-  verify(path, settings, timeline.frames);
-  const { integrated, truePeak, measured } = verifySound(path, cues, 0, timeline.frames);
+  verify(path, settings, frameCount);
+  const { integrated, truePeak, measured } = verifySound(path, cues, startFrame, frameCount);
   const peak = Number.isFinite(truePeak) ? truePeak.toFixed(1) : '−∞';
   console.error(`Integrated loudness ${integrated.toFixed(1)} LUFS, true peak ${peak} dBTP`);
   for (const { id, frame, sample } of measured) {

@@ -41,6 +41,7 @@ export function prepareSound(timeline) {
   const recordings = new Map();
   const cues = [];
   const ids = new Set();
+  const transientFrames = new Map();
 
   for (const [index, beat] of timeline.beats.entries()) {
     for (const [cueIndex, cue] of beat.cues.entries()) {
@@ -56,24 +57,31 @@ export function prepareSound(timeline) {
       if (!['bed', 'transient'].includes(cue.kind)) {
         throw new Error(`${label} (${cue.id}) sound kind must be bed or transient`);
       }
-      const gainDb = cue.gainDb ?? 0;
+      const gainDb = cue.gainDb === undefined ? 0 : cue.gainDb;
       if (!Number.isFinite(gainDb) || gainDb < -60 || gainDb > 12) {
         throw new Error(`${label} (${cue.id}) gainDb must be between −60 and 12`);
       }
 
-      if (!recordings.has(cue.asset)) {
+      const recording = timeline.assets[cue.asset];
+      if (!recordings.has(recording)) {
         try {
-          const pcm = decodeAudio(timeline.assets[cue.asset], samples);
+          const pcm = decodeAudio(recording, samples);
           if (!pcm.length) throw new Error('Empty recording');
-          recordings.set(cue.asset, pcm);
+          recordings.set(recording, pcm);
         } catch {
           throw new Error(`${label} (${cue.id}) could not decode audio asset "${cue.asset}"`);
         }
       }
-      const pcm = recordings.get(cue.asset);
+      const pcm = recordings.get(recording);
       const gain = 10 ** (gainDb / 20);
       let peakSample;
       if (cue.kind === 'transient') {
+        const usedFrames = transientFrames.get(recording) ?? new Set();
+        if (usedFrames.has(cue.frame)) {
+          throw new Error(`${label} (${cue.id}) duplicates a transient from the same recording in frame ${cue.frame}`);
+        }
+        usedFrames.add(cue.frame);
+        transientFrames.set(recording, usedFrames);
         peakSample = samplePeak(pcm);
         if (peakSample >= SAMPLES_PER_FRAME || !(stereoMagnitude(pcm, peakSample * CHANNELS) * gain > 0.0001)) {
           throw new Error(`${label} (${cue.id}) transient needs an audible peak in its first frame`);
@@ -125,7 +133,9 @@ function transientMatch(mix, cue, expectedSample) {
   const available = mix.length / CHANNELS - templateLength;
   const first = Math.max(0, comparisonStart - SAMPLES_PER_FRAME);
   const last = Math.min(available, comparisonStart + SAMPLES_PER_FRAME);
-  let best = { score: 0 };
+  const expectedFrame = expectedSample / SAMPLES_PER_FRAME;
+  let bestInFrame = { score: 0 };
+  let bestNearby = { score: 0 };
   for (let candidate = first; candidate <= last; candidate++) {
     let cross = 0;
     let mixPower = 0;
@@ -138,10 +148,16 @@ function transientMatch(mix, cue, expectedSample) {
     }
     const gain = cross / sourcePower;
     const score = cross / Math.sqrt(mixPower * sourcePower);
-    if (gain >= cue.gain * 0.15 && score > best.score) best = { sample: candidate, score };
+    if (gain < cue.gain * 0.15 || !(score >= 0.45)) continue;
+
+    const peak = candidate - templateStart + cue.peakSample;
+    if (Math.floor(peak / SAMPLES_PER_FRAME) === expectedFrame) {
+      if (score > bestInFrame.score) bestInFrame = { peak, score };
+    } else if (score > bestNearby.score) {
+      bestNearby = { peak, score };
+    }
   }
-  if (best.score < 0.45) return null;
-  return best.sample - templateStart + cue.peakSample;
+  return bestInFrame.peak ?? bestNearby.peak ?? null;
 }
 
 export function verifySound(path, cues, startFrame, frameCount) {

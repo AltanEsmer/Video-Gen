@@ -7,14 +7,38 @@ function durationMatches(stream, samples, rate) {
     Number(stream.duration_ts) * numerator * rate === samples * denominator;
 }
 
+function verifyFrameClock(path, timeBase, frameCount) {
+  const { frames } = JSON.parse(execFileSync('ffprobe', [
+    '-v', 'error', '-err_detect', 'explode', '-select_streams', 'v:0',
+    '-show_frames', '-show_entries', 'frame=pts', '-of', 'json', path,
+  ], { encoding: 'utf8' }));
+  if (frames.length !== frameCount) {
+    throw new Error(`Expected to decode ${frameCount} picture frames, got ${frames.length}`);
+  }
+  const [numerator, denominator] = timeBase.split('/').map(Number);
+  const ticksPerFrame = denominator / (numerator * FPS);
+  for (const [index, frame] of frames.entries()) {
+    const expected = Math.round(index * ticksPerFrame);
+    if (frame.pts !== expected) {
+      throw new Error(`Picture frame ${index} has presentation timestamp ${frame.pts}, expected ${expected} ticks`);
+    }
+  }
+}
+
 export function verify(path, profile, frames) {
   const { streams, format } = JSON.parse(execFileSync('ffprobe', [
     '-v', 'error', '-show_streams', '-show_format', '-of', 'json', path,
   ], { encoding: 'utf8' }));
-  const [video, audio] = streams;
+  const video = streams.find(stream => stream.codec_type === 'video');
+  const audio = streams.find(stream => stream.codec_type === 'audio');
+  const brand = format.tags?.major_brand?.trim();
 
-  if (streams.length !== 2 || !format.format_name.split(',').includes('mp4')) {
+  if (streams.length !== 2 || !video || !audio ||
+      !format.format_name.split(',').includes('mp4') || !brand || /^(qt|3g[2p])/i.test(brand)) {
     throw new Error('Expected an MP4 with one video stream and one stereo audio stream');
+  }
+  if (video.side_data_list?.some(data => data.side_data_type === 'Display Matrix')) {
+    throw new Error('Expected portrait picture without a display transform');
   }
   if (video.width !== profile.width || video.height !== profile.height) {
     throw new Error(`Expected ${profile.width} × ${profile.height} ${profile.name} picture, got ${video.width} × ${video.height}`);
@@ -34,6 +58,8 @@ export function verify(path, profile, frames) {
       !durationMatches(audio, frames * (48000 / FPS), 48000)) {
     throw new Error('Expected 48 kHz stereo AAC starting at zero and matching picture duration');
   }
+
+  verifyFrameClock(path, video.time_base, frames);
 
   const progress = execFileSync('ffmpeg', [
     '-nostdin', '-v', 'error', '-xerror', '-err_detect', 'explode', '-i', path,
