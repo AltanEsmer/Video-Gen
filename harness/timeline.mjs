@@ -1,6 +1,7 @@
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path';
 
+import { validateAnimatic } from '../films/esmer-market/validate-animatic.mjs';
 import { validateMotion } from './view/motion.mjs';
 
 export const FPS = 30;
@@ -16,6 +17,7 @@ const films = new Map([
   }],
   ['esmer-market-animatic', {
     scene: 'films/esmer-market/animatic.mjs',
+    validate: validateAnimatic,
     requiredAssets: ['logo', 'fontLatin', 'fontLatinExtended'],
   }],
   ['esmer-market-enamel', {
@@ -155,6 +157,7 @@ export async function readTimeline(path) {
     if (frames > 15 * FPS) throw new Error(`${label} makes the timeline longer than 15 seconds`);
     return { ...beat, startFrame, frameCount, cues };
   });
+  film.validate?.(beats);
   const directory = await realpath(dirname(resolve(path)));
   const label = beats.map((beat, index) => `Beat ${index + 1} (${beat.title})`).join(', ');
   const assets = await resolveAssets(directory, timeline.assets === undefined ? {} : timeline.assets, film.requiredAssets, label);
