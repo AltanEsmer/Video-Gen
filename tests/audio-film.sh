@@ -135,7 +135,7 @@ jq 'del(.beats[0].cues[2])' "$work/film/earlier-louder.json" > "$work/film/only-
 reject_missing_cue "$work/film/earlier-louder.json" "$work/only-earlier.mp4" adjacent
 
 # A steady-pitch ring's tail cannot establish an onset one frame later.
-ffmpeg -nostdin -v error -f lavfi -i 'aevalsrc=0.25*exp(-20*t)*sin(2*PI*1000*t):s=48000:d=0.16' \
+ffmpeg -nostdin -v error -f lavfi -i 'aevalsrc=0.25*exp(-4*t)*sin(2*PI*1000*t):s=48000:d=0.16' \
     -ac 2 -c:a flac "$work/film/audio/ring.flac"
 jq '.assets += [{path:"audio/ring.flac",author:"Video-Gen",source:"Synthesized in test",licence:"Original"}]' \
    "$work/film/credits.json" > "$work/credits.json"
