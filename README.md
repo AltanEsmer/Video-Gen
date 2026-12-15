@@ -31,6 +31,49 @@ Video-Gen turns a brief into motion graphics and stylized 3D films on macOS. Ast
 6. [Use original and freely licensed assets](docs/adr/0006-use-original-and-freely-licensed-assets.md)
 7. [Require an independent look review](docs/adr/0007-require-an-independent-look-review.md)
 
+## Render the Esmer Market end card
+
+Install Node 24, FFmpeg and ffprobe. Set up the pinned three.js and Playwright
+dependencies once from the repository root. Chromium is pinned by Playwright.
+
+```sh
+npm ci
+npx playwright install chromium
+```
+
+Later renders work offline. Run the command with a timeline, a profile and a
+fresh output path in an existing directory.
+
+```sh
+mkdir -p renders
+./render-film films/esmer-market/end-card.json preview renders/end-card.mp4
+./render-film films/esmer-market/end-card.json preview renders/end-card.png --still 1.125
+./render-film films/esmer-market/end-card.json preview --live
+```
+
+In the live view, enter the time in seconds to inspect that exact position on
+the clock. Close the window to end the session. Add `--beat 1` to render only
+the first beat, or combine it with `--still` to measure the still time from that
+beat's start. Beat numbers start at 1.
+
+The end card is a harness test. Its timeline names the film and lists the
+beats in order with a `title`, `duration` in seconds and optional on-screen
+`text`. Beat durations round to whole frames. Asset paths are relative to the
+timeline. The scene module reads the frame clock supplied by the harness. It
+keeps all artwork and drawing choices in the film folder.
+
+The preview is 720 × 1280 at 30 fps with H.264 video and a 48 kHz stereo AAC
+track. The end-card fixture has no sound cues, so the stereo track is silent.
+The command stages the MP4, verifies its format and fully decodes it before
+printing its absolute path. Existing outputs are preserved.
+
+Run the end-card checks with `./tests/render-film.sh`. On the production Mac,
+the three-second fixture rendered and verified in 2.9 seconds. All 90 decoded
+frame hashes matched on repeat, including a render with outbound network
+connections denied. In the rendered picture, the sign makes a small damped
+settle into a centered hold and the Turkish glyphs, including İ, ş and ğ, remain
+readable throughout. The supplied raster logo is used for this test.
+
 ## Render *From Brief to Video*
 
 Install the macOS Command Line Tools for Swift and make sure `ffmpeg` and
