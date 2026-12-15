@@ -1,0 +1,21 @@
+# Esmer Market logo approval
+
+[Open the side-by-side comparison](comparison.png). The supplied PNG is on the left and the vector trace is on the right. Each is shown at 760 pixels wide on the same paper background. Compare the letter shapes, both leaves, and the cart's handle, basket and wheels.
+
+**Director decision pending.** Record the creator's approval or requested changes here before using the trace in a style frame or cut. [Issue #40](https://github.com/AltanEsmer/Video-Gen/issues/40) stays open until approval.
+
+## Source and tracing
+
+The [supplied PNG](original.png) is 459 × 110 pixels. It is byte-identical to `esmer-market-website/public/images/MarketLogo.png` in the Esmer Market website checkout. Its SHA-1 is `9bca3937311c9890f03bb21567880ba51e96d6df`.
+
+[The SVG](trace.svg) keeps the PNG's full bounds and transparent background. The trace script uses Pillow to enlarge the source fourfold, then divides the visible pixels into red and green masks. VTracer fits each mask with Bézier paths. Both fills use median RGB values sampled from the corresponding opaque source pixels. The two solid fills smooth the PNG's fine colour variation. The vector preserves the leaf cutouts and the cart's small details without redrawing or retyping the lettering.
+
+Install Python 3.11 and the pinned tracing packages once. Tracing and comparison rendering then run locally against the saved files.
+
+```sh
+python3.11 -m venv /tmp/esmer-logo-trace
+/tmp/esmer-logo-trace/bin/python -m pip install Pillow==12.1.1 vtracer==0.6.15
+/tmp/esmer-logo-trace/bin/python trace-logo.py original.png trace.svg
+```
+
+Open [the comparison source](comparison.html) locally to view both files in a browser. The saved 1610 × 298 PNG was captured from that page in headless Chromium at a device scale of 1.
