@@ -1,0 +1,15 @@
+{
+  "film": "motion-study",
+  "assets": { "score": "audio/bed.flac", "tap": "audio/tap.flac" },
+  "beats": [
+    {
+      "title": "Light and sound",
+      "duration": 2,
+      "motion": { "name": "ease-out-cubic" },
+      "cues": [
+        { "id": "score", "time": 0, "asset": "score", "kind": "bed", "gainDb": -9 },
+        { "id": "change", "time": 1.1, "asset": "tap", "kind": "transient", "gainDb": -5 }
+      ]
+    }
+  ]
+}
