@@ -10,7 +10,7 @@ A pine-green enamel sign hangs under rust and paper canvas stripes. A blue night
 
 **Recommendation.** A · Lantern passed all five checks in the [independent look review](reviews/style-frames.md). The warm shop window feels welcoming, its aisle angle makes the bread, hellim and produce legible, and the camera can move through its three positions without a steep tilt.
 
-**Director decision.** Pending. Record the chosen direction and any requested adjustments here before timing the animatic.
+**Director decision.** On 15 December 2026 the creator replied “approved” to the recommendation of A · Lantern. Proceed with Lantern for the animatic. No adjustments were requested. Timing will be reviewed separately.
 
 ## Render the comparison
 
