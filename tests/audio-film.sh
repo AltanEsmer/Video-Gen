@@ -91,3 +91,13 @@ selected="$work/selected.mp4"
 [[ "$(./render-film "$work/film/selected.json" preview "$selected" --beat 2)" == "$selected" ]]
 [[ "$(./verify-film "$work/film/selected.json" preview "$selected" --beat 2 2>"$work/selected-levels")" == "$selected" ]]
 grep -Fq 'Transient change: frame 18 ' "$work/selected-levels"
+
+# A louder copy of a transient on the next frame cannot steal the first match.
+jq '.beats[0].cues[1].gainDb = -19 |
+    .beats[0].cues += [.beats[0].cues[1] | .id = "adjacent" | .time = 19 / 30 | .gainDb = -3]' \
+    "$fixture/audio-original.json" > "$work/film/adjacent.json"
+adjacent="$work/adjacent.mp4"
+[[ "$(./render-film "$work/film/adjacent.json" preview "$adjacent")" == "$adjacent" ]]
+./verify-film "$work/film/adjacent.json" preview "$adjacent" 2>"$work/adjacent-levels"
+grep -Fq 'Transient change: frame 18 ' "$work/adjacent-levels"
+grep -Fq 'Transient adjacent: frame 19 ' "$work/adjacent-levels"
