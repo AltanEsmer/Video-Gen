@@ -2,6 +2,10 @@
 
 Video-Gen turns a brief into motion graphics and stylized 3D films on macOS. Astra 6.3 authors editable timelines in Codex. The harness combines local three.js rendering with creative stages and independent look reviews. Esmer Market is the proving film for the new workflow.
 
+## Esmer Market
+
+The [Director brief](films/esmer-market/brief.md) and [reference board](films/esmer-market/references.md) guide the three-beat vertical film. Follow the [style-frame instructions](films/esmer-market/style-frames.md) to render the two directions and their comparison. The [look review](films/esmer-market/reviews/style-frames.md) records the stills reviewed and remaining limits.
+
 ## Original fixture
 
 *From Brief to Video* is the frozen Swift fixture.

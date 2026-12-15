@@ -31,3 +31,17 @@ Each direction had used one send-back. A fresh reviewer inspected the labelled s
 | Continuity between beats | Pass. The curved sign corner and warm fixture persist. | Fail. In `enamel-2` the thin diagonal strip could be trim. Retain a recognisable corner of the pine sign and its underlight. |
 
 **Decision** — Second send-back for both directions. Escalate any failures left at the next review.
+
+## Round 3 at 6bb1860
+
+Both send-backs had been used. A fresh reviewer checked the comparison and all six full-size frames after the hellim, shelf and camera revisions.
+
+| Criterion | A · Lantern | B · Enamel |
+| --- | --- | --- |
+| Composition and hierarchy | Pass. The hours lead and the three groceries read at the scale of the comparison. | Pass. The groceries remain distinct under the sign. |
+| Colour and light | Pass. The lamp casts warm light onto the shop. | Pass. The light stands out against the cool facade. |
+| Type | Pass. The closing time and location are clear. | Pass. The entire location line reads against pine. |
+| Motion | Pass. The angled counter and receding shelves suggest a glide into the level close. | Fail. Across `enamel-1` → `enamel-2` → `enamel-3`, the steep downward view and bare foreground read as a separate overhead shot. Lower the middle camera pitch and frame the reveal with a near shelf edge. |
+| Continuity between beats | Pass. The lit sign corner carries through the grocery view. | Pass. The lit edge, rust trim and product order connect the views. |
+
+**Decision** — Lantern passed the still review and is recommended to the creator. Enamel's remaining motion concern was escalated to the creator with the comparison on 15 December 2026. A creator decision is required to proceed. No animation timing, camera interpolation or audio has been approved.

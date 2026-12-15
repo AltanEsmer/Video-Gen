@@ -6,9 +6,9 @@ An amber lamp picks out a brass-edged sign set into a plaster arch. Cooler blue-
 
 ## B · Enamel
 
-A pine-green enamel sign hangs under rust and paper canvas stripes. A blue night sky and cool tiles give the warm light more contrast. A steep diagonal view puts the grooves on the hellim, the scored loaf, and the tomato stems in view together. This direction gives the three moments more visual variety at phone size. Connecting the steep aisle angle to a level close will need careful camera blocking in the animatic.
+A pine-green enamel sign hangs under rust and paper canvas stripes. A blue night sky and cool tiles give the warm light more contrast. A steep diagonal view puts the grooves on the hellim, the scored loaf, and the tomato stems in view together. This direction gives the three moments more visual variety at phone size. After two send-backs the reviewer still found that the steep tilt looks like a separate overhead shot. If the creator chooses Enamel, lower the angle and carry a shelf edge across the reveal.
 
-**Recommendation.** A · Lantern. The warm shop window feels welcoming, its aisle angle makes the bread, hellim and produce legible, and the camera can move through its three positions without a steep tilt.
+**Recommendation.** A · Lantern passed all five checks in the [independent look review](reviews/style-frames.md). The warm shop window feels welcoming, its aisle angle makes the bread, hellim and produce legible, and the camera can move through its three positions without a steep tilt.
 
 **Director decision.** Pending. Record the chosen direction and any requested adjustments here before timing the animatic.
 
