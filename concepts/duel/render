@@ -1,0 +1,75 @@
+#!/bin/bash
+set -euo pipefail
+
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+[[ $# == 3 ]] || fail "Usage: $0 TIMELINE.json {preview|master} OUTPUT.mp4"
+case "$2" in
+    preview) width=768; height=432 ;;
+    master) width=3840; height=2160 ;;
+    *) fail "Unsupported output profile: $2" ;;
+esac
+for tool in swift ffmpeg ffprobe; do
+    command -v "$tool" >/dev/null || fail "Render requires $tool."
+done
+
+blender=${BLENDER_BIN:-/Applications/Blender.app/Contents/MacOS/Blender}
+[[ -x "$blender" ]] || fail "Render requires Blender. Set BLENDER_BIN to its executable."
+sources="$(cd "$(dirname "$0")" && pwd)"
+timeline=$1
+[[ "$timeline" == /* ]] || timeline="$PWD/$timeline"
+output=$3
+[[ "$output" == /* ]] || output="$PWD/$output"
+output_dir=$(cd "$(dirname "$output")" && pwd)
+output="$output_dir/$(basename "$output")"
+[[ ! -e "$output" && ! -L "$output" ]] || fail "Output already exists: $output"
+
+work=$(mktemp -d "$output_dir/.duel.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+swift "$sources/Validate.swift" "$timeline" >"$work/resources"
+{
+    IFS= read -r scene
+    IFS= read -r audio
+    IFS= read -r cue
+} <"$work/resources"
+
+if ! DUEL_TIMELINE="$timeline" DUEL_FINISH_FLAG="$work/finished" DUEL_WIDTH="$width" \
+    DUEL_HEIGHT="$height" DUEL_PROFILE="$2" DUEL_FRAME_PREFIX="$work/frame-" \
+    "$blender" --background "$scene" --disable-autoexec --python-exit-code 1 \
+    --python "$sources/render_scene.py" >"$work/blender.log" 2>&1; then
+    cat "$work/blender.log" >&2
+    fail "Blender could not render the scene."
+fi
+
+if [[ -z "$audio" ]]; then
+    # The test fixture uses a sine marker to verify the audio pipeline.
+    delay=$(( (cue > 0 ? cue - 1 : 0) * 2000 ))
+    audio="$work/marker.wav"
+    ffmpeg -nostdin -v error -f lavfi -i 'sine=frequency=620:sample_rate=48000:duration=0.1' \
+        -af "adelay=${delay}S,apad,atrim=duration=8" "$audio"
+fi
+encode=(-c:v libx264 -pix_fmt yuv420p -c:a aac -ac 2 -ar 48000)
+if [[ "$2" == master ]]; then
+    # Blender's SDR PNGs are full-range sRGB. Convert the matrix, range and
+    # transfer characteristic before tagging the encoded video as BT.709.
+    color_filter='scale=in_range=full:out_range=limited:out_color_matrix=bt709,format=yuv444p,colorspace=iall=bt709:itrc=iec61966-2-1:irange=tv:all=bt709:range=tv:format=yuv420p'
+    encode+=(-vf "$color_filter" -crf 15 -color_range tv -colorspace bt709
+        -color_trc bt709 -color_primaries bt709 -b:a 256k)
+fi
+ffmpeg -nostdin -v error -xerror -framerate 24 -start_number 1 -i "$work/frame-%04d.png" -i "$audio" \
+    -map 0:v:0 -map 1:a:0 -af 'apad,atrim=duration=8' \
+    "${encode[@]}" -movflags +faststart "$work/cut.mp4"
+
+picture=$(ffprobe -v error -select_streams v -count_frames \
+    -show_entries stream=width,height,sample_aspect_ratio,avg_frame_rate,start_time,duration,nb_read_frames -of csv=p=0 "$work/cut.mp4")
+sound=$(ffprobe -v error -select_streams a \
+    -show_entries stream=sample_rate,channels,start_time,duration -of csv=p=0 "$work/cut.mp4")
+[[ "$picture" == "$width,$height,1:1,24/1,0.000000,8.000000,192" ]] || fail "Unexpected cut picture format: $picture"
+[[ "$sound" == "48000,2,0.000000,8.000000" ]] || fail "Unexpected cut sound format: $sound"
+ffmpeg -nostdin -v error -xerror -i "$work/cut.mp4" -map 0:v:0 -map 0:a:0 -f null -
+if [[ "$2" == master && -f "$work/finished" ]]; then
+    if ! "$sources/verify-master" "$work/cut.mp4" --cues "$(dirname "$timeline")" >"$work/verification.log"; then
+        fail "Staged production master did not pass verification."
+    fi
+fi
+ln -h "$work/cut.mp4" "$output"
+printf '%s\n' "$output"

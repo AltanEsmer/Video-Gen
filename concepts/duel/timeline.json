@@ -1,0 +1,9 @@
+{
+  "scene": "test-scene.blend",
+  "beats": [
+    {"title": "Approach", "duration": 2, "motion": "approach"},
+    {"title": "Block", "duration": 2, "motion": "block", "cue": 73},
+    {"title": "Reversal", "duration": 2, "motion": "reversal"},
+    {"title": "Finish", "duration": 2, "motion": "finish"}
+  ]
+}

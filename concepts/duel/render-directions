@@ -1,0 +1,37 @@
+#!/bin/bash
+set -euo pipefail
+
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+[[ $# == 1 ]] || fail "Usage: $0 FRESH_OUTPUT_DIRECTORY"
+for tool in ffmpeg ffprobe; do
+    command -v "$tool" >/dev/null || fail "Style-frame render requires $tool."
+done
+blender=${BLENDER_BIN:-/Applications/Blender.app/Contents/MacOS/Blender}
+[[ -x "$blender" ]] || fail "Style-frame render requires Blender. Set BLENDER_BIN to its executable."
+sources="$(cd "$(dirname "$0")" && pwd)"
+parent="$(cd "$(dirname "$1")" && pwd)"
+output="$parent/$(basename "$1")"
+mkdir "$output" || fail "Use a fresh output directory: $output"
+
+if ! "$blender" --background --factory-startup --disable-autoexec \
+    --python-exit-code 1 --python "$sources/directions.py" -- "$output" >"$output/render.log" 2>&1; then
+    tail -40 "$output/render.log" >&2
+    fail "Style-frame render failed. See $output/render.log."
+fi
+
+inputs=()
+for frame in 0001 0076 0188; do
+    for direction in A B; do
+        still="$output/$direction-$frame.png"
+        dimensions=$(ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 "$still")
+        [[ "$dimensions" == 1152,648 ]] || fail "Unexpected style-frame dimensions: $still ($dimensions)."
+        inputs+=(-i "$still")
+    done
+done
+ffmpeg -nostdin -v error -xerror "${inputs[@]}" \
+    -filter_complex '[0:v][1:v]hstack[top];[2:v][3:v]hstack[mid];[4:v][5:v]hstack[bottom];[top][mid][bottom]vstack=3[comparison]' \
+    -map '[comparison]' -frames:v 1 -c:v mjpeg -q:v 3 -update 1 "$output/comparison.jpg"
+dimensions=$(ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 "$output/comparison.jpg")
+[[ "$dimensions" == 2304,1944 ]] || fail "Unexpected comparison dimensions: $dimensions."
+ffmpeg -nostdin -v error -xerror -i "$output/comparison.jpg" -f null -
+printf '%s\n' "$output"
