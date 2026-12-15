@@ -6,6 +6,7 @@ const CHANNELS = 2;
 const SAMPLES_PER_FRAME = SAMPLE_RATE / FPS;
 const BYTES_PER_SAMPLE = Float32Array.BYTES_PER_ELEMENT;
 const TRANSIENT_WINDOW = 960;
+const ONSET_TOLERANCE = 48;
 const MAX_TRUE_PEAK = -1;
 
 function floats(bytes) {
@@ -93,7 +94,7 @@ export function prepareSound(timeline) {
   return cues;
 }
 
-export function mixSound(cues, startFrame, frameCount) {
+function mixPcm(cues, startFrame, frameCount) {
   const mix = new Float32Array(frameCount * SAMPLES_PER_FRAME * CHANNELS);
   for (const { frame, pcm, gain } of cues) {
     const offset = (frame - startFrame) * SAMPLES_PER_FRAME * CHANNELS;
@@ -101,6 +102,11 @@ export function mixSound(cues, startFrame, frameCount) {
     const end = Math.min(pcm.length, mix.length - offset);
     for (let i = start; i < end; i++) mix[offset + i] += pcm[i] * gain;
   }
+  return mix;
+}
+
+export function mixSound(cues, startFrame, frameCount) {
+  const mix = mixPcm(cues, startFrame, frameCount);
   const bytes = Buffer.alloc(mix.length * BYTES_PER_SAMPLE);
   for (let i = 0; i < mix.length; i++) bytes.writeFloatLE(mix[i], i * BYTES_PER_SAMPLE);
   return bytes;
@@ -111,53 +117,87 @@ function rise(pcm, index, channel) {
   return pcm[position] - (index > 0 ? pcm[position - CHANNELS] : 0);
 }
 
-function transientMatch(mix, cue, expectedSample) {
-  // Differencing attenuates sustained low-frequency music beneath a short cue.
-  const sourceSamples = cue.pcm.length / CHANNELS;
-  const templateStart = Math.max(0, cue.peakSample - 240);
-  const templateLength = Math.min(
-    TRANSIENT_WINDOW, sourceSamples - templateStart, mix.length / CHANNELS - expectedSample - templateStart,
-  );
-  if (templateLength <= 0) return null;
-  const template = new Float32Array(templateLength * CHANNELS);
-  let sourcePower = 0;
-  for (let sample = 0; sample < templateLength; sample++) {
+function transientTemplate(cue, expectedSample, totalSamples) {
+  const offset = Math.max(0, cue.peakSample - 240);
+  const length = Math.min(TRANSIENT_WINDOW, cue.pcm.length / CHANNELS - offset, totalSamples - expectedSample - offset);
+  const waveform = new Float32Array(Math.max(0, length) * CHANNELS);
+  let power = 0;
+  for (let sample = 0; sample < length; sample++) {
     for (let channel = 0; channel < CHANNELS; channel++) {
-      const value = rise(cue.pcm, templateStart + sample, channel);
-      template[sample * CHANNELS + channel] = value;
-      sourcePower += value * value;
+      const value = rise(cue.pcm, offset + sample, channel);
+      waveform[sample * CHANNELS + channel] = value;
+      power += value * value;
     }
   }
+  return { offset, length, waveform, power };
+}
 
-  const comparisonStart = expectedSample + templateStart;
-  const available = mix.length / CHANNELS - templateLength;
-  const first = Math.max(0, comparisonStart - SAMPLES_PER_FRAME);
-  const last = Math.min(available, comparisonStart + SAMPLES_PER_FRAME);
-  const expectedFrame = expectedSample / SAMPLES_PER_FRAME;
-  let bestInFrame = { score: 0 };
-  let bestNearby = { score: 0 };
-  for (let candidate = first; candidate <= last; candidate++) {
-    let cross = 0;
-    let mixPower = 0;
-    for (let sample = 0; sample < templateLength; sample++) {
-      for (let channel = 0; channel < CHANNELS; channel++) {
-        const value = rise(mix, candidate + sample, channel);
-        cross += template[sample * CHANNELS + channel] * value;
-        mixPower += value * value;
-      }
-    }
-    const gain = cross / sourcePower;
-    const score = cross / Math.sqrt(mixPower * sourcePower);
-    if (gain < cue.gain * 0.15 || !(score >= 0.45)) continue;
-
-    const peak = candidate - templateStart + cue.peakSample;
-    if (Math.floor(peak / SAMPLES_PER_FRAME) === expectedFrame) {
-      if (score > bestInFrame.score) bestInFrame = { peak, score };
-    } else if (score > bestNearby.score) {
-      bestNearby = { peak, score };
+function correlate(pcm, start, template) {
+  let cross = 0;
+  let power = 0;
+  for (let sample = 0; sample < template.length; sample++) {
+    for (let channel = 0; channel < CHANNELS; channel++) {
+      const value = rise(pcm, start + sample, channel);
+      cross += template.waveform[sample * CHANNELS + channel] * value;
+      power += value * value;
     }
   }
-  return bestInFrame.peak ?? bestNearby.peak ?? null;
+  return {
+    gain: cross / template.power,
+    score: cross / Math.sqrt(power * template.power),
+  };
+}
+
+function strongestMatch(pcm, comparisonStart, template, radius, accept) {
+  const first = Math.max(0, comparisonStart - radius);
+  const last = Math.min(pcm.length / CHANNELS - template.length, comparisonStart + radius);
+  let best = null;
+  for (let sample = first; sample <= last; sample++) {
+    const { gain, score } = correlate(pcm, sample, template);
+    if (accept(gain, score) && (!best || score > best.score)) best = { sample, score };
+  }
+  return best?.sample ?? null;
+}
+
+function quietBeforeOnset(residual, expectedSample, template, gain) {
+  // Leave room for AAC pre-echo immediately before the scheduled sample.
+  const end = Math.max(0, expectedSample - ONSET_TOLERANCE);
+  const start = Math.max(0, end - TRANSIENT_WINDOW / 2);
+  if (start === end) return true;
+  let power = 0;
+  for (let sample = start; sample < end; sample++) {
+    for (let channel = 0; channel < CHANNELS; channel++) {
+      power += rise(residual, sample, channel) ** 2;
+    }
+  }
+  const cuePower = template.power * gain ** 2 / template.length;
+  return power / (end - start) < cuePower * 0.45;
+}
+
+function measuredOnset(decoded, residual, cue, expectedSample) {
+  const template = transientTemplate(cue, expectedSample, decoded.length / CHANNELS);
+  const comparisonStart = expectedSample + template.offset;
+  if (template.power === 0) return { accepted: null, nearby: null };
+
+  // Remove the other scheduled sounds, leaving only this cue and codec error.
+  const isolated = residual.slice();
+  const cueLength = Math.min(cue.pcm.length, isolated.length - expectedSample * CHANNELS);
+  for (let index = 0; index < cueLength; index++) {
+    isolated[expectedSample * CHANNELS + index] += cue.pcm[index] * cue.gain;
+  }
+
+  // The muxed PCM and decoded AAC share a sample clock. Allow a small
+  // correlation search for codec variation while rejecting periodic tails.
+  const matched = strongestMatch(isolated, comparisonStart, template, ONSET_TOLERANCE,
+    (gain, score) => gain >= cue.gain * 0.7 && gain <= cue.gain * 1.4 && score >= 0.45);
+  if (matched !== null && quietBeforeOnset(residual, expectedSample, template, cue.gain)) {
+    return { accepted: matched - template.offset + cue.peakSample, nearby: null };
+  }
+
+  // Use a wider search only to report which frame an audible cue fell in.
+  const nearby = strongestMatch(decoded, comparisonStart, template, SAMPLES_PER_FRAME,
+    (gain, score) => gain >= cue.gain * 0.15 && score >= 0.45);
+  return { accepted: null, nearby: nearby === null ? null : nearby - template.offset + cue.peakSample };
 }
 
 export function verifySound(path, cues, startFrame, frameCount) {
@@ -181,14 +221,19 @@ export function verifySound(path, cues, startFrame, frameCount) {
     cue.frame >= startFrame && cue.frame < startFrame + frameCount);
   const measured = [];
   if (transients.length) {
-    const mix = decodeAudio(path, frameCount * SAMPLES_PER_FRAME);
+    const decoded = decodeAudio(path, frameCount * SAMPLES_PER_FRAME);
+    const expectedMix = mixPcm(cues, startFrame, frameCount);
+    const residual = decoded.map((sample, index) => sample - expectedMix[index]);
     for (const cue of transients) {
       const expected = cue.frame - startFrame;
-      const sample = transientMatch(mix, cue, expected * SAMPLES_PER_FRAME);
-      if (sample === null) throw new Error(`Transient "${cue.id}" is missing near frame ${expected}`);
+      const { accepted, nearby } = measuredOnset(decoded, residual, cue, expected * SAMPLES_PER_FRAME);
+      const sample = accepted ?? nearby;
       const actual = Math.floor(sample / SAMPLES_PER_FRAME);
-      if (actual !== expected) {
+      if (sample !== null && actual !== expected) {
         throw new Error(`Transient "${cue.id}" measured in frame ${actual}, expected frame ${expected}`);
+      }
+      if (accepted === null) {
+        throw new Error(`Transient "${cue.id}" is missing or does not match the scheduled onset in frame ${expected}`);
       }
       measured.push({ id: cue.id, frame: actual, sample });
     }
