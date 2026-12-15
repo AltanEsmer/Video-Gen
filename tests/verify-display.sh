@@ -27,3 +27,8 @@ ffmpeg -nostdin -v error -i "$master" -map 0 -c copy -movie_timescale 48000 "$wo
 reject "$work/movie.mov" 'Expected an MP4'
 ffmpeg -nostdin -v error -i "$master" -map 0:a:0 -map 0:v:0 -c copy -movie_timescale 48000 "$work/reordered.mp4"
 [[ "$(./verify-film "$timeline" "$profile" "$work/reordered.mp4")" == "$work/reordered.mp4" ]]
+
+# Preserve declared rates and duration while delaying only the second frame.
+ffmpeg -nostdin -v error -i "$master" -map 0 -c copy -movie_timescale 48000 \
+    -bsf:v 'setts=pts=PTS+if(eq(PTS\,512)\,15\,0)' "$work/uneven.mp4"
+reject "$work/uneven.mp4" 'Picture frame 1 has presentation timestamp'
