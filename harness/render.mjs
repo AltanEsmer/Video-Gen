@@ -3,6 +3,7 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { captureFrame, openFilm } from './browser.mjs';
 import { encode, verify } from './encode.mjs';
+import { mixSound, prepareSound, verifySound } from './sound.mjs';
 import { FPS, readTimeline } from './timeline.mjs';
 
 export const profiles = new Map([
@@ -53,7 +54,7 @@ export async function main(args) {
   const [input, profileName, destination] = positionals;
   const profile = profiles.get(profileName);
   if (!profile) throw new Error(`Unknown profile: ${profileName}`);
-  const timeline = await readTimeline(input);
+  const { timeline, cues } = prepareSound(await readTimeline(input));
   const { startFrame, frameCount } = getFrameRange(timeline, values.beat);
   const isStill = values.still !== undefined;
 
@@ -88,8 +89,11 @@ export async function main(args) {
       if (isStill) {
         await writeFile(staged, await captureFrame(page, framePosition, 'png'));
       } else {
-        await encode(staged, frameCount, getImages(page, startFrame, frameCount));
+        const audio = join(staging, 'sound.f32');
+        await writeFile(audio, mixSound(cues, startFrame, frameCount));
+        await encode(staged, frameCount, getImages(page, startFrame, frameCount), audio);
         verify(staged, profile, frameCount);
+        verifySound(staged, cues, startFrame, frameCount);
       }
     } finally {
       await browser.close();
