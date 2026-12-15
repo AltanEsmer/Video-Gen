@@ -1,6 +1,6 @@
 # Use Astra 6.3 for authoring and render locally on macOS
 
-**Status** — Accepted for the first workflow
+**Status** — Accepted. [ADR 0005](0005-render-new-films-with-three-js.md) supersedes Swift drawing for new films. Local, offline rendering with one command, FFmpeg and zero added spend remains in force.
 
 ## Decision
 
@@ -12,7 +12,7 @@ The creator wants to try small changes without paying for API calls, hosted rend
 
 ## Consequences
 
-The first renderer targets macOS. Use Swift and AppKit for system-font text and shapes. Another platform would need its own drawing support or a change to the renderer.
+The original macOS fixture uses Swift and AppKit for system-font text and shapes. It remains reproducible with its original command.
 
 ## Local evidence
 
