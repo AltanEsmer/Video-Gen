@@ -67,7 +67,7 @@ track. The end-card fixture has no sound cues, so the stereo track is silent.
 The command stages the MP4, verifies its format and fully decodes it before
 printing its absolute path. Existing outputs are preserved.
 
-Run the end-card checks with `./tests/render-film.sh`.
+Run the end-card checks with `./tests/render-film.sh`. See the [master profile guide](docs/master-profile.md) for finishing, standalone verification, and render times.
 
 Use the [look review kit](docs/look-review.md) to create frame-labelled contact
 sheets and record an independent verdict. On the production Mac,

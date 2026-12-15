@@ -1,0 +1,20 @@
+#!/usr/bin/env node
+import { resolve } from 'node:path';
+import { getProfile } from './harness/profiles.mjs';
+import { readTimeline } from './harness/timeline.mjs';
+import { verify } from './harness/verify.mjs';
+
+try {
+  const [input, profile, output, ...rest] = process.argv.slice(2);
+  if (!input || !profile || !output || rest.length) {
+    throw new Error('Usage: verify-film TIMELINE PROFILE MP4');
+  }
+  const settings = getProfile(profile);
+  const timeline = await readTimeline(input);
+  const path = resolve(output);
+  verify(path, settings, timeline.frames);
+  console.log(path);
+} catch (error) {
+  console.error(`verify-film: ${error.message}`);
+  process.exitCode = 1;
+}
