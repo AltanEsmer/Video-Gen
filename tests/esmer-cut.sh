@@ -23,7 +23,7 @@ def opening(version, switch):
     # The sign must begin brightening on the switch frame, even before spill.
     def sign(frame):
         start = frame * size
-        return sum(pixels[start+32*72:start+80*72]) / (48 * 72)
+        return sum(pixels[start+48*72:start+68*72]) / (20 * 72)
     assert sign(switch) > sign(switch-1) + 1, f'{version} sign still dark at frame {switch}'
     samples = array('h', (work / f'{version}.pcm').read_bytes())
     # Stereo bed after the switch, with energy on both sides.

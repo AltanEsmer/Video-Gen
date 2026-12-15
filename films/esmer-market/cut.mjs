@@ -31,8 +31,8 @@ function dress({ scene, sign, counter }) {
   return { glow, leaves: counter.leaves };
 }
 
-function draw(clock, stage) {
-  animate(clock, stage);
+function draw(clock, stage, preview) {
+  animate(clock, stage, preview);
   const { glow, leaves } = stage.detail;
   glow.material.opacity = stage.wallWash.material.opacity * 0.75;
   const [ , aisle ] = clock.beats;
@@ -47,4 +47,5 @@ function draw(clock, stage) {
   });
 }
 
-export const createFilm = config => makeStyleFilm(config, 'lantern', draw, dress);
+export const createFilm = config => makeStyleFilm(config, 'lantern',
+  (clock, stage) => draw(clock, stage, config.name === 'preview'), dress);

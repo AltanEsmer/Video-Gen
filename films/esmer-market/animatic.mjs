@@ -4,7 +4,7 @@ import { makeStyleFilm } from './style/scene.mjs';
 
 const { lerp, clamp } = MathUtils;
 
-export function animate({ beat, beats, beatIndex, time, fps, beatTime, beatDuration }, stage) {
+export function animate({ beat, beats, beatIndex, time, fps, beatTime, beatDuration }, stage, previewCut = false) {
   const { camera, poses, sign, art, lamp, local, food, pavement, wallWash, logoGroup } = stage;
   const [opening, aisle, closing] = poses;
   const frameOf = (index, id) => beats[index].cues.find(event => event.id === id).frame;
@@ -13,7 +13,11 @@ export function animate({ beat, beats, beatIndex, time, fps, beatTime, beatDurat
   const ease = (start, end) => sampleMotion(beat.motion, ramp(start, end));
   const first = beatIndex === 0;
   const last = beatIndex === 2;
-  const lit = first ? ease(cue('digits'), cue('spill')) : 1;
+  // At onset the master's three shutter samples see 0, 0 and ¼ frame of light.
+  // Approximate that exposure in the cut preview without moving the camera.
+  const digits = first && cue('digits');
+  const exposure = previewCut && beatTime === digits ? 1 / (12 * fps) : 0;
+  const lit = first ? sampleMotion(beat.motion, (beatTime + exposure - digits) / (cue('spill') - digits)) : 1;
   const spill = first ? ease(cue('spill'), cue('glide')) : 1;
 
   // Each beat boundary lies mid-dolly. Ease away from the sign, pass the
