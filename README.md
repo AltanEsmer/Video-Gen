@@ -67,7 +67,10 @@ track. The end-card fixture has no sound cues, so the stereo track is silent.
 The command stages the MP4, verifies its format and fully decodes it before
 printing its absolute path. Existing outputs are preserved.
 
-Run the end-card checks with `./tests/render-film.sh`. On the production Mac,
+Run the end-card checks with `./tests/render-film.sh`.
+
+Use the [look review kit](docs/look-review.md) to create frame-labelled contact
+sheets and record an independent verdict. On the production Mac,
 the three-second fixture rendered and verified in 2.9 seconds. All 90 decoded
 frame hashes matched on repeat, including a render with outbound network
 connections denied. In the rendered picture, the sign makes a small damped
