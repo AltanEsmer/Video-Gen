@@ -21,7 +21,7 @@ reject() {
 
 ffmpeg -nostdin -v error -display_rotation 90 -i "$master" -map 0 -c copy -movie_timescale 48000 "$work/rotated.mp4"
 reject "$work/rotated.mp4" 'display transform'
-ffmpeg -nostdin -v error -display_hflip 1 -i "$master" -map 0 -c copy -movie_timescale 48000 "$work/flipped.mp4"
+ffmpeg -nostdin -v error -display_hflip -i "$master" -map 0 -c copy -movie_timescale 48000 "$work/flipped.mp4"
 reject "$work/flipped.mp4" 'display transform'
 ffmpeg -nostdin -v error -i "$master" -map 0 -c copy -movie_timescale 48000 "$work/movie.mov"
 reject "$work/movie.mov" 'Expected an MP4'
