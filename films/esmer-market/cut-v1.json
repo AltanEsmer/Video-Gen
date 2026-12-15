@@ -1,0 +1,106 @@
+{
+  "film": "esmer-market-cut",
+  "assets": {
+    "logo": "logo/trace.svg",
+    "fontLatin": "fonts/noto-sans-latin.woff2",
+    "fontLatinExtended": "fonts/noto-sans-latin-ext.woff2",
+    "night": "sound/night.flac",
+    "switch": "sound/switch.flac",
+    "wood": "sound/wood.flac",
+    "glass": "sound/glass.flac",
+    "bell": "sound/bell.flac"
+  },
+  "beats": [
+    {
+      "title": "The sign lights",
+      "duration": 3.5,
+      "text": [
+        "Her gece",
+        "01:00’e kadar açık"
+      ],
+      "motion": {
+        "name": "ease-out-cubic"
+      },
+      "cues": [
+        {
+          "id": "score",
+          "time": 0,
+          "asset": "night",
+          "kind": "bed"
+        },
+        {
+          "id": "digits",
+          "time": 0.5,
+          "asset": "switch",
+          "kind": "transient"
+        },
+        {
+          "id": "spill",
+          "time": 0.7
+        },
+        {
+          "id": "glide",
+          "time": 2.4
+        }
+      ]
+    },
+    {
+      "title": "Aisle reveal",
+      "duration": 4.5,
+      "text": [
+        "Her gece",
+        "01:00’e kadar açık"
+      ],
+      "motion": {
+        "name": "ease-in-out-cubic"
+      },
+      "cues": [
+        {
+          "id": "counter",
+          "time": 1,
+          "asset": "wood",
+          "kind": "transient"
+        },
+        {
+          "id": "produce",
+          "motion": {
+            "name": "follow-through",
+            "damping": 5,
+            "frequency": 1.65
+          },
+          "time": 2.5,
+          "asset": "glass",
+          "kind": "transient"
+        },
+        {
+          "id": "rise",
+          "time": 3.3
+        }
+      ]
+    },
+    {
+      "title": "Closing card",
+      "duration": 5,
+      "text": [
+        "Her gece",
+        "01:00’e kadar açık",
+        "Çemberden önce, Esmer Market."
+      ],
+      "motion": {
+        "name": "ease-in-out-cubic"
+      },
+      "cues": [
+        {
+          "id": "plaque",
+          "time": 0.5,
+          "asset": "bell",
+          "kind": "transient"
+        },
+        {
+          "id": "settle",
+          "time": 1.55
+        }
+      ]
+    }
+  ]
+}

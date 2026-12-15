@@ -1,3 +1,5 @@
+import { validateMotion } from '../../harness/view/motion.mjs';
+
 const sequence = [
   ['score', 'digits', 'spill', 'glide'],
   ['counter', 'produce', 'rise'],
@@ -24,4 +26,11 @@ export function validateAnimatic(beats) {
       previous = event;
     }
   }
+}
+
+export function validateCut(beats) {
+  validateAnimatic(beats);
+  const { motion } = beats[1].cues.find(cue => cue.id === 'produce');
+  const error = motion === undefined ? 'requires a motion' : validateMotion(motion);
+  if (error) throw Error(`Beat 2 produce cue ${error}`);
 }

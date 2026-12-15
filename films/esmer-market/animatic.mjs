@@ -4,7 +4,7 @@ import { makeStyleFilm } from './style/scene.mjs';
 
 const { lerp, clamp } = MathUtils;
 
-function animate({ beat, beats, beatIndex, time, fps, beatTime, beatDuration }, stage) {
+export function animate({ beat, beats, beatIndex, time, fps, beatTime, beatDuration }, stage) {
   const { camera, poses, sign, art, lamp, local, food, pavement, wallWash, logoGroup } = stage;
   const [opening, aisle, closing] = poses;
   const frameOf = (index, id) => beats[index].cues.find(event => event.id === id).frame;

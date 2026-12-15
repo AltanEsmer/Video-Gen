@@ -130,6 +130,7 @@ function leaf(parent, x, y, z, length, angle, paint) {
   geometry.computeVertexNormals();
   const shape = mesh(parent, geometry, paint, x, y, z);
   shape.rotation.set(-1.18, 0.42, angle);
+  return shape;
 }
 
 export function produce(parent, x, y, z) {
@@ -147,8 +148,10 @@ export function produce(parent, x, y, z) {
       leaf(parent, x + dx, y + size * 1.48, z + dz, size * 0.69, petal * 1.25, greens[0]);
     }
   }
+  const leaves = [];
   for (let index = 0; index < 9; index++) {
-    leaf(parent, x + 0.38 + random() * 0.16, y + 0.03 + index * 0.026,
-      z - 0.28 + random() * 0.12, 0.27 + random() * 0.22, index * 0.67, greens[index % 3]);
+    leaves.push(leaf(parent, x + 0.38 + random() * 0.16, y + 0.03 + index * 0.026,
+      z - 0.28 + random() * 0.12, 0.27 + random() * 0.22, index * 0.67, greens[index % 3]));
   }
+  return leaves;
 }

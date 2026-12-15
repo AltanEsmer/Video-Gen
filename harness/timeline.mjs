@@ -1,7 +1,7 @@
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path';
 
-import { validateAnimatic } from '../films/esmer-market/validate-animatic.mjs';
+import { validateAnimatic, validateCut } from '../films/esmer-market/validate-animatic.mjs';
 import { validateMotion } from './view/motion.mjs';
 
 export const FPS = 30;
@@ -18,6 +18,11 @@ const films = new Map([
   ['esmer-market-animatic', {
     scene: 'films/esmer-market/animatic.mjs',
     validate: validateAnimatic,
+    requiredAssets: ['logo', 'fontLatin', 'fontLatinExtended'],
+  }],
+  ['esmer-market-cut', {
+    scene: 'films/esmer-market/cut.mjs',
+    validate: validateCut,
     requiredAssets: ['logo', 'fontLatin', 'fontLatinExtended'],
   }],
   ['esmer-market-enamel', {

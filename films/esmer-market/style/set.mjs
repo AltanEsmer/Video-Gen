@@ -141,7 +141,7 @@ function countertop(scene, style) {
   const shadow = material(style.foreground, 0.8);
   panel(scene, 3.35, 0.62, 0.12, 0.07, base, 0, 0.49, 2.60);
   box(scene, 3.35, 0.67, 1.5, base, 0, 0.40, 1.85);
-  box(scene, 3.57, 0.085, 1.68, wood, 0, 0.79, 1.85);
+  const top = box(scene, 3.57, 0.085, 1.68, wood, 0, 0.79, 1.85);
   box(scene, 3.58, 0.035, 0.035, trim, 0, 0.80, 2.70);
   const cabinetInset = style.tiles ? material('#80664e') : material('#825043');
   if (style.tiles) {
@@ -165,7 +165,7 @@ function countertop(scene, style) {
   box(scene, 1.10, 0.089, 0.91, crate, crateX, 0.90, 2.02);
   for (const x of [crateX - 0.55, crateX + 0.55]) box(scene, 0.056, 0.17, 0.91, crate, x, 0.98, 2.02);
   for (const z of [1.59, 2.45]) box(scene, 1.15, 0.12, 0.057, crate, crateX, 0.96, z);
-  produce(scene, crateX - 0.04, 0.949, 2.02);
+  const leaves = produce(scene, crateX - 0.04, 0.949, 2.02);
 
   const distant = material(style.foreground);
   for (const x of [-2.63, 2.63]) {
@@ -175,6 +175,7 @@ function countertop(scene, style) {
       ball(scene, material(index % 2 ? '#a9593a' : '#6a683a'), x, 1.37, 3.1 + index * 0.2, 0.18, 0.17, 0.16);
     }
   }
+  return { leaves, top, breadBoard, crate };
 }
 
 function aisleShelves(scene, style) {
@@ -225,7 +226,7 @@ export function buildSet(scene, style) {
   scene.fog = new THREE.Fog(style.mist, 13, 23);
   if (style.tiles) skyBackdrop(scene);
   facade(scene, style);
-  countertop(scene, style);
+  const counter = countertop(scene, style);
   aisleShelves(scene, style);
   if (!style.tiles) {
     const shelf = material('#614734', 0.88);
@@ -248,5 +249,5 @@ export function buildSet(scene, style) {
   const wallWash = plate(scene, 4.0, 2.7, reflected, 0, 2.76, -0.535, {
     opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending,
   });
-  return { floor, pavement, wallWash };
+  return { floor, pavement, wallWash, counter };
 }
