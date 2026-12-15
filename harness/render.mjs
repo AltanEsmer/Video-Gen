@@ -2,12 +2,10 @@ import { link, lstat, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { captureFrame, openFilm } from './browser.mjs';
-import { encode, verify } from './encode.mjs';
+import { encode } from './encode.mjs';
+import { getProfile } from './profiles.mjs';
+import { verify } from './verify.mjs';
 import { FPS, readTimeline } from './timeline.mjs';
-
-export const profiles = new Map([
-  ['preview', { width: 720, height: 1280 }],
-]);
 
 async function assertFresh(output) {
   const directory = dirname(output);
@@ -51,8 +49,7 @@ export async function main(args) {
   }
 
   const [input, profileName, destination] = positionals;
-  const profile = profiles.get(profileName);
-  if (!profile) throw new Error(`Unknown profile: ${profileName}`);
+  const profile = getProfile(profileName);
   const timeline = await readTimeline(input);
   const { startFrame, frameCount } = getFrameRange(timeline, values.beat);
   const isStill = values.still !== undefined;
