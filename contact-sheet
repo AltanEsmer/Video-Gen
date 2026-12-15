@@ -11,10 +11,11 @@ function run(command, args) {
 }
 
 function frameCount(input) {
-  const count = Number(run('ffprobe', [
+  const { streams } = JSON.parse(run('ffprobe', [
     '-v', 'error', '-select_streams', 'v:0', '-count_frames',
-    '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', input,
-  ]).trim());
+    '-show_entries', 'stream=nb_read_frames', '-of', 'json', input,
+  ]));
+  const count = Number(streams[0]?.nb_read_frames);
   if (!Number.isSafeInteger(count) || count < 1) throw new Error('Cut contains no readable video frames');
   return count;
 }
