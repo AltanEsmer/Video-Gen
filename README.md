@@ -67,19 +67,22 @@ track. The end-card fixture has no sound cues, so the stereo track is silent.
 The command stages the MP4, verifies its format and fully decodes it before
 printing its absolute path. Existing outputs are preserved.
 
-Run the end-card checks with `./tests/render-film.sh`. See the [master profile guide](docs/master-profile.md) for finishing, standalone verification, and render times.
+Run `./tests/render-film.sh` for the end-card checks. Install `jq` for the
+validation, master profile and sound cue tests. The
+[timeline validation guide](docs/timeline-validation.md),
+[motion study](films/motion-study/README.md),
+[master profile guide](docs/master-profile.md) and
+[sound cue guide](docs/sound-cues.md) document the remaining checks.
 
 Use the [look review kit](docs/look-review.md) to create frame-labelled contact
-sheets and record an independent verdict. On the production Mac,
-the three-second fixture rendered and verified in 2.9 seconds. All 90 decoded
+sheets and record an independent verdict. The initial three-second fixture
+rendered and verified in 2.9 seconds on the production Mac. All 90 decoded
 frame hashes matched on repeat, including a render with outbound network
-connections denied. In the rendered picture, the sign makes a small damped
-settle into a centered hold and the Turkish glyphs, including İ, ş and ğ, remain
-readable throughout. The supplied raster logo is used for this test. The
+connections denied. The supplied raster logo is used for this test. The
 [trial review](films/esmer-market/reviews/one-beat-look-review.md) records
-the two revisions and the remaining phone-size type concern. To inspect
-the extended Turkish glyphs separately, render
-[the glyph check](films/esmer-market/glyph-check.json) with the same command.
+the two revisions and the remaining phone-size type concern. Render
+[the glyph check](films/esmer-market/glyph-check.json) with the same command
+to inspect Turkish İ, ş and ğ.
 
 ## Render *From Brief to Video*
 

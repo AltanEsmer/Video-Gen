@@ -13,10 +13,11 @@ mkdir -p renders
 ```
 
 The renderer writes to a staging directory beside the requested destination.
-It checks both stream formats and lengths, fully decodes both streams, and
-counts the decoded picture frames before publishing the verified file. The
-standalone command repeats the same checks against the timeline and profile.
-For example, it rejects a 720 × 1280 preview when asked to verify a master.
+It checks the stream formats and lengths, the display orientation and each
+picture frame's presentation timestamp. It fully decodes both streams before
+publishing the verified file. The standalone command repeats the same checks
+against the timeline and profile. Add `--beat N` to verify a cut exported with
+the same beat selection. It reports cue frames from the start of that cut.
 The MP4 movie timescale is 48 kHz, so a one-frame cut has exactly 1,600 audio
 samples in its presentation interval.
 
@@ -39,16 +40,23 @@ during this exposure. The footer and logo stay still.
 
 ## 15-second benchmark
 
-A fixture extended to 15 seconds and 450 frames rendered and verified on an
-Apple M4 Pro in 11.39 seconds for preview and 140.13 seconds for master. Both
-runs include full verification. The budgets are 120 seconds for preview and
-1,200 seconds for master. These are end-card measurements. Each production
-cut needs its own timed render.
+Both versions of the end-card fixture were extended to 15 seconds and 450
+frames on an Apple M4 Pro. The elapsed times include verification by the
+render command at the listed revision.
+
+| Fixture revision | Preview | Master |
+| --- | ---: | ---: |
+| Initial finishing sample (`1cba7cf`) | 11.39 s | 140.13 s |
+| Revised lighting (`57e27f4`) | 12.16 s | 146.11 s |
+
+The budgets are 120 seconds for preview and 1,200 seconds for master. Each
+production cut needs its own timed render.
 
 To repeat, save a new one-beat copy of the end-card timeline beside its local
 assets with the duration set to 15 seconds. Run the same render command under
 `/usr/bin/time -p` for each profile, with a fresh destination each time.
 
 Run `./tests/master-film.sh` for format, standalone verification and failed
-staged publication coverage. `./tests/render-film.sh` covers offline preview
+staged publication coverage and `./tests/verify-display.sh` for remux and cadence checks.
+`./tests/render-film.sh` covers offline preview
 and repeatability.

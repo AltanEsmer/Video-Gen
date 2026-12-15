@@ -9,6 +9,7 @@
     {
       "title": "Logo end card",
       "duration": 3,
+      "motion": { "name": "follow-through", "damping": 15, "frequency": 3.3422538049298023 },
       "text": ["İyi akşamlar, Yeni Boğaziçi", "Her gece 01:00’e kadar açık", "Çemberden önce, Esmer Market."]
     }
   ]

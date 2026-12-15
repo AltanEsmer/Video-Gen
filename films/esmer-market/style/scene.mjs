@@ -42,7 +42,7 @@ function hoursMap(style, lines) {
     context.roundRect(20, 20, w - 40, h - 40, corner - 12);
     context.stroke();
 
-    const [opening, hours] = lines;
+    const [opening = 'Her gece', hours = '01:00’e kadar açık'] = lines;
     centered(context, opening, w / 2, 132, {
       size: style.tiles ? 64 : 57, weight: 710, color: '#f5e1ba',
       tracking: style.tiles ? 3 : 6, maxWidth: w - 160,
@@ -117,6 +117,9 @@ function buildLogo(scene, image, style) {
   logoGroup.position.set(0, 2.19, 0.41);
   const edge = style.tiles ? 0.052 : 0.17;
   panel(logoGroup, 2.97, 0.83, edge, 0.064, new THREE.MeshBasicMaterial({ color: style.trim }), 0, 0, 0);
+  const textureWidth = 1080;
+  const textureHeight = 285;
+  const plateWidth = 2.91;
   const brandMap = texture((context, w, h) => {
     context.fillStyle = brand.paper;
     context.beginPath();
@@ -127,8 +130,8 @@ function buildLogo(scene, image, style) {
     context.drawImage(image, (w - logoWidth) / 2, (h - logoHeight) / 2, logoWidth, logoHeight);
     context.fillStyle = brand.rust;
     context.fillRect(w * 0.38, h - 10, w * 0.24, 4);
-  }, 1080, 285);
-  plate(logoGroup, 2.91, 0.778, brandMap, 0, 0, 0.066);
+  }, textureWidth, textureHeight);
+  plate(logoGroup, plateWidth, plateWidth * textureHeight / textureWidth, brandMap, 0, 0, 0.066);
 
   const place = plate(logoGroup, style.tiles ? 3.12 : 3.38, 0.39, null, 0, style.tiles ? -0.68 : -0.81, 0.082);
   return { logoGroup, place };
@@ -205,7 +208,7 @@ export async function makeStyleFilm({ width, height, assets, name }, direction) 
     const moment = Math.min(beatIndex, 2);
     if (activeBeat !== beat) {
       activeBeat = beat;
-      const lines = beat.text ?? ['Her gece', '01:00’e kadar açık'];
+      const lines = beat.text ?? [];
       art.material.map?.dispose();
       art.material.map = hoursMap(style, lines);
       art.material.needsUpdate = true;
