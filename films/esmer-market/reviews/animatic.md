@@ -1,6 +1,6 @@
 # Lantern animatic · Director timing review
 
-The creator chose A · Lantern at the [style-frame review](style-frames.md). **Timing approval is pending.** Keep #49 open until the creator approves the timing. Save any requested revision as a new timeline and render to a fresh path.
+The creator chose A · Lantern at the [style-frame review](style-frames.md). **Timing approved on 15 December 2026.** The creator replied “approve” to the 13-second `lantern-v1b.mp4` animatic. Carry its three beat lengths, camera timing, sound cue positions and closing hold into production. Preserve this timeline and review copy.
 
 ## What to watch for
 
@@ -22,4 +22,4 @@ mkdir -p renders/esmer/49 && ./render-film films/esmer-market/animatic-v1.json p
 
 ## Verification
 
-The full video decoded at 720 × 1280, 30 fps, 390 frames, with 48 kHz stereo AAC. The verifier measured −21.2 LUFS integrated and −5.3 dBTP. The switch, counter, produce and plaque sounds matched frames 15, 135, 180 and 255. Automated checks cover the sign lighting, camera continuity, clear location text, closing hold and invalid timeline edits. A real-time viewing and listening decision remains with the creator.
+The full video decoded at 720 × 1280, 30 fps, 390 frames, with 48 kHz stereo AAC. The verifier measured −21.2 LUFS integrated and −5.3 dBTP. The switch, counter, produce and plaque sounds matched frames 15, 135, 180 and 255. Automated checks cover the sign lighting, camera continuity, clear location text, closing hold and invalid timeline edits. The finished picture and mix will have a separate review.

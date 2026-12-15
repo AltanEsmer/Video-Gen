@@ -6,7 +6,7 @@ Video-Gen turns a brief into motion graphics and stylized 3D films on macOS. Ast
 
 The [Director brief](films/esmer-market/brief.md) and [reference board](films/esmer-market/references.md) guide the three-beat vertical film. Follow the [style-frame instructions](films/esmer-market/style-frames.md) to render the two directions and their comparison. The [look review](films/esmer-market/reviews/style-frames.md) records the stills reviewed and remaining limits.
 
-The creator chose Lantern. The [13-second animatic](films/esmer-market/reviews/animatic.md) is ready for Director timing review.
+The creator chose Lantern and approved the timing of the [13-second animatic](films/esmer-market/reviews/animatic.md).
 
 ## Original fixture
 
