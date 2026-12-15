@@ -17,3 +17,17 @@ Neither direction had used a send-back.
 | Continuity between beats | Pass. The rounded sign, warm spill and product order connect the views. | Pass. The sign edge, rust trim and product order connect the views. |
 
 **Decision** — First send-back for both directions. Recheck all six stills before presenting the choice.
+
+## Round 2 at 5bfeb1f
+
+Each direction had used one send-back. A fresh reviewer inspected the labelled sheet and all six revised master stills.
+
+| Criterion | A · Lantern | B · Enamel |
+| --- | --- | --- |
+| Composition and hierarchy | Fail. In `lantern-2` the hellim looks like small trays. Bring the cropped loaf and produce in from the edges and reduce empty floor. | Fail. In `enamel-2` the dark sides and raised rims make the hellim read as trays. In both views give the slices irregular edges, continuous ivory sides and patchy browning. |
+| Colour and light | Pass. The sign lights its immediate surroundings. | Pass. The bright sign stands out against the cool exterior. |
+| Type | Pass. The three lines read clearly, with no clipped lettering in the reveal. | Pass. The entire closing line is on a quiet pine field. |
+| Motion | Fail. Across `lantern-1` to `lantern-3` the centred counter suggests a dip and return. Offset the reveal so a nearer shelf crosses a deeper aisle. | Pass. The oblique view shows a change in shelf and counter depth. |
+| Continuity between beats | Pass. The curved sign corner and warm fixture persist. | Fail. In `enamel-2` the thin diagonal strip could be trim. Retain a recognisable corner of the pine sign and its underlight. |
+
+**Decision** — Second send-back for both directions. Escalate any failures left at the next review.
