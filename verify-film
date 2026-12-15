@@ -2,6 +2,7 @@
 import { resolve } from 'node:path';
 import { getProfile } from './harness/profiles.mjs';
 import { readTimeline } from './harness/timeline.mjs';
+import { prepareSound, verifySound } from './harness/sound.mjs';
 import { verify } from './harness/verify.mjs';
 
 try {
@@ -11,8 +12,15 @@ try {
   }
   const settings = getProfile(profile);
   const timeline = await readTimeline(input);
+  const cues = prepareSound(timeline);
   const path = resolve(output);
   verify(path, settings, timeline.frames);
+  const { integrated, truePeak, measured } = verifySound(path, cues, 0, timeline.frames);
+  const peak = Number.isFinite(truePeak) ? truePeak.toFixed(1) : '−∞';
+  console.error(`Integrated loudness ${integrated.toFixed(1)} LUFS, true peak ${peak} dBTP`);
+  for (const { id, frame, sample } of measured) {
+    console.error(`Transient ${id}: frame ${frame} (sample ${sample})`);
+  }
   console.log(path);
 } catch (error) {
   console.error(`verify-film: ${error.message}`);
