@@ -29,6 +29,7 @@ async function run() {
     const beatIndex = findBeat(anchor);
     const beat = beats[beatIndex];
     film.draw({
+      beats, fps,
       time: position / fps,
       frame: Math.floor(anchor),
       beatTime: (position - beat.startFrame) / fps,

@@ -37,6 +37,36 @@
       "author": "Video-Gen",
       "source": "Original set, counters and surface textures",
       "licence": "Original"
+    },
+    {
+      "path": "guide/night.flac",
+      "author": "Video-Gen",
+      "source": "Original night recording synthesized by guide/compose.mjs",
+      "licence": "Original"
+    },
+    {
+      "path": "guide/switch.flac",
+      "author": "Video-Gen",
+      "source": "Original switch recording synthesized by guide/compose.mjs",
+      "licence": "Original"
+    },
+    {
+      "path": "guide/wood.flac",
+      "author": "Video-Gen",
+      "source": "Original wood recording synthesized by guide/compose.mjs",
+      "licence": "Original"
+    },
+    {
+      "path": "guide/glass.flac",
+      "author": "Video-Gen",
+      "source": "Original glass recording synthesized by guide/compose.mjs",
+      "licence": "Original"
+    },
+    {
+      "path": "guide/bell.flac",
+      "author": "Video-Gen",
+      "source": "Original bell recording synthesized by guide/compose.mjs",
+      "licence": "Original"
     }
   ]
 }

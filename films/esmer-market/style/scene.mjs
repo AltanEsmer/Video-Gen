@@ -172,7 +172,7 @@ const cameras = {
   ],
 };
 
-export async function makeStyleFilm({ width, height, assets, name }, direction) {
+export async function makeStyleFilm({ width, height, assets, name }, direction, animate) {
   await loadNotoSans(assets);
   const image = new Image();
   image.src = assets.logo;
@@ -185,7 +185,7 @@ export async function makeStyleFilm({ width, height, assets, name }, direction) 
   const camera = new THREE.PerspectiveCamera(51, width / height, 0.04, 40);
   const { floor, pavement, wallWash } = buildSet(scene, style);
   const { sign, art, lamp } = buildSign(scene, style);
-  const logoOverlay = name === 'master' ? new THREE.Scene() : scene;
+  const logoOverlay = animate || name === 'master' ? new THREE.Scene() : scene;
   const { logoGroup, place } = buildLogo(logoOverlay, image, style);
   const { local, food } = lights(scene, renderer, style, name === 'master');
   if (name === 'master') {
@@ -204,7 +204,8 @@ export async function makeStyleFilm({ width, height, assets, name }, direction) 
   });
   let activeBeat;
 
-  function draw({ beat, beatIndex, frame }) {
+  function draw(clock) {
+    const { beat, beatIndex, frame } = clock;
     const moment = Math.min(beatIndex, 2);
     if (activeBeat !== beat) {
       activeBeat = beat;
@@ -223,6 +224,17 @@ export async function makeStyleFilm({ width, height, assets, name }, direction) 
         });
       }, 1280, 136);
       place.material.needsUpdate = true;
+    }
+    if (animate) {
+      animate(clock, { camera, poses: cameras[direction], sign, art, lamp, local, food, pavement, wallWash, logoGroup });
+      finish(scene, frame);
+      if (name !== 'master' && logoGroup.visible) {
+        renderer.autoClear = false;
+        renderer.clearDepth();
+        renderer.render(logoOverlay, camera);
+        renderer.autoClear = true;
+      }
+      return;
     }
     const pose = cameras[direction][moment];
     camera.position.fromArray(pose.eye);

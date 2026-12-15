@@ -14,6 +14,10 @@ const films = new Map([
     scene: 'films/esmer-market/style/lantern.mjs',
     requiredAssets: ['logo', 'fontLatin', 'fontLatinExtended'],
   }],
+  ['esmer-market-animatic', {
+    scene: 'films/esmer-market/animatic.mjs',
+    requiredAssets: ['logo', 'fontLatin', 'fontLatinExtended'],
+  }],
   ['esmer-market-enamel', {
     scene: 'films/esmer-market/style/enamel.mjs',
     requiredAssets: ['logo', 'fontLatin', 'fontLatinExtended'],
