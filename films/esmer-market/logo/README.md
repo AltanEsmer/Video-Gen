@@ -8,7 +8,7 @@
 
 The [supplied PNG](original.png) is 459 × 110 pixels. It is byte-identical to `esmer-market-website/public/images/MarketLogo.png` in the Esmer Market website checkout. Its SHA-1 is `9bca3937311c9890f03bb21567880ba51e96d6df`.
 
-[The SVG](trace.svg) keeps the PNG's full bounds and transparent background. The trace script uses Pillow to enlarge the source fourfold, then divides the visible pixels into red and green masks. VTracer fits each mask with Bézier paths. Both fills use median RGB values sampled from the corresponding opaque source pixels. The two solid fills smooth the PNG's fine colour variation. The vector preserves the leaf cutouts and the cart's small details without redrawing or retyping the lettering.
+[The SVG](trace.svg) keeps the PNG's full bounds and transparent background. The trace script uses Pillow to enlarge the source fourfold, then separates the red wordmark, green artwork and darker cart ink. It fits layered opacity masks with VTracer using fills sampled from the source. The cart masks use source luminance as well as transparency to retain the lighter wheel centres and hairlines. The trace smooths the PNG's fine colour variation. The hairlines behind the green letter remain soft, as they are in the small source.
 
 Install Python 3.11 and the pinned tracing packages once. Tracing and comparison rendering then run locally against the saved files.
 
