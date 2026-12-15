@@ -29,3 +29,33 @@ mkdir -p renders/esmer/look-trial
 ./contact-sheet renders/esmer/look-trial/end-card-verified.mp4 renders/esmer/look-trial/one-beat-overview.png
 ./contact-sheet renders/esmer/look-trial/end-card-verified.mp4 renders/esmer/look-trial/one-beat-motion.png --cue 12 --step 3
 ```
+
+## First revision at b0c77fb
+
+A fresh high-effort reviewer saw only the brief, board, still at 1.125 seconds, overview and motion sheet. One of two send-backs had been used.
+
+| Criterion | Verdict | Evidence |
+| --- | --- | --- |
+| Composition and hierarchy | Pass | The time leads the reading order. Logo and landmark follow. |
+| Colour and light | Pass | The warm spill anchors the sign. Paper behind the logo keeps the two colours distinct. |
+| Type | Fail | The still and overview frames 0–89 add “İyi akşamlar, Yeni Boğaziçi” as an extra reading stop. Remove the greeting and accent dot. |
+| Motion | Pass | The sign settles early and stays steady at the samples from frames 16–89. |
+| Continuity between beats | Pass within this beat | Internal framing holds. Transitions remain untested. |
+
+**Decision** — Second send-back. Use the brief's three lines and retain the extra Turkish glyphs in a separate test.
+
+## Second revision at c815ef6
+
+A new high-effort reviewer received the same brief and board with the revised still and both sheets. Both send-backs had been used.
+
+| Criterion | Verdict | Evidence |
+| --- | --- | --- |
+| Composition and hierarchy | Pass | Closing time reads first, with logo and location below. |
+| Colour and light | Pass | The warm spill and smaller paper panel preserve contrast. |
+| Type | Fail | In the still and overview frame 24, “’e kadar açık” is about a quarter of the digits' height and hard to read at feed scale. Enlarge it while keeping 01:00 dominant and the Turkish phrase together. |
+| Motion | Pass | The sign levels across motion frames 0–18. The overview samples hold through frame 89. |
+| Continuity between beats | Pass within this beat | The sign, logo and location persist. Other beats remain untested. |
+
+**Decision** — The trial failed the type check. The creator was shown the outstanding issue on 15 December 2026 after two send-backs. Carry the phone-size reading check into the style directions. These records exercise the kit on a test card and give no direction, timing or production approval.
+
+To reproduce each trial, use its listed commit with the render commands above and fresh paths. For the first trial, use the contact-sheet command from the kit commit `6ea26b0` on the previously rendered MP4. The later trials include the kit. The same playback and listening limitations apply throughout.
