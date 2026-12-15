@@ -19,6 +19,7 @@ A beat can carry a `motion` object with a `name` and optional numeric settings. 
 | --- | --- | --- |
 | `linear` | Constant speed | |
 | `ease-in-cubic` | Gradual acceleration | |
+| `smoothstep` | Ease into and out of a move with zero slope at each end | |
 | `ease-out-cubic` | Gradual deceleration | |
 | `ease-in-out-cubic` | Gradual acceleration and deceleration | |
 | `spring-critical` | Spring that approaches its target without overshooting | `frequency` 0.5–6, default 2 |
