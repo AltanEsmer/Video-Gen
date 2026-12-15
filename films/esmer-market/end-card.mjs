@@ -61,6 +61,18 @@ function makeBackground() {
     context.fillStyle = light;
     context.fillRect(0, 0, w, h);
 
+    // Let the lamp under the sign graze the wall within the arch.
+    context.save();
+    context.translate(w / 2, h * 0.547);
+    context.scale(1, 0.37);
+    const spill = context.createRadialGradient(0, 0, 0, 0, 0, w * 0.46);
+    spill.addColorStop(0, '#ffdc8c');
+    spill.addColorStop(0.38, '#ffbb5da6');
+    spill.addColorStop(1, '#ffba5700');
+    context.fillStyle = spill;
+    context.fillRect(-w / 2, -w / 2, w, w);
+    context.restore();
+
     context.strokeStyle = '#e5c79220';
     context.lineWidth = 2;
     context.beginPath();
@@ -136,15 +148,19 @@ function paintSign(graphic, text) {
 }
 
 function makeFooter(logo) {
-  const footer = canvasPlane(9, 4.3, (context, w, h) => {
+  const footer = canvasPlane(5.45, 1.48, (context, w, h) => {
+    context.beginPath();
+    context.roundRect(0, 0, w, h, 22);
+    context.clip();
     context.fillStyle = paper;
     context.fillRect(0, 0, w, h);
     context.fillStyle = rust;
-    context.fillRect(0, 0, w, 5);
-    const logoWidth = 820;
-    context.drawImage(logo, (w - logoWidth) / 2, 78, logoWidth, logoWidth * logo.height / logo.width);
+    context.fillRect(0, h - 6, w, 6);
+    const logoWidth = w - 24;
+    const logoHeight = logoWidth * logo.height / logo.width;
+    context.drawImage(logo, (w - logoWidth) / 2, (h - logoHeight) / 2 - 3, logoWidth, logoHeight);
   }).mesh;
-  footer.position.set(0, -5.85, 0);
+  footer.position.set(0, -4.13, 0);
   return footer;
 }
 
@@ -189,7 +205,7 @@ export async function createFilm({ width, height, assets }) {
       context.arc(w / 2, 254, 5, 0, 2 * Math.PI);
       context.fill();
       label(context, greeting, w / 2, 325, '#eee3cb', 42, 540, 0.5);
-      label(context, location, w / 2, 1790, pine, 46, 620);
+      label(context, location, w / 2, 1650, paper, 46, 620);
       texture.needsUpdate = true;
       lastBeat = beat;
     }

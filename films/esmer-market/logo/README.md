@@ -2,7 +2,7 @@
 
 [Open the side-by-side comparison](comparison.png). The supplied PNG is on the left and the vector trace is on the right. Each is shown at 760 pixels wide on the same paper background. Compare the letter shapes, both leaves, and the cart's handle, basket and wheels.
 
-**Director decision pending.** Record the creator's approval or requested changes here before using the trace in a style frame or cut. [Issue #40](https://github.com/AltanEsmer/Video-Gen/issues/40) stays open until approval.
+**Approved on 15 December 2026.** The creator chose “Approve the trace” after reviewing the comparison above for [issue #40](https://github.com/AltanEsmer/Video-Gen/issues/40). Use the right-hand version from `93e99f3` in the style frames and film, preserving the original colours and proportions.
 
 ## Source and tracing
 
