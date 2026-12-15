@@ -6,7 +6,7 @@ import { encode } from './encode.mjs';
 import { getProfile } from './profiles.mjs';
 import { verify } from './verify.mjs';
 import { mixSound, prepareSound, verifySound } from './sound.mjs';
-import { FPS, readTimeline } from './timeline.mjs';
+import { FPS, getFrameRange, readTimeline } from './timeline.mjs';
 
 async function assertFresh(output) {
   const directory = dirname(output);
@@ -20,13 +20,6 @@ async function assertFresh(output) {
     throw error;
   }
   throw new Error(`Output already exists: ${output}`);
-}
-
-function getFrameRange(timeline, beatNumber) {
-  if (beatNumber === undefined) return { startFrame: 0, frameCount: timeline.frames };
-  const index = Number(beatNumber) - 1;
-  if (!Number.isInteger(index) || !timeline.beats[index]) throw new Error('Beat number is out of range');
-  return timeline.beats[index];
 }
 
 async function* getImages(page, startFrame, frameCount) {

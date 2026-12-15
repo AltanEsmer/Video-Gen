@@ -149,3 +149,10 @@ export async function readTimeline(path) {
   await validateCredits(directory, assets);
   return { scene: film.scene, beats, assets, frames };
 }
+
+export function getFrameRange(timeline, beatNumber) {
+  if (beatNumber === undefined) return { startFrame: 0, frameCount: timeline.frames };
+  const index = Number(beatNumber) - 1;
+  if (!Number.isInteger(index) || !timeline.beats[index]) throw new Error('Beat number is out of range');
+  return timeline.beats[index];
+}
