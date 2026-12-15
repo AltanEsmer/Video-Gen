@@ -101,3 +101,14 @@ adjacent="$work/adjacent.mp4"
 ./verify-film "$work/film/adjacent.json" preview "$adjacent" 2>"$work/adjacent-levels"
 grep -Fq 'Transient change: frame 18 ' "$work/adjacent-levels"
 grep -Fq 'Transient adjacent: frame 19 ' "$work/adjacent-levels"
+
+# One decoded tap cannot prove two same-frame cues for that recording.
+jq '.beats[0].cues += [.beats[0].cues[1] | .id = "duplicate"]' \
+   "$fixture/audio-original.json" > "$work/film/duplicate.json"
+if ./verify-film "$work/film/duplicate.json" preview "$original" >"$work/stdout" 2>"$work/error"; then
+    echo 'Verification accepted two identical cues against a one-tap cut.' >&2
+    exit 1
+fi
+[[ ! -s "$work/stdout" ]]
+grep -Fq 'duplicates a transient from the same recording in frame 18' "$work/error"
+reject '.beats[0].cues[1].gainDb = null' 'gainDb must be between −60 and 12'
