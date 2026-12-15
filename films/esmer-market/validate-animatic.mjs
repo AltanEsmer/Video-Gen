@@ -22,7 +22,11 @@ export function validateAnimatic(beats) {
       if (previous && event.frame <= previous.frame) {
         throw Error(`${label} cue ${id} must fall at least one frame after ${previous.id}`);
       }
-      if (sounds.has(id) && !event.asset) throw Error(`${label} cue ${id} requires a sound asset`);
+      if (sounds.has(id)) {
+        if (!event.asset) throw Error(`${label} cue ${id} requires a sound asset`);
+        const kind = id === 'score' ? 'bed' : 'transient';
+        if (event.kind !== kind) throw Error(`${label} cue ${id} requires sound kind ${kind}`);
+      }
       previous = event;
     }
   }
