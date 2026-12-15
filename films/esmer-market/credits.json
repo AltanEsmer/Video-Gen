@@ -67,6 +67,36 @@
       "author": "Video-Gen",
       "source": "Original bell recording synthesized by guide/compose.mjs",
       "licence": "Original"
+    },
+    {
+      "path": "sound/night.flac",
+      "author": "Video-Gen",
+      "source": "Original music “After dusk” synthesized by sound/compose.mjs",
+      "licence": "Original"
+    },
+    {
+      "path": "sound/switch.flac",
+      "author": "Video-Gen",
+      "source": "Original switch recording synthesized by sound/compose.mjs",
+      "licence": "Original"
+    },
+    {
+      "path": "sound/wood.flac",
+      "author": "Video-Gen",
+      "source": "Original wood recording synthesized by sound/compose.mjs",
+      "licence": "Original"
+    },
+    {
+      "path": "sound/glass.flac",
+      "author": "Video-Gen",
+      "source": "Original glass recording synthesized by sound/compose.mjs",
+      "licence": "Original"
+    },
+    {
+      "path": "sound/bell.flac",
+      "author": "Video-Gen",
+      "source": "Original bell recording synthesized by sound/compose.mjs",
+      "licence": "Original"
     }
   ]
 }
