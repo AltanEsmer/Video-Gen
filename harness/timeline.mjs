@@ -1,10 +1,13 @@
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 
+import { validateMotion } from './view/motion.mjs';
+
 export const FPS = 30;
 
 const films = new Map([
   ['esmer-market', 'films/esmer-market/end-card.mjs'],
+  ['motion-study', 'films/motion-study/scene.mjs'],
 ]);
 
 export function isInside(directory, path) {
@@ -50,6 +53,8 @@ export async function readTimeline(path) {
     if (!Number.isFinite(beat.duration) || beat.duration < 1 / FPS || !Number.isSafeInteger(frameCount)) {
       throw new Error(`${label} duration must be at least one frame`);
     }
+    const motionProblem = validateMotion(beat.motion);
+    if (motionProblem) throw new Error(`${label} (${beat.title}) ${motionProblem}`);
     const startFrame = frames;
     frames += frameCount;
     if (!Number.isSafeInteger(frames)) throw new Error(`${label} makes the timeline too long`);
