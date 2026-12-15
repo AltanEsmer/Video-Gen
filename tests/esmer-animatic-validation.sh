@@ -31,7 +31,11 @@ reject '.beats[1].cues[2].motion = {name:"unknown"}' 'Beat 2.*rise.*unknown'
 reject '.beats[1].motion = {name:"spring-critical",frequency:0.5}' 'Beat 2.*motion.*finish'
 reject '.beats[0].cues[3].motion = {name:"spring-critical",frequency:0.5}' 'Beat 1.*glide.*finish'
 
-# A timeline edit must change the decoded picture during each dolly.
+reject '.beats[1].cues[1].stagger.delay = -0.01' 'Beat 2.*produce.*delay'
+reject '.beats[1].cues[1].stagger.duration = 0' 'Beat 2.*produce.*duration'
+reject '.beats[1].cues[1].stagger = {delay:0.1,duration:0.8}' 'Beat 2.*produce.*stagger'
+
+# A timeline edit must change the decoded picture during the movement.
 check_motion_edit() {
     local at=$1 edit=$2
     jq "$edit" "$work/film/$timeline" > "$work/film/edit.json"
@@ -46,3 +50,4 @@ check_motion_edit() {
 }
 check_motion_edit 3 '.beats[0].cues[3].motion = {name:"linear"}'
 check_motion_edit 8 '.beats[1].cues[2].motion = {name:"linear"}'
+check_motion_edit 6.3 '.beats[1].cues[1].stagger = {delay:0,duration:0.5}'
