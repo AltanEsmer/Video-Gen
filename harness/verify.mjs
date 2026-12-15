@@ -11,10 +11,16 @@ export function verify(path, profile, frames) {
   const { streams, format } = JSON.parse(execFileSync('ffprobe', [
     '-v', 'error', '-show_streams', '-show_format', '-of', 'json', path,
   ], { encoding: 'utf8' }));
-  const [video, audio] = streams;
+  const video = streams.find(stream => stream.codec_type === 'video');
+  const audio = streams.find(stream => stream.codec_type === 'audio');
+  const brand = format.tags?.major_brand?.trim();
 
-  if (streams.length !== 2 || !format.format_name.split(',').includes('mp4')) {
+  if (streams.length !== 2 || !video || !audio ||
+      !format.format_name.split(',').includes('mp4') || !brand || /^(qt|3g[2p])/i.test(brand)) {
     throw new Error('Expected an MP4 with one video stream and one stereo audio stream');
+  }
+  if (video.side_data_list?.some(data => data.side_data_type === 'Display Matrix')) {
+    throw new Error('Expected portrait picture without a display transform');
   }
   if (video.width !== profile.width || video.height !== profile.height) {
     throw new Error(`Expected ${profile.width} × ${profile.height} ${profile.name} picture, got ${video.width} × ${video.height}`);
