@@ -116,7 +116,7 @@ function buildLogo(scene, image, style) {
   scene.add(logoGroup);
   logoGroup.position.set(0, 2.19, 0.41);
   const edge = style.tiles ? 0.052 : 0.17;
-  panel(logoGroup, 2.97, 0.83, edge, 0.064, material(style.trim, 0.54), 0, 0, 0);
+  panel(logoGroup, 2.97, 0.83, edge, 0.064, new THREE.MeshBasicMaterial({ color: style.trim }), 0, 0, 0);
   const brandMap = texture((context, w, h) => {
     context.fillStyle = brand.paper;
     context.beginPath();
@@ -130,7 +130,7 @@ function buildLogo(scene, image, style) {
   }, 1080, 285);
   plate(logoGroup, 2.91, 0.778, brandMap, 0, 0, 0.066);
 
-  const place = plate(logoGroup, 3.30, 0.37, null, 0, -0.68, 0.082);
+  const place = plate(logoGroup, 3.38, 0.39, null, 0, style.tiles ? -0.68 : -0.81, 0.082);
   return { logoGroup, place };
 }
 
@@ -159,12 +159,12 @@ function lights(scene, renderer, style, master) {
 const cameras = {
   lantern: [
     { eye: [1.68, 2.43, 7.65], aim: [0.03, 3.13, 0.0], fov: 52 },
-    { eye: [0.55, 3.6, 5.78], aim: [0.02, 1.68, 0.96], fov: 68 },
+    { eye: [0.32, 3.48, 5.13], aim: [0.00, 1.06, 2.08], fov: 69 },
     { eye: [0.02, 2.96, 7.55], aim: [0.00, 3.05, 0.08], fov: 51 },
   ],
   enamel: [
     { eye: [-1.46, 2.55, 7.76], aim: [-0.08, 3.19, 0], fov: 52 },
-    { eye: [-0.21, 5.42, 4.91], aim: [0.00, 1.40, 1.45], fov: 66 },
+    { eye: [-0.47, 5.52, 4.26], aim: [0.06, 1.08, 2.04], fov: 61 },
     { eye: [-0.03, 3.42, 6.49], aim: [0, 3.10, 0.02], fov: 58 },
   ],
 };
@@ -211,6 +211,12 @@ export async function makeStyleFilm({ width, height, assets, name }, direction) 
       art.material.needsUpdate = true;
       place.material.map?.dispose();
       place.material.map = texture((context, w, h) => {
+        if (!style.tiles) {
+          context.fillStyle = '#17372d';
+          context.beginPath();
+          context.roundRect(0, 0, w, h, 22);
+          context.fill();
+        }
         centered(context, lines[2] ?? '', w / 2, 100, {
           size: 95, weight: 640, color: brand.paper, maxWidth: w - 40,
         });
@@ -226,7 +232,7 @@ export async function makeStyleFilm({ width, height, assets, name }, direction) 
     sign.rotation.y = moment === 0 ? (style.tiles ? -0.04 : 0.09) : 0;
     local.intensity = moment === 0 ? 19 : 13;
     lamp.visible = true;
-    food.intensity = moment === 1 ? 16 : 6;
+    food.intensity = moment === 1 ? 24 : 6;
     pavement.material.opacity = moment === 0 ? 0.32 : 0.20;
     wallWash.material.opacity = moment === 2 ? 0.22 : 0.42;
     finish(scene, frame);

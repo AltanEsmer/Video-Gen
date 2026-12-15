@@ -197,7 +197,7 @@ function skyBackdrop(scene) {
 export function buildSet(scene, style) {
   scene.background = new THREE.Color(style.sky);
   scene.fog = new THREE.Fog(style.mist, 13, 23);
-  if (style.tiles) skyBackdrop(scene, style);
+  if (style.tiles) skyBackdrop(scene);
   facade(scene, style);
   countertop(scene, style);
   const floor = mesh(scene, new THREE.PlaneGeometry(19, 23),
