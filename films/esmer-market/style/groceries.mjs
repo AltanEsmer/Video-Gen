@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ball, box, material, mesh, panel, plate, radialMap, seeded, texture } from './mesh.mjs';
+import { ball, box, material, mesh, plate, radialMap, seeded, texture } from './mesh.mjs';
 
 const random = seeded(193);
 const contactMap = radialMap('21,13,9');
@@ -43,39 +43,77 @@ export function bread(parent, x, y, z, rotation) {
   mesh(loaf, geometry, material('#ffffff', 0.88, { vertexColors: true }));
 }
 
-const halloumiMap = texture((context, w, h) => {
-  const cheeseRandom = seeded(661);
-  context.fillStyle = '#f1dab0';
-  context.fillRect(0, 0, w, h);
-  for (let index = 0; index < 1400; index++) {
-    context.fillStyle = index % 4 === 0 ? '#94684030' : '#fff4da70';
-    context.beginPath();
-    context.ellipse(cheeseRandom() * w, cheeseRandom() * h, cheeseRandom() * 2.8,
-      cheeseRandom() * 2.1, 0, 0, Math.PI * 2);
-    context.fill();
+function cheeseCrust(seed) {
+  const cheeseRandom = seeded(seed);
+  return texture((context, w, h) => {
+    context.fillStyle = '#fff3d4';
+    context.fillRect(0, 0, w, h);
+    for (let index = 0; index < 85; index++) {
+      const x = cheeseRandom() * w;
+      const y = cheeseRandom() * h;
+      const radius = 4 + cheeseRandom() * 18;
+      const toast = context.createRadialGradient(x, y, 0, x, y, radius);
+      toast.addColorStop(0, index % 4 === 0 ? '#ab591aab' : '#d59a50a3');
+      toast.addColorStop(0.55, '#e3b46c70');
+      toast.addColorStop(1, '#eec48a00');
+      context.fillStyle = toast;
+      context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    }
+    for (let index = 0; index < 130; index++) {
+      const x = cheeseRandom() * w;
+      const y = cheeseRandom() * h;
+      context.fillStyle = index % 3 === 0 ? '#9a582b7a' : '#fff8e4a0';
+      context.beginPath();
+      context.ellipse(x, y, 1 + cheeseRandom() * 3, 1 + cheeseRandom() * 2, 0.3, 0, Math.PI * 2);
+      context.fill();
+    }
+    for (let stripe = 0; stripe < 3; stripe++) {
+      const center = 59 + 61 * stripe + cheeseRandom() * 20;
+      for (let blot = 0; blot < 13; blot++) {
+        const y = 31 + blot * 11;
+        const x = center + 0.26 * (y - h / 2) + cheeseRandom() * 6;
+        context.fillStyle = blot % 4 === 0 ? '#934a23' : '#b56c30ac';
+        context.beginPath();
+        context.ellipse(x, y, 2 + cheeseRandom() * 5, 3 + cheeseRandom() * 8, -0.29, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+  }, 256, 200);
+}
+
+function cheeseGeometry(seed) {
+  const irregularity = seeded(seed);
+  const corners = [
+    [-0.29, -0.11], [-0.24, -0.18], [-0.08, -0.20], [0.09, -0.19],
+    [0.26, -0.17], [0.29, -0.09], [0.28, 0.074], [0.23, 0.173],
+    [0.05, 0.199], [-0.137, 0.167], [-0.25, 0.176], [-0.28, 0.053],
+  ].map(([x, y]) => new THREE.Vector2(x + (irregularity() - 0.5) * 0.036,
+    y + (irregularity() - 0.5) * 0.027));
+  const outline = new THREE.Shape(corners);
+  const geometry = new THREE.ExtrudeGeometry(outline, {
+    depth: 0.053 + irregularity() * 0.018, bevelEnabled: true, bevelSize: 0.011,
+    bevelThickness: 0.009, bevelSegments: 3, curveSegments: 1,
+  });
+  const position = geometry.attributes.position;
+  const uv = geometry.attributes.uv;
+  for (let vertex = 0; vertex < position.count; vertex++) {
+    uv.setXY(vertex, (position.getX(vertex) + 0.33) / 0.66,
+      (position.getY(vertex) + 0.24) / 0.48);
   }
-  for (let index = 0; index < 4; index++) {
-    context.fillStyle = '#783616bf';
-    context.beginPath();
-    context.ellipse(76 + index * 36, h / 2, 6, 67, -0.22, 0, Math.PI * 2);
-    context.fill();
-  }
-}, 256, 200);
+  return geometry;
+}
 
 export function halloumi(parent, x, y, z) {
-  const board = material('#8d563a');
-  const dish = material('#e5c597');
-  const cheese = material('#fcf0d7', 0.88);
-  contact(parent, x, y, z, 1.3, 0.95);
-  box(parent, 1.10, 0.075, 0.87, board, x, y + 0.04, z);
-  box(parent, 0.86, 0.011, 0.71, material('#dfb495'), x + 0.02, y + 0.08, z + 0.025);
+  const board = material('#946244');
+  const cheeseSide = material('#f7e9c4', 0.91, { emissive: '#513c1e', emissiveIntensity: 0.34 });
+  contact(parent, x, y, z, 1.14, 0.92);
+  box(parent, 0.99, 0.065, 0.86, board, x, y + 0.033, z);
   for (let index = 0; index < 3; index++) {
-    const slice = panel(parent, 0.54, 0.40, 0.072, 0.085, [cheese, dish],
-      x - 0.20 + index * 0.18, y + 0.10 + index * 0.053, z - 0.12 + index * 0.14);
-    slice.rotation.set(-Math.PI / 2 - index * 0.09, 0.035 * index, -0.12 + index * 0.24);
-    const marks = plate(slice, 0.46, 0.32, halloumiMap, 0, 0, 0.087,
-      { opacity: 0.79, depthWrite: true });
-    marks.material.color.set('#fff5df');
+    const seed = 41 + 216 * index;
+    const face = material('#fff7e2', 0.83, { map: cheeseCrust(seed) });
+    const slice = mesh(parent, cheeseGeometry(seed), [face, cheeseSide],
+      x - 0.15 + index * 0.15, y + 0.08 + index * 0.041, z - 0.162 + index * 0.14);
+    slice.rotation.set(-Math.PI / 2 - index * 0.035, 0.027 * index, -0.20 + index * 0.25);
   }
 }
 

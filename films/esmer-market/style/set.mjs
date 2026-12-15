@@ -156,14 +156,16 @@ function countertop(scene, style) {
     box(scene, 0.12, 0.17, 0.12, shadow, x, 0.10, 2.55);
   }
   const breadBoard = material(style.tiles ? '#be9670' : '#b57547');
-  box(scene, 1.19, 0.075, 0.99, breadBoard, -1.05, 0.87, 2.04);
-  bread(scene, -1.04, 0.913, 2.13, 0.37);
+  const breadX = style.tiles ? -1.05 : -0.89;
+  box(scene, 1.05, 0.075, 0.99, breadBoard, breadX, 0.87, 2.04);
+  bread(scene, breadX, 0.913, 2.13, 0.37);
   halloumi(scene, -0.11, 0.845, 2.32);
   const crate = material(style.tiles ? '#9a5240' : '#986848');
-  box(scene, 1.17, 0.089, 0.91, crate, 1.01, 0.90, 2.02);
-  for (const x of [0.432, 1.588]) box(scene, 0.056, 0.17, 0.91, crate, x, 0.98, 2.02);
-  for (const z of [1.59, 2.45]) box(scene, 1.22, 0.12, 0.057, crate, 1.01, 0.96, z);
-  produce(scene, 0.99, 0.949, 2.02);
+  const crateX = style.tiles ? 1.01 : 0.86;
+  box(scene, 1.10, 0.089, 0.91, crate, crateX, 0.90, 2.02);
+  for (const x of [crateX - 0.55, crateX + 0.55]) box(scene, 0.056, 0.17, 0.91, crate, x, 0.98, 2.02);
+  for (const z of [1.59, 2.45]) box(scene, 1.15, 0.12, 0.057, crate, crateX, 0.96, z);
+  produce(scene, crateX - 0.04, 0.949, 2.02);
 
   const distant = material(style.foreground);
   for (const x of [-2.63, 2.63]) {
@@ -176,22 +178,23 @@ function countertop(scene, style) {
 }
 
 function aisleShelves(scene, style) {
-  const frame = material('#2f5153', 0.64);
+  const frame = material(style.tiles ? '#2f5153' : '#70533d', 0.64);
+  const shift = style.tiles ? 0 : -0.38;
   const lip = material(style.trim, 0.68);
   const bin = material('#715744', 0.88);
   const greens = ['#b2aa61', '#708f54', '#8d944d'].map(color => material(color, 0.8));
   for (const z of [-0.53, 0.64]) {
-    box(scene, 0.066, 1.70, 0.063, frame, -1.61, 0.88, z);
-    box(scene, 0.066, 1.70, 0.063, frame, -0.90, 0.88, z);
+    box(scene, 0.066, 1.70, 0.063, frame, -1.61 + shift, 0.88, z);
+    box(scene, 0.066, 1.70, 0.063, frame, -0.90 + shift, 0.88, z);
   }
   for (const [index, y] of [0.34, 0.88, 1.42].entries()) {
     const z = 0.02 - 0.11 * index;
-    box(scene, 0.72, 0.075, 1.23 - 0.14 * index, frame, -1.25, y, z);
-    box(scene, 0.73, 0.022, 0.042, lip, -1.25, y + 0.035, z + 0.62 - index * 0.07);
+    box(scene, 0.72, 0.075, 1.23 - 0.14 * index, frame, -1.25 + shift, y, z);
+    box(scene, 0.73, 0.022, 0.042, lip, -1.25 + shift, y + 0.035, z + 0.62 - index * 0.07);
     for (const [row, dz] of [-0.28, 0.14].entries()) {
-      box(scene, 0.63, 0.087, 0.35, bin, -1.25, y + 0.06, z + dz);
+      box(scene, 0.63, 0.087, 0.35, bin, -1.25 + shift, y + 0.06, z + dz);
       for (let item = 0; item < 3; item++) {
-        ball(scene, greens[(item + index + row) % greens.length], -1.43 + item * 0.18,
+        ball(scene, greens[(item + index + row) % greens.length], -1.43 + shift + item * 0.18,
           y + 0.14, z + dz, 0.088, 0.071 + item * 0.008, 0.094);
       }
     }
@@ -223,7 +226,16 @@ export function buildSet(scene, style) {
   if (style.tiles) skyBackdrop(scene);
   facade(scene, style);
   countertop(scene, style);
-  if (style.tiles) aisleShelves(scene, style);
+  aisleShelves(scene, style);
+  if (!style.tiles) {
+    const shelf = material('#614734', 0.88);
+    const edge = material('#957054', 0.78);
+    box(scene, 0.79, 0.50, 1.08, shelf, 1.52, 0.25, 3.80);
+    box(scene, 0.83, 0.054, 1.14, edge, 1.52, 0.52, 3.80);
+    for (const z of [3.33, 3.80, 4.27]) {
+      box(scene, 0.023, 0.042, 0.026, shelf, 1.10, 0.53, z);
+    }
+  }
   const floor = mesh(scene, new THREE.PlaneGeometry(19, 23),
     patternedSurface(style.floor, style.tiles, true), 0, 0, 3);
   floor.rotation.x = -Math.PI / 2;

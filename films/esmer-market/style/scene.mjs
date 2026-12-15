@@ -27,7 +27,7 @@ function centered(context, copy, x, y, { size, weight, color, tracking = 0, maxW
 
 function hoursMap(style, lines) {
   return texture((context, w, h) => {
-    const corner = style.tiles ? 27 : 92;
+    const corner = style.tiles ? 48 : 92;
     const gradient = context.createLinearGradient(0, 0, 0, h);
     gradient.addColorStop(0, style.tiles ? '#224e44' : '#275441');
     gradient.addColorStop(0.58, brand.pine);
@@ -96,7 +96,7 @@ function buildSign(scene, style) {
   scene.add(sign);
   const metal = hangers(scene, style);
   const pine = material(brand.pine, style.tiles ? 0.37 : 0.72);
-  const edge = style.tiles ? 0.092 : 0.29;
+  const edge = style.tiles ? 0.15 : 0.29;
   panel(sign, 3.64, 1.44, edge + 0.02, 0.16, metal, 0, 0, 0);
   panel(sign, 3.50, 1.30, edge, 0.018, pine, 0, 0, 0.164);
   const art = plate(sign, 3.49, 1.29, null, 0, 0, 0.184, { depthWrite: true });
@@ -162,12 +162,12 @@ function lights(scene, renderer, style, master) {
 const cameras = {
   lantern: [
     { eye: [1.68, 2.43, 7.65], aim: [0.03, 3.13, 0.0], fov: 52 },
-    { eye: [0.32, 3.48, 5.13], aim: [0.00, 0.96, 2.08], fov: 69 },
+    { eye: [1.56, 3.28, 5.15], aim: [0.00, 0.79, 2.01], fov: 67 },
     { eye: [0.02, 2.96, 7.55], aim: [0.00, 3.05, 0.08], fov: 51 },
   ],
   enamel: [
     { eye: [-1.46, 2.55, 7.76], aim: [-0.08, 3.19, 0], fov: 52 },
-    { eye: [-0.58, 5.34, 4.35], aim: [-0.04, 1.06, 2.03], fov: 61 },
+    { eye: [-0.70, 5.23, 4.93], aim: [0.06, 0.70, 2.06], fov: 64, roll: 0.095 },
     { eye: [-0.03, 3.42, 6.49], aim: [0, 3.10, 0.02], fov: 58 },
   ],
 };
@@ -227,6 +227,7 @@ export async function makeStyleFilm({ width, height, assets, name }, direction) 
     const pose = cameras[direction][moment];
     camera.position.fromArray(pose.eye);
     camera.lookAt(...pose.aim);
+    camera.rotateZ(pose.roll ?? 0);
     camera.fov = pose.fov;
     camera.updateProjectionMatrix();
     logoGroup.visible = moment === 2;
