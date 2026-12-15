@@ -1,5 +1,5 @@
 import { readFile, realpath, stat } from 'node:fs/promises';
-import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path';
 
 import { validateMotion } from './view/motion.mjs';
 
@@ -44,6 +44,48 @@ async function resolveAssets(directory, assets, required, label) {
     paths[name] = asset;
   }
   return paths;
+}
+
+const artLicences = new Set([
+  'Original', 'CC0-1.0', 'CC-BY-1.0', 'CC-BY-2.0', 'CC-BY-2.5', 'CC-BY-3.0', 'CC-BY-4.0',
+]);
+const fontExtensions = new Set(['.woff', '.woff2', '.otf', '.ttf']);
+
+async function validateCredits(directory, assets) {
+  const path = await resolveLocalFile(directory, 'credits.json');
+  if (!path) throw new Error('Missing credits.json next to the timeline');
+  let credits;
+  try {
+    credits = JSON.parse(await readFile(path, 'utf8'));
+  } catch (error) {
+    throw new Error(`Cannot read credits.json. ${error.message}`);
+  }
+  if (!Array.isArray(credits?.assets)) throw new Error('credits.json assets must be an array');
+
+  const credited = new Set();
+  for (const entry of credits.assets) {
+    const file = await resolveLocalFile(directory, entry?.path);
+    if (!file) throw new Error(`Missing credited file ${entry?.path ?? '(no path)'}`);
+    if (credited.has(file)) throw new Error(`Duplicate credit for ${entry.path}`);
+    credited.add(file);
+    if (typeof entry.source !== 'string' || !entry.source.trim() ||
+        typeof entry.author !== 'string' || !entry.author.trim()) {
+      throw new Error(`Credit for ${entry.path} requires a source and author`);
+    }
+
+    const fontLicence = entry.licence === 'OFL-1.1' && fontExtensions.has(extname(file).toLowerCase());
+    if (!artLicences.has(entry.licence) && !fontLicence) {
+      throw new Error(`Unsupported licence for ${entry.path}: ${entry.licence ?? '(missing)'}`);
+    }
+    if ((fontLicence || entry.licenceFile !== undefined) &&
+        !(await resolveLocalFile(directory, entry.licenceFile))) {
+      throw new Error(`Missing licence file for ${entry.path}`);
+    }
+  }
+
+  for (const [name, file] of Object.entries(assets)) {
+    if (!credited.has(file)) throw new Error(`Asset ${name} is missing from credits.json`);
+  }
 }
 
 function validateCues(beat, label, frameCount) {
@@ -102,5 +144,6 @@ export async function readTimeline(path) {
   const directory = await realpath(dirname(resolve(path)));
   const label = beats.map((beat, index) => `Beat ${index + 1} (${beat.title})`).join(', ');
   const assets = await resolveAssets(directory, timeline.assets === undefined ? {} : timeline.assets, film.requiredAssets, label);
+  await validateCredits(directory, assets);
   return { scene: film.scene, beats, assets, frames };
 }
