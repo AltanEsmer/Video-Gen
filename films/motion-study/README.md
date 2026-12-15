@@ -41,6 +41,6 @@ The two JSON files differ in two duration values. The first cut assigns three se
 
 Run `./tests/motion-study.sh` to compare the decoded picture on both sides of each boundary. It checks all four boundary frame samples, both files' 210-frame counts and durations, and the first file's checksum before and after the revision.
 
-I reviewed a sequence of twelve decoded frames across each whole cut. The circles rise smoothly in the blue beat, overshoot then return in the terracotta beat, and start left to right in the green beat. The revised terracotta movement runs faster, and the green stagger gets longer. The green background marks the cut to Follow exactly one second earlier. Both seven-second preview renders finished in under three seconds on the production Mac, including verification.
+I played the two cuts side by side at 30 fps in FFplay, inspected live samples and checked all 210 decoded frame pairs in order. The player reported zero dropped frames. The circles rise smoothly in the blue beat, overshoot then return in the terracotta beat, and start left to right in the green beat. The revised terracotta movement runs faster, and the green stagger gets longer. The green background marks the cut to Follow exactly one second earlier. Both seven-second preview renders finished in under three seconds on the production Mac, including verification.
 
-The [sound-cue fixture](../../docs/sound-cues.md#timing-only-sound-revision) applies the same timing edit to picture and audio.
+The [sound-cue fixture](../../docs/sound-cues.md#timing-only-sound-revision) moves a picture change and its matching tap together by half a second.
