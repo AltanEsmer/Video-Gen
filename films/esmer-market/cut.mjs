@@ -40,8 +40,9 @@ function draw(clock, stage, profile) {
   const end = aisle.cues.find(cue => cue.id === 'rise').frame;
   const progress = (clock.time*clock.fps - produce.frame) / (end - produce.frame);
   // A small wave along the crate as the warm light reaches the produce.
+  const { delay, duration } = produce.stagger;
   leaves.forEach((leaf, i) => {
-    const t = THREE.MathUtils.clamp((progress - i*0.023)/0.81, 0, 1);
+    const t = THREE.MathUtils.clamp((progress - i*delay)/duration, 0, 1);
     const lift = sampleMotion(produce.motion, t) - THREE.MathUtils.smoothstep(t, 0, 0.82);
     leaf.rotation.x = -1.18 + (i%2 ? 0.17 : -0.12)*lift;
   });

@@ -66,6 +66,10 @@
         },
         {
           "id": "produce",
+          "stagger": {
+            "delay": 0.023,
+            "duration": 0.81
+          },
           "motion": {
             "name": "follow-through",
             "damping": 5,
