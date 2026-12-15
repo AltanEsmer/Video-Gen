@@ -8,6 +8,12 @@ The [Director brief](films/esmer-market/brief.md) and [reference board](films/es
 
 The creator chose Lantern and approved the timing of the [13-second animatic](films/esmer-market/reviews/animatic.md).
 
+The [finished cut](films/esmer-market/cut.md) passed its [independent look review](films/esmer-market/reviews/cut.md). After the [one-time setup](#render-the-esmer-market-end-card), use a fresh path for each local render.
+
+```sh
+mkdir -p renders && ./render-film films/esmer-market/cut-v1.json master renders/esmer-market.mp4
+```
+
 ## Original fixture
 
 *From Brief to Video* is the frozen Swift fixture.
