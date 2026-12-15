@@ -1,0 +1,204 @@
+import * as THREE from 'three';
+
+const pine = '#173e30';
+const paper = '#faf6eb';
+const rust = '#a13c28';
+const scale = 120;
+
+async function loadFont(url, unicodeRange) {
+  const face = new FontFace('Noto Sans', `url("${url}")`, {
+    weight: '100 900',
+    unicodeRange,
+  });
+  document.fonts.add(await face.load());
+}
+
+function canvasPlane(width, height, paint) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  const context = canvas.getContext('2d');
+  paint(context, canvas.width, canvas.height);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  const face = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), face);
+  return { mesh, context, texture };
+}
+
+function label(context, copy, x, y, color, size, weight, tracking = 0) {
+  context.fillStyle = color;
+  context.font = `${weight} ${size}px "Noto Sans"`;
+  context.textAlign = 'center';
+  context.letterSpacing = `${tracking}px`;
+  context.fillText(copy, x, y);
+}
+
+function roundedRect(width, height, radius) {
+  const x = width / 2;
+  const y = height / 2;
+  const outline = new THREE.Shape();
+  outline.moveTo(-x + radius, -y);
+  outline.lineTo(x - radius, -y);
+  outline.quadraticCurveTo(x, -y, x, -y + radius);
+  outline.lineTo(x, y - radius);
+  outline.quadraticCurveTo(x, y, x - radius, y);
+  outline.lineTo(-x + radius, y);
+  outline.quadraticCurveTo(-x, y, -x, y - radius);
+  outline.lineTo(-x, -y + radius);
+  outline.quadraticCurveTo(-x, -y, -x + radius, -y);
+  return outline;
+}
+
+function makeBackground() {
+  const { mesh } = canvasPlane(9, 16, (context, w, h) => {
+    const light = context.createRadialGradient(0.52 * w, 0.35 * h, 0, 0.52 * w, 0.35 * h, 0.69 * h);
+    light.addColorStop(0, '#315745');
+    light.addColorStop(0.62, '#142f28');
+    light.addColorStop(1, '#091917');
+    context.fillStyle = light;
+    context.fillRect(0, 0, w, h);
+
+    context.strokeStyle = '#e5c79220';
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(w * 0.09, h * 0.73);
+    context.lineTo(w * 0.09, h * 0.30);
+    context.ellipse(w * 0.5, h * 0.30, w * 0.41, h * 0.23, 0, Math.PI, 2 * Math.PI);
+    context.lineTo(w * 0.91, h * 0.73);
+    context.stroke();
+  });
+  mesh.position.z = -0.5;
+  return mesh;
+}
+
+function makeSign() {
+  const sign = new THREE.Group();
+  sign.position.set(0, 1.32, 0.4);
+
+  const edge = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(roundedRect(7.10, 4.65, 0.24), {
+      depth: 0.17, bevelThickness: 0.055, bevelSize: 0.055, bevelSegments: 3,
+    }),
+    new THREE.MeshStandardMaterial({ color: '#b39561', metalness: 0.38, roughness: 0.48 }),
+  );
+  sign.add(edge);
+
+  const face = new THREE.Mesh(
+    new THREE.ShapeGeometry(roundedRect(6.99, 4.54, 0.21)),
+    new THREE.MeshBasicMaterial({ color: pine }),
+  );
+  face.position.z = 0.230;
+  sign.add(face);
+
+  const graphic = canvasPlane(6.99, 4.54, () => {});
+  graphic.mesh.position.z = 0.235;
+  sign.add(graphic.mesh);
+  return { sign, graphic };
+}
+
+function paintSign(graphic, text) {
+  const { context, texture } = graphic;
+  const { width, height } = context.canvas;
+  context.clearRect(0, 0, width, height);
+  context.strokeStyle = '#d1b57c72';
+  context.lineWidth = 1.8;
+  context.beginPath();
+  context.roundRect(24, 24, width - 48, height - 48, 14);
+  context.stroke();
+
+  const time = text.match(/^(.*?)\b(\d{2}:\d{2})(.*)$/u);
+  if (time) {
+    const segments = [
+      { copy: time[1], size: 38, weight: 560, color: paper },
+      { copy: time[2], size: 123, weight: 760, color: paper },
+      { copy: time[3], size: 38, weight: 560, color: paper },
+    ];
+    context.letterSpacing = '0px';
+    context.textAlign = 'left';
+    const widths = segments.map(({ copy, size, weight }) => {
+      context.font = `${weight} ${size}px "Noto Sans"`;
+      return context.measureText(copy).width;
+    });
+    let x = (width - widths.reduce((total, segment) => total + segment, 0)) / 2;
+    segments.forEach(({ copy, size, weight, color }, index) => {
+      context.font = `${weight} ${size}px "Noto Sans"`;
+      context.fillStyle = color;
+      context.fillText(copy, x, 323);
+      x += widths[index];
+    });
+  } else {
+    label(context, text, width / 2, 305, paper, 53, 650);
+  }
+  texture.needsUpdate = true;
+}
+
+function makeFooter(logo) {
+  const footer = canvasPlane(9, 4.3, (context, w, h) => {
+    context.fillStyle = paper;
+    context.fillRect(0, 0, w, h);
+    context.fillStyle = rust;
+    context.fillRect(0, 0, w, 5);
+    const logoWidth = 820;
+    context.drawImage(logo, (w - logoWidth) / 2, 78, logoWidth, logoWidth * logo.height / logo.width);
+  }).mesh;
+  footer.position.set(0, -5.85, 0);
+  return footer;
+}
+
+export async function createFilm({ width, height, assets }) {
+  // The subsets are complementary. The Latin Extended face supplies Turkish glyphs.
+  await Promise.all([
+    loadFont(assets.fontLatin, 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122'),
+    loadFont(assets.fontLatinExtended, 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113'),
+  ]);
+  const logo = new Image();
+  logo.src = assets.logo;
+  await logo.decode();
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(width, height);
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-4.5, 4.5, 8, -8, 0.1, 50);
+  camera.position.z = 11;
+  scene.add(makeBackground(), makeFooter(logo));
+
+  const key = new THREE.DirectionalLight('#f8dfaf', 2.4);
+  key.position.set(-4, 5, 7);
+  scene.add(key, new THREE.AmbientLight('#a0b7ad', 0.72));
+
+  const { sign, graphic } = makeSign();
+  scene.add(sign);
+
+  const captions = canvasPlane(9, 16, () => {});
+  captions.mesh.position.z = 0.08;
+  scene.add(captions.mesh);
+  let lastBeat;
+
+  function draw({ beat, beatTime }) {
+    if (beat !== lastBeat) {
+      const [greeting = '', promise = beat.title, location = ''] = beat.text ?? [];
+      paintSign(graphic, promise);
+      const { context, texture } = captions;
+      const { width: w, height: h } = context.canvas;
+      context.clearRect(0, 0, w, h);
+      context.fillStyle = '#d78460';
+      context.beginPath();
+      context.arc(w / 2, 254, 5, 0, 2 * Math.PI);
+      context.fill();
+      label(context, greeting, w / 2, 325, '#eee3cb', 42, 540, 0.5);
+      label(context, location, w / 2, 1790, pine, 46, 620);
+      texture.needsUpdate = true;
+      lastBeat = beat;
+    }
+
+    const settle = Math.exp(-5 * beatTime);
+    sign.rotation.y = -0.17 * settle * Math.cos(7 * beatTime);
+    sign.rotation.z = 0.052 * settle * Math.cos(9 * beatTime);
+    sign.position.y = 1.32 - 0.27 * settle;
+    renderer.render(scene, camera);
+  }
+
+  return { canvas: renderer.domElement, draw };
+}
