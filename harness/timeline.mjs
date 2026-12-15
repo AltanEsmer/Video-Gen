@@ -96,19 +96,21 @@ async function validateCredits(directory, assets) {
   }
 }
 
-function validateCues(beat, label, frameCount) {
-  if (beat.cues === undefined) return;
+function resolveCues(beat, label, startFrame, frameCount) {
+  if (beat.cues === undefined) return [];
   if (!Array.isArray(beat.cues)) throw new Error(`${label} cues must be an array`);
-  for (const [index, cue] of beat.cues.entries()) {
+  return beat.cues.map((cue, index) => {
     const cueLabel = `${label} cue ${index + 1}`;
     const time = cue?.time;
     if (!Number.isFinite(time) || time < 0 || time >= beat.duration) {
       throw new Error(`${cueLabel} time is outside its beat`);
     }
-    if (Math.round(time * FPS) >= frameCount) {
+    const offset = Math.round(time * FPS);
+    if (offset >= frameCount) {
       throw new Error(`${cueLabel} rounds outside its beat`);
     }
-  }
+    return { ...cue, frame: startFrame + offset };
+  });
 }
 
 export async function readTimeline(path) {
@@ -143,11 +145,11 @@ export async function readTimeline(path) {
     if (beat.text !== undefined && (!Array.isArray(beat.text) || beat.text.some(line => typeof line !== 'string'))) {
       throw new Error(`${label} text must be an array of strings`);
     }
-    validateCues(beat, label, frameCount);
     const startFrame = frames;
+    const cues = resolveCues(beat, label, startFrame, frameCount);
     frames += frameCount;
     if (frames > 15 * FPS) throw new Error(`${label} makes the timeline longer than 15 seconds`);
-    return { ...beat, startFrame, frameCount };
+    return { ...beat, startFrame, frameCount, cues };
   });
   const directory = await realpath(dirname(resolve(path)));
   const label = beats.map((beat, index) => `Beat ${index + 1} (${beat.title})`).join(', ');

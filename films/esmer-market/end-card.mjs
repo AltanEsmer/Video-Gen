@@ -126,7 +126,7 @@ function paintSign(graphic, text) {
   if (time) {
     const segments = [
       { copy: time[1], size: 38, weight: 560, color: paper },
-      { copy: time[2], size: 123, weight: 760, color: paper },
+      { copy: time[2], size: time[1] ? 123 : 171, weight: 760, color: paper },
       { copy: time[3], size: 38, weight: 560, color: paper },
     ];
     context.letterSpacing = '0px';
@@ -139,7 +139,7 @@ function paintSign(graphic, text) {
     segments.forEach(({ copy, size, weight, color }, index) => {
       context.font = `${weight} ${size}px "Noto Sans"`;
       context.fillStyle = color;
-      context.fillText(copy, x, 323);
+      context.fillText(copy, x, time[1] ? 323 : 338);
       x += widths[index];
     });
   } else {
@@ -215,16 +215,12 @@ export async function createFilm({ width, height, assets, name }) {
 
   function draw({ beat, beatTime, beatDuration, frame }) {
     if (beat !== lastBeat) {
-      const [greeting = '', promise = beat.title, location = ''] = beat.text ?? [];
+      const [heading = '', promise = beat.title, location = ''] = beat.text ?? [];
       paintSign(graphic, promise);
       const { context, texture } = captions;
       const { width: w, height: h } = context.canvas;
       context.clearRect(0, 0, w, h);
-      context.fillStyle = '#d78460';
-      context.beginPath();
-      context.arc(w / 2, 254, 5, 0, 2 * Math.PI);
-      context.fill();
-      label(context, greeting, w / 2, 325, '#eee3cb', 42, 540, 0.5);
+      label(context, heading, w / 2, 368, '#eee3cb', 42, 540, 0.5);
       label(context, location, w / 2, 1650, paper, 46, 620);
       texture.needsUpdate = true;
       lastBeat = beat;

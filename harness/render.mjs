@@ -5,6 +5,7 @@ import { captureFrame, openFilm } from './browser.mjs';
 import { encode } from './encode.mjs';
 import { getProfile } from './profiles.mjs';
 import { verify } from './verify.mjs';
+import { mixSound, prepareSound, verifySound } from './sound.mjs';
 import { FPS, readTimeline } from './timeline.mjs';
 
 async function assertFresh(output) {
@@ -51,6 +52,7 @@ export async function main(args) {
   const [input, profileName, destination] = positionals;
   const profile = getProfile(profileName);
   const timeline = await readTimeline(input);
+  const cues = prepareSound(timeline);
   const { startFrame, frameCount } = getFrameRange(timeline, values.beat);
   const isStill = values.still !== undefined;
 
@@ -85,8 +87,11 @@ export async function main(args) {
       if (isStill) {
         await writeFile(staged, await captureFrame(page, framePosition, 'png'));
       } else {
-        await encode(staged, frameCount, getImages(page, startFrame, frameCount));
+        const audio = join(staging, 'sound.f32');
+        await writeFile(audio, mixSound(cues, startFrame, frameCount));
+        await encode(staged, frameCount, getImages(page, startFrame, frameCount), audio);
         verify(staged, profile, frameCount);
+        verifySound(staged, cues, startFrame, frameCount);
       }
     } finally {
       await browser.close();

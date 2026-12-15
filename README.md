@@ -75,7 +75,11 @@ the three-second fixture rendered and verified in 2.9 seconds. All 90 decoded
 frame hashes matched on repeat, including a render with outbound network
 connections denied. In the rendered picture, the sign makes a small damped
 settle into a centered hold and the Turkish glyphs, including İ, ş and ğ, remain
-readable throughout. The supplied raster logo is used for this test.
+readable throughout. The supplied raster logo is used for this test. The
+[trial review](films/esmer-market/reviews/one-beat-look-review.md) records
+the two revisions and the remaining phone-size type concern. To inspect
+the extended Turkish glyphs separately, render
+[the glyph check](films/esmer-market/glyph-check.json) with the same command.
 
 ## Render *From Brief to Video*
 

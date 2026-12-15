@@ -38,9 +38,10 @@ export async function createFilm({ width, height }) {
     cards.push(card);
   }
 
-  function draw({ beat, beatIndex, beatTime, beatDuration }) {
+  function draw({ beat, beatIndex, beatTime, beatDuration, frame }) {
     const palette = palettes[beatIndex % palettes.length];
-    scene.background.set(palette.background);
+    const change = beat.cues?.find(cue => cue.id === 'change');
+    scene.background.set(change && frame >= change.frame ? '#e5c773' : palette.background);
     const progress = beatTime / beatDuration;
     cards.forEach((card, index) => {
       const movement = sampleMotion(beat.motion ?? { name: 'linear' }, progress, index);
