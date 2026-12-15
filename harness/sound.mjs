@@ -125,7 +125,9 @@ function transientMatch(mix, cue, expectedSample) {
   const available = mix.length / CHANNELS - templateLength;
   const first = Math.max(0, comparisonStart - SAMPLES_PER_FRAME);
   const last = Math.min(available, comparisonStart + SAMPLES_PER_FRAME);
-  let best = { score: 0 };
+  const expectedFrame = expectedSample / SAMPLES_PER_FRAME;
+  let bestInFrame = { score: 0 };
+  let bestNearby = { score: 0 };
   for (let candidate = first; candidate <= last; candidate++) {
     let cross = 0;
     let mixPower = 0;
@@ -138,10 +140,16 @@ function transientMatch(mix, cue, expectedSample) {
     }
     const gain = cross / sourcePower;
     const score = cross / Math.sqrt(mixPower * sourcePower);
-    if (gain >= cue.gain * 0.15 && score > best.score) best = { sample: candidate, score };
+    if (gain < cue.gain * 0.15 || !(score >= 0.45)) continue;
+
+    const peak = candidate - templateStart + cue.peakSample;
+    if (Math.floor(peak / SAMPLES_PER_FRAME) === expectedFrame) {
+      if (score > bestInFrame.score) bestInFrame = { peak, score };
+    } else if (score > bestNearby.score) {
+      bestNearby = { peak, score };
+    }
   }
-  if (best.score < 0.45) return null;
-  return best.sample - templateStart + cue.peakSample;
+  return bestInFrame.peak ?? bestNearby.peak ?? null;
 }
 
 export function verifySound(path, cues, startFrame, frameCount) {
