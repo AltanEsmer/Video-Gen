@@ -55,3 +55,31 @@ assert.deepEqual(colors(revision), [false, false, false, true]);
 assert.equal(peakFrame(original), 18);
 assert.equal(peakFrame(revision), 33);
 JS
+
+[[ "$(./verify-film "$fixture/audio-original.json" preview "$original" 2>"$work/levels")" == "$original" ]]
+grep -Eq 'Integrated loudness .* LUFS, true peak .* dBTP' "$work/levels"
+grep -Fq 'Transient change: frame 18 ' "$work/levels"
+
+cp -R "$fixture" "$work/film"
+jq '.beats[0].cues[1].time = 0.6333333333333333' "$fixture/audio-original.json" > "$work/film/late.json"
+if ./verify-film "$work/film/late.json" preview "$original" >"$work/stdout" 2>"$work/error"; then
+    echo 'Verification accepted a one-frame late cue in the timeline.' >&2
+    exit 1
+fi
+[[ ! -s "$work/stdout" ]]
+grep -Fq 'Transient "change" measured in frame 18, expected frame 19' "$work/error"
+
+reject() {
+    local expression=$1 diagnostic=$2
+    jq "$expression" "$fixture/audio-original.json" > "$work/film/invalid.json"
+    if ./render-film "$work/film/invalid.json" preview "$work/invalid.mp4" >"$work/stdout" 2>"$work/error"; then
+        echo 'Render accepted an invalid audio timeline.' >&2
+        exit 1
+    fi
+    [[ ! -s "$work/stdout" && ! -e "$work/invalid.mp4" ]]
+    grep -Fq "$diagnostic" "$work/error"
+}
+
+reject '.assets.tap = "audio/missing.flac"' 'Beat 1 (Light and sound): missing asset tap'
+reject '.beats[0].cues[1].asset = "absent"' 'cue 2 (change) is missing audio asset "absent"'
+reject '.beats[0].cues[1].gainDb = 12' 'exceeds -1 dBTP'
