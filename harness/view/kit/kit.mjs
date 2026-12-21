@@ -60,19 +60,19 @@ export async function createKit({ brand, accent, frame, safeArea, width, assets 
   const fonts = await loadFonts(brand.fonts, assets);
   const logo = await loadLogo(brand.logo, assets);
   const margin = brand.spacing * 2;
-  const inset = (box, { top, right, bottom, left }) => ({
-    x: box.x + left, y: box.y + top, width: box.width - left - right, height: box.height - top - bottom,
+  // The frame without the given insets.
+  const within = ({ top, right, bottom, left }) => ({
+    x: left, y: top, width: frame.width - left - right, height: frame.height - top - bottom,
   });
-  const whole = { x: 0, y: 0, width: frame.width, height: frame.height };
   const reach = side => Math.max(margin, safeArea[side]);
 
   const kit = {
     frame,
     // The part of the frame that the platform's controls do not cover.
-    safeArea: inset(whole, safeArea),
+    safeArea: within(safeArea),
     // The box that components place type and logos in: inside the safe area
     // and never nearer an edge of the frame than two spacing units.
-    content: inset(whole, { top: reach('top'), right: reach('right'), bottom: reach('bottom'), left: reach('left') }),
+    content: within({ top: reach('top'), right: reach('right'), bottom: reach('bottom'), left: reach('left') }),
     // Output pixels per frame unit: 1 at preview, more at master.
     density: width / frame.width,
     colours: { ...brand.colours, accent: brand.colours.accents[accent] },
