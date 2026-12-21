@@ -31,5 +31,11 @@ export async function createFilm(settings) {
     transitions.draw(context, drawBeat);
   }
 
-  return { canvas: renderer.domElement, draw };
+  // A component may prepare a frame before it is drawn, for example to load
+  // the footage frame it shows.
+  async function prepare(context) {
+    await transitions.prepare(context, (index, beatContext) => layers[index]?.prepare?.(beatContext));
+  }
+
+  return { canvas: renderer.domElement, draw, prepare };
 }

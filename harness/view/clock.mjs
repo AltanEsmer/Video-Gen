@@ -21,14 +21,14 @@ async function run() {
   const config = await (await fetch('/configuration.json')).json();
   const { fps, scene, beats, frames, live, shutterSamples, ...settings } = config;
   const { createFilm } = await import(scene);
-  const film = await createFilm({ ...settings, beats });
+  const film = await createFilm({ ...settings, beats, fps });
 
   const findBeat = position => beats.findIndex(beat => position < beat.startFrame + beat.frameCount);
 
-  function draw(position, anchor = position) {
+  function contextAt(position, anchor = position) {
     const beatIndex = findBeat(anchor);
     const beat = beats[beatIndex];
-    film.draw({
+    return {
       beats, fps,
       time: position / fps,
       frame: Math.floor(anchor),
@@ -36,15 +36,28 @@ async function run() {
       beatDuration: beat.frameCount / fps,
       beatIndex,
       beat,
-    });
+    };
+  }
+
+  function draw(position, anchor = position) {
+    film.draw(contextAt(position, anchor));
+  }
+
+  // A film may prepare a frame before it is drawn: load the footage or the
+  // image that the frame shows. The step is asynchronous and the draw is
+  // not, and a frame is prepared once for all its shutter samples, which
+  // differ from it only in time within the same beat.
+  async function drawFrame(position) {
+    await film.prepare?.(contextAt(position));
+    shutter.capture(position);
   }
 
   const shutter = createShutter(film, draw, shutterSamples, position => beats[findBeat(position)]);
   document.body.append(shutter.canvas);
   window.filmCanvas = shutter.canvas;
-  window.drawFilmFrame = shutter.capture;
-  shutter.capture(0);
-  if (live) addSeekControl(shutter.capture, fps, frames);
+  window.drawFilmFrame = drawFrame;
+  await drawFrame(0);
+  if (live) addSeekControl(drawFrame, fps, frames);
   window.filmReady = true;
 }
 
