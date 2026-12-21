@@ -10,6 +10,8 @@ fail() {
     exit 1
 }
 
+source "$(dirname "$0")/lib/kit.sh"
+
 # Measurements of a decoded picture. Each reads a PNG still, or with a frame
 # number one frame of a cut.
 #   runs PICTURE column|row AT RRGGBB [FRAME]   the stretches of a column or row within
@@ -556,10 +558,6 @@ moved() {
 (( $(moved 24 89 65) == 0 )) || fail "$(moved 24 89 65) pixels drift between the first and last frame of the end card's hold."
 (( $(moved 1 23) > 1000 )) || fail 'The end card does not move while it enters.'
 
-# Two renders decode to the same frames.
-frames() {
-    ffmpeg -nostdin -v error -xerror -i "$1" -map 0:v:0 -f framemd5 "$1.md5"
-}
 repeat="$work/repeat.mp4"
 [[ "$(./render-film "$timeline" preview "$repeat")" == "$repeat" ]] || fail 'The fixture did not render twice.'
 frames "$cut"

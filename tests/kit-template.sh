@@ -10,6 +10,8 @@ fail() {
     exit 1
 }
 
+source "$(dirname "$0")/lib/kit.sh"
+
 # The template is a timeline of the kit fixture whose copy is still wrapped
 # in placeholder brackets and whose image slots name no asset.
 fixture=films/kit-fixture
@@ -33,12 +35,6 @@ count() {
             console.log(count);
         });
     ' "$@"
-}
-
-still() {
-    local output="$work/$1.png"
-    shift
-    [[ "$(./render-film "$@" "$output")" == "$output" ]] || fail "No still for: $*"
 }
 
 # The preview profile renders the template so that it can be reviewed.

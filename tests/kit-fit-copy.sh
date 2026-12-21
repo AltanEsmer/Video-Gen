@@ -10,6 +10,8 @@ fail() {
     exit 1
 }
 
+source "$(dirname "$0")/lib/kit.sh"
+
 # The fixture's copy is longer than its place. The headline keeps type inside
 # the 9:16 safe area and two spacing units of 24 from each side of the frame:
 # columns 48 to 671 and rows 180 to 831 of the preview.
@@ -17,12 +19,6 @@ fixture=films/kit-fixture
 timeline="$fixture/fit-copy.json"
 title=f5f1e8
 muted=a8b3c2
-
-still() {
-    local output="$work/$1.png"
-    shift
-    [[ "$(./render-film "$@" "$output")" == "$output" ]] || fail "No still for: $*"
-}
 
 # The box around the pixels of a decoded still that are within three levels of
 # a colour, as "left top right bottom". Without a colour, the box around every
@@ -296,14 +292,6 @@ JS
 sed -i.bak "s|/ROOT|$PWD|" "$work/woff.mjs"
 node "$work/woff.mjs" "$work" || fail 'A WOFF 1 font is not read for its glyphs.'
 
-# Copy typed as a letter followed by its combining mark is the same copy.
-same_picture() {
-    local name
-    for name in "$1" "$2"; do
-        ffmpeg -nostdin -v error -xerror -y -i "$work/$name.png" -pix_fmt rgb24 -f rawvideo "$work/$name.rgb"
-    done
-    cmp -s "$work/$1.rgb" "$work/$2.rgb"
-}
 edit combining '.beats[2].component.title = "ğ ş İ ı"'
 still combining "$film/combining.json" preview --beat 3 --still 1.5
 same_picture turkish combining || fail 'Letters typed with combining marks are not drawn as ğ, ş and İ.'

@@ -10,32 +10,7 @@ fail() {
     exit 1
 }
 
-still() {
-    local output="$work/$1.png"
-    shift
-    rm -f "$output"
-    [[ "$(./render-film "$@" "$output")" == "$output" ]] || fail "No still for: $*"
-}
-
-# The box round every pixel of a decoded still that is brighter than a gray
-# level, as "left top right bottom" with the right and bottom edges exclusive.
-bright_box() {
-    ffmpeg -nostdin -v error -xerror -i "$1" -pix_fmt gray -f rawvideo - | node -e '
-        const [width, level] = process.argv.slice(1).map(Number);
-        const chunks = [];
-        process.stdin.on("data", chunk => chunks.push(chunk)).on("end", () => {
-            const pixels = Buffer.concat(chunks);
-            let left = Infinity, top = Infinity, right = -1, bottom = -1;
-            for (let at = 0; at < pixels.length; at++) {
-                if (pixels[at] <= level) continue;
-                const x = at % width, y = Math.floor(at / width);
-                left = Math.min(left, x); right = Math.max(right, x);
-                top = Math.min(top, y); bottom = Math.max(bottom, y);
-            }
-            console.log(left, top, right + 1, bottom + 1);
-        });
-    ' "$2" "${3:-128}"
-}
+source "$(dirname "$0")/lib/kit.sh"
 
 inside() {
     local left top right bottom
