@@ -1,6 +1,7 @@
 {
   "film": "kit-fixture",
   "accent": "ember",
+  "progressMarker": {},
   "beats": [
     {
       "title": "Services",

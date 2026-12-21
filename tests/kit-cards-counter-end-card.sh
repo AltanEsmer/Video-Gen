@@ -436,3 +436,66 @@ for width in 79 481; do
         'Beat 3 (Close) component logo-end-card setting "logoWidth" must be between 80 and 480'
 done
 reject_edit '.beats[2].component.logo = "other.svg"' 'Beat 3 (Close) component logo-end-card has unknown setting "logo"'
+
+# The fixture turns the progress marker on for all its beats. It is a line of
+# one segment for each beat across the top of the content box, which is the
+# frame inside margins of 48 here. Three segments with gaps of 8 are 202.67
+# wide each. The segments up to the beat that is playing are in the accent.
+cp "$fixture/brand.json" "$film/brand.json"
+cp "$fixture/logo/mark.svg" "$film/logo/mark.svg"
+[[ "$(jq -c '.progressMarker' "$timeline")" == '{}' ]] || fail 'The fixture does not turn the progress marker on.'
+still "$timeline" preview --beat 1 --still 2
+rows=$(measure runs "$picture" column 60 ff7a4d | cut -d' ' -f1)
+[[ "$rows" == 48-53 ]] || fail "The progress marker covers rows $rows of the first beat, not 48-53."
+lit() {
+    measure runs "$picture" row "${1:-50}" ff7a4d
+}
+# Whether two lists of stretches agree to within two columns at every end.
+about() {
+    node -e '
+        const [found, expected] = process.argv.slice(1).map(list => list.split(/[ -]/).filter(Boolean).map(Number));
+        process.exit(found.length === expected.length && expected.every((end, at) => Math.abs(found[at] - end) <= 2) ? 0 : 1);
+    ' "$1" "$2"
+}
+about "$(lit)" '48-250' || fail "In beat 1 the lit segments are $(lit)."
+still "$timeline" preview --beat 2 --still 2
+about "$(lit)" '48-250 259-461' || fail "In beat 2 the lit segments are $(lit)."
+still "$timeline" preview --beat 3 --still 2
+about "$(lit)" '48-250 259-461 469-671' || fail "In beat 3 the lit segments are $(lit)."
+
+# The segment of the beat that is playing fills with the brand kit's motion
+# and then holds. A quarter into 0.8 seconds, ease-out-cubic has filled
+# 0.578 of its 202.67 columns.
+still "$timeline" preview --beat 2 --still 0
+about "$(lit)" '48-250' || fail "At the first frame of beat 2 the lit segments are $(lit)."
+still "$timeline" preview --beat 2 --still 0.2
+about "$(lit)" '48-250 259-375' || fail "A quarter into beat 2 the lit segments are $(lit)."
+still "$timeline" preview --beat 2 --still 0.8
+about "$(lit)" '48-250 259-461' || fail "When the brand kit motion ends the lit segments are $(lit)."
+
+# The marker takes its line and one spacing unit from the content box, so the
+# component of a beat sits 15 rows lower than without it, and a timeline
+# without the setting has no marker.
+still "$timeline" preview --beat 1 --still 2
+with=$(measure runs "$picture" column 660 1b2430 | cut -d- -f1)
+jq 'del(.progressMarker)' "$timeline" > "$film/unmarked.json"
+still "$film/unmarked.json" preview --beat 1 --still 2
+without=$(measure runs "$picture" column 660 1b2430 | cut -d- -f1)
+[[ -z "$(lit)" ]] || fail 'A timeline that does not turn the progress marker on shows one.'
+(( with - without == 15 )) || fail "The progress marker moved the cards by $((with - without)) rows, not 15."
+
+# At the bottom it is the last line of the content box.
+jq '.progressMarker.position = "bottom"' "$timeline" > "$film/bottom.json"
+still "$film/bottom.json" preview --beat 2 --still 2
+[[ -z "$(lit)" ]] || fail 'A progress marker at the bottom is drawn at the top.'
+about "$(lit 1229)" '48-250 259-461' || fail "At the bottom the lit segments are $(lit 1229)."
+
+# Invalid marker settings are rejected before drawing, and so is a marker in
+# a film folder without a brand kit.
+reject_edit '.progressMarker = true' 'Timeline progressMarker must be an object of settings'
+reject_edit '.progressMarker.position = "left"' 'Timeline progressMarker setting "position" must be one of top, bottom'
+reject_edit '.progressMarker.colour = "#ff0000"' 'Timeline progressMarker has unknown setting "colour"'
+cp -R films/motion-study "$work/study"
+jq '.progressMarker = {}' films/motion-study/original.json > "$work/study/marked.json"
+reject 'render-film: A progress marker needs a brand kit. Missing brand.json next to the timeline' \
+    ./render-film "$work/study/marked.json" preview "$rejected" --still 0

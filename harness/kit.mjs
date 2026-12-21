@@ -28,16 +28,29 @@ async function validateComponents(beats) {
   }
 }
 
+// The progress marker is the one component that a timeline turns on for all
+// its beats. Its settings are checked like those of a beat's component.
+async function validateProgressMarker(values) {
+  if (values === undefined) return;
+  if (!isRecord(values)) throw new Error('Timeline progressMarker must be an object of settings');
+  const { settings } = await loadComponent('progress-marker');
+  const problem = validateSettings(settings, values);
+  if (problem) throw new Error(`Timeline progressMarker ${problem}`);
+}
+
 // What a timeline takes from the kit: checked components, the film folder's
-// brand kit with its assets, and the accent the timeline names. A film
-// without a brand kit, components or the kit's scene takes nothing.
+// brand kit with its assets, the accent the timeline names and its progress
+// marker. A film without a brand kit, components or the kit's scene takes
+// nothing.
 export async function readKit(directory, timeline, film, beats) {
   await validateComponents(beats);
+  await validateProgressMarker(timeline.progressMarker);
   const kit = await readBrandKit(directory);
   if (!kit) {
     const user = film.kitScene ? 'The kit\'s standard scene needs'
       : beats.some(beat => beat.component !== undefined) ? 'A component needs'
-        : timeline.accent !== undefined ? 'An accent needs' : null;
+        : timeline.accent !== undefined ? 'An accent needs'
+          : timeline.progressMarker !== undefined ? 'A progress marker needs' : null;
     if (user) throw new Error(`${user} a brand kit. Missing brand.json next to the timeline`);
     return { assets: {}, settings: {} };
   }
@@ -47,5 +60,5 @@ export async function readKit(directory, timeline, film, beats) {
   if (!accents.includes(accent)) {
     throw new Error(`Timeline accent must name one of the brand kit's accents: ${accents.join(', ')}`);
   }
-  return { assets: kit.assets, settings: { brand: kit.brand, accent } };
+  return { assets: kit.assets, settings: { brand: kit.brand, accent, progressMarker: timeline.progressMarker } };
 }
