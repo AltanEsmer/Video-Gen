@@ -5,9 +5,10 @@ import { isRecord, resolveLocalFile } from './files.mjs';
 import { sampleMotion, validateMotion } from './view/motion.mjs';
 
 const manifestName = 'film.json';
-const settings = new Set(['scene', 'validation', 'requiredAssets']);
-// Scenes the kit offers, by the name a manifest gives in place of a scene module.
-const kitScenes = new Map([['kit:standard', '/harness/view/kit/scene.mjs']]);
+const settings = new Set(['scene', 'validation', 'requiredAssets', 'maxDuration']);
+// Seconds a film may run when its manifest states no maximum, and the most a manifest may ask for.
+const defaultMaxDuration = 15;
+const maxDurationCeiling = 60;
 
 async function readManifest(directory) {
   const path = await resolveLocalFile(directory, manifestName);
@@ -21,6 +22,9 @@ async function readManifest(directory) {
   if (!isRecord(manifest?.films)) throw new Error(`${manifestName} films must map film names to their declarations`);
   return manifest.films;
 }
+
+// Scenes the kit offers, by the name a manifest gives in place of a scene module.
+const kitScenes = new Map([['kit:standard', '/harness/view/kit/scene.mjs']]);
 
 // The film a timeline names, as declared by the film manifest in the
 // timeline's own folder. Modules are loaded from inside that folder only.
@@ -45,6 +49,11 @@ export async function readFilm(directory, name) {
     throw new Error(`${label} requiredAssets must be an array of asset names`);
   }
 
+  const maxDuration = film.maxDuration === undefined ? defaultMaxDuration : film.maxDuration;
+  if (!Number.isFinite(maxDuration) || maxDuration <= 0 || maxDuration > maxDurationCeiling) {
+    throw new Error(`${label} maxDuration must be a number of seconds above 0 and at most ${maxDurationCeiling}`);
+  }
+
   let validate;
   if (film.validation !== undefined) {
     const validation = await resolveLocalFile(directory, film.validation);
@@ -63,6 +72,7 @@ export async function readFilm(directory, name) {
     scene: scene && relative(directory, scene).split(sep).join('/'),
     kitScene,
     requiredAssets,
+    maxDuration,
     validate: beats => validate?.(beats, { sampleMotion, validateMotion }),
   };
 }

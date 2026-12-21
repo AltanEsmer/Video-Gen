@@ -44,4 +44,14 @@ Run `./tests/motion-study.sh` to compare the decoded picture on both sides of ea
 
 I played the two cuts side by side at 30 fps in FFplay, inspected live samples and checked all 210 decoded frame pairs in order. The player reported zero dropped frames. The circles rise smoothly in the blue beat, overshoot then return in the terracotta beat, and start left to right in the green beat. The revised terracotta movement runs faster, and the green stagger gets longer. The green background marks the cut to Follow exactly one second earlier. Both seven-second preview renders finished in under three seconds on the production Mac, including verification.
 
+## Thirty-second fixture
+
+`thirty-seconds.json` names the film `motion-study-long`. The film manifest declares it with the same scene module and `"maxDuration": 30`, so its six five-second beats fill the raised maximum exactly. The `motion-study` film states no maximum and keeps the 15-second default.
+
+```sh
+./render-film films/motion-study/thirty-seconds.json preview renders/motion-study/thirty-seconds.mp4
+```
+
+Run `./tests/film-duration.sh` to render and verify the 900-frame cut and to check that a timeline one frame past its film's maximum is rejected with the beat that crosses it. The [master profile guide](../../docs/master-profile.md#30-second-preview) records the measured preview render time.
+
 The [sound-cue fixture](../../docs/sound-cues.md#timing-only-sound-revision) moves a picture change and its matching tap together by half a second.

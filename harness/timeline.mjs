@@ -60,7 +60,9 @@ export async function readTimeline(path) {
     const startFrame = frames;
     const cues = resolveCues(beat, label, startFrame, frameCount);
     frames += frameCount;
-    if (frames > 15 * FPS) throw new Error(`${label} makes the timeline longer than 15 seconds`);
+    if (frames > film.maxDuration * FPS) {
+      throw new Error(`${label} makes the timeline longer than ${film.maxDuration} seconds`);
+    }
     return { ...beat, startFrame, frameCount, cues };
   });
   film.validate(beats);
