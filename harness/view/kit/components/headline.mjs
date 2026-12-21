@@ -9,32 +9,44 @@ export const settings = {
   titleSize: number(40, 160, 88),
 };
 
+// A title too long for its place comes down to this share of its size.
+const minTitleShare = 0.6;
+
 const clamp = value => Math.min(1, Math.max(0, value));
 
 // An accent rule and a label, a title and a supporting line, stacked in the
 // middle of the content box. The three enter in turn and rise into place.
+// The label keeps to one line and the title and supporting line to three
+// each. The title takes the height the other parts leave in the box.
 export function create(kit, { label, title, supporting, align, titleSize }) {
   const { content, colours, spacing } = kit;
+  const copy = { width: content.width, align };
+  const gap = spacing / 2;
+
+  const rule = kit.rect({ width: spacing * 3, height: spacing / 3, radius: spacing / 6, colour: colours.accent });
+  const labelPart = label && kit.text({
+    ...copy, name: 'label', copy: label, size: 28, minSize: 22, maxLines: 1,
+    colour: colours.mutedText, weight: 600, tracking: 0.08,
+  });
+  const supportingPart = supporting && kit.text({
+    ...copy, name: 'supporting', copy: supporting, size: 38, minSize: 30, maxLines: 3,
+    colour: colours.mutedText, weight: 400, lineHeight: 1.3,
+  });
+  const taken = rule.height + (labelPart ? gap + labelPart.height : 0) + (supportingPart ? gap + supportingPart.height : 0);
+  const titlePart = kit.text({
+    ...copy, name: 'title', copy: title, size: titleSize, minSize: Math.round(titleSize * minTitleShare),
+    maxLines: 3, height: content.height - taken, colour: colours.text, weight: 700, lineHeight: 1.08,
+  });
+
   const group = new THREE.Group();
   const rows = [];
   let bottom = 0;
-
-  function add(part, order, gap) {
-    const y = rows.length ? bottom + gap : 0;
+  for (const [part, order, gapAbove] of [[rule, 0, 0], [labelPart, 0, gap], [titlePart, 1, 0], [supportingPart, 2, gap]]) {
+    if (!part) continue;
     const x = align === 'center' ? (content.width - part.width) / 2 : 0;
-    rows.push({ part, order, x, y });
+    rows.push({ part, order, x, y: bottom + gapAbove });
     group.add(part.object);
-    bottom = y + part.height;
-  }
-
-  const copy = { width: content.width, align };
-  add(kit.rect({ width: spacing * 3, height: spacing / 3, radius: spacing / 6, colour: colours.accent }), 0, 0);
-  if (label) {
-    add(kit.text({ ...copy, copy: label, size: 28, colour: colours.mutedText, weight: 600, tracking: 0.08 }), 0, spacing / 2);
-  }
-  add(kit.text({ ...copy, copy: title, size: titleSize, colour: colours.text, weight: 700, lineHeight: 1.08 }), 1, 0);
-  if (supporting) {
-    add(kit.text({ ...copy, copy: supporting, size: 38, colour: colours.mutedText, weight: 400, lineHeight: 1.3 }), 2, spacing / 2);
+    bottom += gapAbove + part.height;
   }
 
   const top = content.y + (content.height - bottom) / 2;

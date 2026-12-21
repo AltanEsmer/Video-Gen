@@ -8,11 +8,12 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 // Each font file gets a family of its own. Type names every file of the
 // chosen weight in order, so a glyph missing from one subset comes from the
 // next file and the family list never names a font outside the brand kit.
+// Each file comes with the ranges of characters it has glyphs for.
 async function loadFonts(fonts, assets) {
   const loaded = [];
   for (const { weight, files } of fonts) {
     const families = [];
-    for (const [index, { path, asset }] of files.entries()) {
+    for (const [index, { path, asset, glyphs }] of files.entries()) {
       const family = `brand-kit-${weight}-${index}`;
       const face = new FontFace(family, `url("${assets[asset]}")`, { weight: String(weight) });
       try {
@@ -20,9 +21,10 @@ async function loadFonts(fonts, assets) {
       } catch {
         throw new Error(`Brand kit font ${path} cannot be loaded`);
       }
+      if (!glyphs) throw new Error(`Brand kit font ${path} has no character map the kit can read`);
       families.push(`"${family}"`);
     }
-    loaded.push({ weight, family: families.join(', ') });
+    loaded.push({ weight, family: families.join(', '), glyphs: files.flatMap(({ glyphs }) => glyphs) });
   }
   return loaded;
 }
@@ -60,6 +62,10 @@ export async function createKit({ brand, accent, frame, safeArea, width, assets 
   const fonts = await loadFonts(brand.fonts, assets);
   const logo = await loadLogo(brand.logo, assets);
   const margin = brand.spacing * 2;
+  // The brand kit's fonts of the weight nearest the one asked for.
+  const nearest = weight => fonts.reduce((best, font) => (
+    Math.abs(font.weight - weight) < Math.abs(best.weight - weight) ? font : best
+  ));
   // The frame without the given insets.
   const within = ({ top, right, bottom, left }) => ({
     x: left, y: top, width: frame.width - left - right, height: frame.height - top - bottom,
@@ -83,10 +89,14 @@ export async function createKit({ brand, accent, frame, safeArea, width, assets 
 
     // The CSS font for a size, at the brand kit's weight nearest the one asked for.
     font(weight, size) {
-      const nearest = fonts.reduce((best, font) => (
-        Math.abs(font.weight - weight) < Math.abs(best.weight - weight) ? font : best
-      ));
-      return `${nearest.weight} ${size}px ${nearest.family}`;
+      const font = nearest(weight);
+      return `${font.weight} ${size}px ${font.family}`;
+    },
+
+    // Whether the fonts that draw a weight have a glyph for a character.
+    hasGlyph(weight, character) {
+      const code = character.codePointAt(0);
+      return nearest(weight).glyphs.some(([first, last]) => code >= first && code <= last);
     },
 
     text: options => createText(kit, options),

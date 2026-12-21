@@ -38,7 +38,9 @@ samples in its presentation interval.
 
 Master capture averages three samples in a centred half-frame exposure.
 Preview takes one sample. Shutter samples stay within the output frame's
-beat, which keeps cuts on the same frames in both profiles. Scene code uses
+beat, which keeps cuts on the same frames in both profiles. The samples of a
+frame inside a kit transition stay inside it, and those of the frame after
+it show the incoming beat alone. Scene code uses
 fractional `time` and `beatTime` to sample continuous motion and the integer
 `frame` to place discrete switches on their intended frame.
 

@@ -1,0 +1,51 @@
+{
+  "film": "kit-fixture",
+  "accent": "mint",
+  "beats": [
+    {
+      "title": "Open",
+      "duration": 1.5,
+      "component": {
+        "name": "headline",
+        "label": "GEÇİŞLER",
+        "title": "Kesme ile başlar",
+        "supporting": "İlk sahnenin önünde bir şey yoktur."
+      }
+    },
+    {
+      "title": "Crossfade",
+      "duration": 1.5,
+      "transition": { "name": "crossfade", "duration": 0.5 },
+      "component": {
+        "name": "headline",
+        "title": "Çapraz geçiş",
+        "supporting": "İki sahne birbirine karışır.",
+        "align": "center",
+        "titleSize": 104
+      }
+    },
+    {
+      "title": "Push",
+      "duration": 1.5,
+      "transition": { "name": "push", "duration": 0.5 },
+      "component": {
+        "name": "headline",
+        "label": "SAĞDAN",
+        "title": "İtme",
+        "supporting": "Yeni sahne eskisini kenara iter.",
+        "titleSize": 128
+      }
+    },
+    {
+      "title": "Wipe",
+      "duration": 1.5,
+      "transition": { "name": "wipe", "duration": 0.5 },
+      "component": {
+        "name": "headline",
+        "title": "Silme",
+        "supporting": "Bir kenar sahnenin üzerinden geçer.",
+        "align": "center"
+      }
+    }
+  ]
+}
