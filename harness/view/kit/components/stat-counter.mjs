@@ -50,8 +50,7 @@ function write(units, decimals, { group, decimal }) {
 // never shift while the number grows.
 export function create(kit, { value, prefix, suffix, label, countDuration, notation, size }, beat) {
   const { content, colours, spacing, density } = kit;
-  const countFrames = Math.round(countDuration * beat.frameCount / beat.duration);
-  if (countFrames >= beat.frameCount) {
+  if (countDuration >= beat.duration) {
     throw new Error(`component stat-counter setting "countDuration" must be shorter than the beat's ${beat.duration} seconds`);
   }
 
@@ -111,7 +110,8 @@ export function create(kit, { value, prefix, suffix, label, countDuration, notat
 
   function update(context) {
     // The number changes with the film frame, so every shutter sample of a
-    // frame shows the same digits.
+    // frame shows the same digits. The beat's last frame always shows the value.
+    const countFrames = Math.min(Math.round(countDuration * context.fps), beat.frameCount - 1);
     const elapsed = (context.frame - beat.startFrame) / countFrames;
     const shown = elapsed >= 1
       ? final

@@ -113,9 +113,9 @@ Run `./tests/brand-kit.sh` for the brand kit checks.
 
 The kit is the shared view code in `harness/view/kit/`. The [component reference](component-reference.md) lists what a timeline can ask of it.
 
-**Standard scene.** A manifest names it with `"scene": "kit:standard"`, and the film folder then needs no scene module. The scene draws each beat's component on the brand kit's background colour. `films/kit-fixture` is the fixture film for it.
+**Standard scene.** A manifest names it with `"scene": "kit:standard"`, and the film folder then needs no scene module. The scene draws each beat's component on the brand kit's background colour. When the timeline turns the [progress marker](component-reference.md#progress-marker) on, the scene draws it over every beat. `films/kit-fixture` is the fixture film for it.
 
-**Scene settings.** `createFilm(settings)` receives the profile's `name`, `width` and `height` in pixels, the `assets`, the checked `beats` and the `frame` that scenes lay out in, which is 720 × 1280 at both profiles. In a folder with a brand kit it also receives the `brand` kit and the name of the timeline's `accent`.
+**Scene settings.** `createFilm(settings)` receives the profile's `name`, `width` and `height` in pixels, the `assets`, the checked `beats` and the `frame` that scenes lay out in, which is 720 × 1280 at both profiles. In a folder with a brand kit it also receives the `brand` kit, the name of the timeline's `accent` and the timeline's `progressMarker` settings, if it has any.
 
 **Components in a film's own scene.** A scene module builds the kit from its settings and adds a beat's component beside its own objects.
 
@@ -135,7 +135,11 @@ export async function createFilm(settings) {
 
 **Adding a component.** A component is one module in `harness/view/kit/components/`, named as beats name it. It exports its `settings`, declared with the kinds in `harness/view/kit/settings.mjs`, and `create(kit, settings, beat)`, which returns `{ object, update(context) }`. `create` runs for every beat before the first frame, so it measures its copy there and throws when the content cannot be drawn. The kit adds the beat's label to the error. `update` receives the clock's draw context. The module is also loaded by the command to check settings, so it must not touch the page when it is imported. Add the component's entry to the component reference in the same change.
 
-Run `./tests/kit-headline.sh` for the standard scene and headline checks.
+A film's own scene draws the progress marker by building it from `harness/view/kit/components/progress-marker.mjs` with the settings it received. The marker returns the `content` box that is left beside it, and the scene gives that box to the kit before it builds the beats' components.
+
+A component made of several shapes fades as one with `fade(object, opacity)` from `harness/view/kit/fade.mjs`.
+
+Run `./tests/kit-headline.sh` for the standard scene and headline checks, and `./tests/kit-cards-counter-end-card.sh` for the card row, the stat counter, the logo end card and the progress marker.
 
 ## First acceptance test
 

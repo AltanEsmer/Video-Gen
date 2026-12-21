@@ -24,7 +24,9 @@ rejects an unknown component, an unknown setting and a value outside its
 range, and names the beat. The folder's [brand kit](harness-design.md#brand-kit),
 `brand.json`, is checked whenever it is present, including the contrast of its
 text colours and the presence of its font and logo files. A timeline's
-`accent` must name one of the brand kit's accents.
+`accent` must name one of the brand kit's accents. A timeline's
+`progressMarker` must be an object of the
+[progress marker's](component-reference.md#progress-marker) settings.
 
 Store `credits.json` beside the timeline with an `assets` array. Use an empty
 array for a film without assets. Each credit records a relative `path`,
@@ -41,4 +43,5 @@ existing cut is preserved.
 
 Run the command-level checks with `./tests/validate-film.sh`,
 `./tests/film-manifest.sh`, `./tests/film-duration.sh`,
-`./tests/kit-headline.sh` and `./tests/brand-kit.sh`.
+`./tests/kit-headline.sh`, `./tests/kit-cards-counter-end-card.sh` and
+`./tests/brand-kit.sh`.

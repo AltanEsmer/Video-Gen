@@ -33,7 +33,36 @@ A beat's own `motion` replaces the brand kit's entry motion for that beat and ke
 
 ## Card row
 
-Not built yet.
+`"name": "card-row"`
+
+Two to four cards on the surface colour, each with a short accent rule, a title and an optional body, under an optional title for the row. The block sits in the middle of the content box. The row's title enters first and the cards follow in the order the beat lists them. Each fades in while it rises two spacing units into place.
+
+```json
+{
+  "name": "card-row",
+  "title": "Neler yapıyoruz",
+  "cards": [
+    { "title": "Tasarım", "body": "Marka ve arayüz" },
+    { "title": "Yazılım", "body": "Web ve mobil ürünler" }
+  ]
+}
+```
+
+| Setting | Type | Range | Default |
+| --- | --- | --- | --- |
+| `cards` | List of cards | 2–4 cards | Required |
+| `cards[].title` | Text | Nonempty | Required |
+| `cards[].body` | Text | Nonempty | No body |
+| `title` | Text | Nonempty | No title |
+| `layout` | Choice | `auto`, `row`, `column` | `auto` |
+
+In a `column` the cards stand one below the other at the full width of the content box. In a `row` they stand side by side and share that width. `auto` takes a row when the content box is wider than it is tall, and a column otherwise, which is the case at 9:16. All cards take the height of the tallest one. The command rejects a card row that is taller than the content box.
+
+The cards enter with the vocabulary's `stagger` motion at the brand kit's stagger delay, over the brand kit's motion duration. The brand kit's entry motion does not apply to this component. A beat's own `motion` replaces the stagger, as for any component.
+
+The row's title is 56 units high, a card's title 40 and its body 28. A card has one spacing unit of padding, and one spacing unit separates the cards.
+
+From the brand kit it reads the surface colour for the cards, the text colour for titles, the muted text colour for bodies, the timeline's accent for the rules, the spacing unit, the corner radius, the fonts and the motion style.
 
 ## Device frame
 
@@ -63,15 +92,71 @@ Not built yet.
 
 ## Logo end card
 
-Not built yet.
+`"name": "logo-end-card"`
+
+The brand kit's logo over an accent rule, a call to action and a supporting line, centred in the content box. The logo is drawn from the logo file the brand kit names, at its own proportions, and no setting can name another file. The logo enters first, then the rule and the call to action, then the supporting line. Each fades in while it rises two spacing units into place.
+
+| Setting | Type | Range | Default |
+| --- | --- | --- | --- |
+| `callToAction` | Text | Nonempty | Required |
+| `supporting` | Text | Nonempty | No supporting line |
+| `logoWidth` | Number | 80–480 | 240 |
+
+The entry ends with the brand kit's motion duration, and from then to the end of the beat no pixel changes, so the card can be read. The command rejects a beat that leaves less than 1 second of that stillness. With a brand kit that enters in 0.8 seconds, the beat must last at least 1.8 seconds.
+
+The call to action is 56 units high and the supporting line is 34. The command rejects a card that is taller than the content box. The logo file needs a width and a height of its own, which an SVG gives with its `width` and `height` attributes.
+
+From the brand kit it reads the logo, the text colour for the call to action, the muted text colour for the supporting line, the timeline's accent for the rule, the spacing unit, the fonts and the motion style.
 
 ## Progress marker
 
-Not built yet.
+A line of one segment for each beat, along the top or the bottom of the content box. The segments up to the beat that is playing are in the accent, and the rest are in the muted text colour at a third of its strength. The segment of the beat that is playing fills from the left with the brand kit's entry motion, over the brand kit's motion duration, and then holds until the next beat.
+
+The marker shows on every beat, so a beat does not name it. The timeline turns it on with a top-level `progressMarker` object of settings. An empty object takes the defaults.
+
+```json
+{
+  "film": "kit-fixture",
+  "progressMarker": { "position": "top" },
+  "beats": []
+}
+```
+
+| Setting | Type | Range | Default |
+| --- | --- | --- | --- |
+| `position` | Choice | `top`, `bottom` | `top` |
+
+The line is a quarter of a spacing unit high, and a third of a spacing unit separates its segments. The marker takes that line and one spacing unit below or above it from the content box, so the components of all beats lay out in the rest and never touch it.
+
+Before drawing, the command rejects a `progressMarker` that is not an object, an unknown setting and a value outside its range, with an error such as `Timeline progressMarker setting "position" must be one of top, bottom`.
+
+From the brand kit it reads the timeline's accent, the muted text colour, the spacing unit and the motion style.
 
 ## Stat counter
 
-Not built yet.
+`"name": "stat-counter"`
+
+A number that counts up from zero to its value, with an optional prefix, suffix and label, in the middle of the content box. The number and the label fade in while they rise two spacing units into place.
+
+| Setting | Type | Range | Default |
+| --- | --- | --- | --- |
+| `value` | Number | 0–999999999, at most 3 decimal places | Required |
+| `prefix` | Text | Nonempty | No prefix |
+| `suffix` | Text | Nonempty | No suffix |
+| `label` | Text | Nonempty | No label |
+| `countDuration` | Number | 0.2–10 seconds, shorter than the beat | 1.2 |
+| `notation` | Choice | `1234.5`, `1234,5`, `1,234.5`, `1.234,5`, `1 234,5` | `1234.5` |
+| `size` | Number | 80–320 | 200 |
+
+The count starts with the beat and takes `countDuration`. It follows `ease-out-cubic` from the vocabulary and shows only steps that are complete, so the value first appears on the frame where `countDuration` ends, written exactly as the timeline gives it. From then on the number does not change. A `value` of `4.9` counts in tenths and one of `128` in whole numbers. The number changes on whole film frames, so the shutter samples of one master frame show the same digits.
+
+Each `notation` is named by how it writes one thousand two hundred and thirty-four and a half: the mark between thousands, if any, and the decimal mark.
+
+Every digit has a place of one width, the width of the widest digit in the font. The places are set out for the final value and filled from the right, so the digits, the marks and the suffix stay where they are while the number grows. A prefix stays against the first digit that is showing. The command rejects a number that is wider than the content box at its `size`.
+
+The label is 38 units high.
+
+From the brand kit it reads the text colour for the number, the muted text colour for the label, the spacing unit, the fonts and the motion style.
 
 ## Transitions
 

@@ -499,3 +499,72 @@ cp -R films/motion-study "$work/study"
 jq '.progressMarker = {}' films/motion-study/original.json > "$work/study/marked.json"
 reject 'render-film: A progress marker needs a brand kit. Missing brand.json next to the timeline' \
     ./render-film "$work/study/marked.json" preview "$rejected" --still 0
+
+# The whole fixture renders and verifies at preview: nine seconds in which
+# each beat shows its component.
+cut="$work/fixture.mp4"
+[[ "$(./render-film "$timeline" preview "$cut")" == "$cut" ]] || fail 'The fixture did not render a preview.'
+[[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate,duration,nb_frames -of csv=p=0 "$cut")" == h264,720,1280,30/1,9.000000,270 ]] ||
+    fail 'The preview is not a nine-second 720 × 1280 cut.'
+[[ "$(./verify-film "$timeline" preview "$cut" 2>/dev/null)" == "$cut" ]] || fail 'The preview did not verify.'
+(( $(measure runs "$cut" column 660 1b2430 60 | wc -w) == 3 )) || fail 'Frame 60 of the cut does not show three cards.'
+
+# Decoded frames show the final counter value from the end of the count,
+# frame 36 of the second beat, to the end of that beat.
+written '128+'
+for frame in 126 150 179; do
+    (( $(differ "$picture" "$cut" "$frame") <= 40 )) ||
+        fail "Frame $frame of the cut differs from 128+ in $(differ "$picture" "$cut" "$frame") thousandths of its shapes."
+done
+(( $(differ "$picture" "$cut" 125) >= 80 )) || fail 'The cut shows the final counter value before the count ends.'
+
+# Nothing moves between consecutive frames of the end card's hold, which
+# runs from 0.8 seconds into the third beat, frame 204, to the last frame.
+# A pixel has moved when its level changes by more than a quarter of the
+# range from one frame to the next, which is more than the encoder changes a
+# still picture at a keyframe and less than an edge that shifts by a pixel.
+# The first and last frames of the hold are compared too, for a slow drift.
+ffmpeg -nostdin -v error -xerror -i "$cut" -vf 'select=gte(n\,180)' -fps_mode passthrough -pix_fmt gray -f rawvideo "$work/close.gray"
+moved() {
+    node -e '
+        const frames = require("node:fs").readFileSync(process.argv[1]);
+        const size = 720 * 1280;
+        const [first, last, step] = process.argv.slice(2).map(Number);
+        let moved = 0;
+        for (let frame = first; frame + step <= last; frame += step) {
+            for (let at = frame * size; at < (frame + 1) * size; at++) {
+                if (Math.abs(frames[at] - frames[at + step * size]) > 64) moved++;
+            }
+        }
+        console.log(moved);
+    ' "$work/close.gray" "$1" "$2" "${3:-1}"
+}
+(( $(wc -c < "$work/close.gray") == 90 * 720 * 1280 )) || fail 'The third beat of the cut is not 90 frames.'
+(( $(moved 24 89) == 0 )) || fail "$(moved 24 89) pixels move between consecutive frames of the end card's hold."
+(( $(moved 24 89 65) == 0 )) || fail "$(moved 24 89 65) pixels drift between the first and last frame of the end card's hold."
+(( $(moved 1 23) > 1000 )) || fail 'The end card does not move while it enters.'
+
+# Two renders decode to the same frames.
+frames() {
+    ffmpeg -nostdin -v error -xerror -i "$1" -map 0:v:0 -f framemd5 "$1.md5"
+}
+repeat="$work/repeat.mp4"
+[[ "$(./render-film "$timeline" preview "$repeat")" == "$repeat" ]] || fail 'The fixture did not render twice.'
+frames "$cut"
+frames "$repeat"
+cmp "$cut.md5" "$repeat.md5" || fail 'Two renders of the fixture decode to different frames.'
+
+# The counter beat renders and verifies at master, where each output frame
+# blends three shutter samples, and still ends on its value.
+master="$work/master.mp4"
+[[ "$(./render-film "$timeline" master "$master" --beat 2)" == "$master" ]] || fail 'The fixture did not render a master beat.'
+[[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,nb_frames -of csv=p=0 "$master")" == 1080,1920,90 ]] ||
+    fail 'The master beat is not 90 frames of 1080 × 1920.'
+[[ "$(./verify-film "$timeline" master "$master" --beat 2 2>/dev/null)" == "$master" ]] || fail 'The master beat did not verify.'
+jq --arg copy '128+' '.beats |= [.[0] | .component = {name: "headline", title: $copy, titleSize: 160}]' \
+    "$fixture/headline.json" > "$film/written.json"
+still "$film/written.json" master --beat 1 --still 1.9
+for frame in 36 89; do
+    (( $(differ "$picture" "$master" "$frame") <= 40 )) ||
+        fail "Frame $frame of the master beat differs from 128+ in $(differ "$picture" "$master" "$frame") thousandths of its shapes."
+done
