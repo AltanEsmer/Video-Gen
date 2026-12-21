@@ -13,7 +13,7 @@ async function loadComponent(name) {
   return import(module);
 }
 
-async function validateComponents(beats) {
+async function validateComponents(beats, context) {
   for (const [index, beat] of beats.entries()) {
     const { component } = beat;
     if (component === undefined) continue;
@@ -23,16 +23,18 @@ async function validateComponents(beats) {
     }
     const module = await loadComponent(component.name);
     if (!module) throw new Error(`${label} has unknown component "${component.name}"`);
-    const problem = validateSettings(module.settings, component);
+    const problem = validateSettings(module.settings, component, context);
     if (problem) throw new Error(`${label} component ${component.name} ${problem}`);
   }
 }
 
 // What a timeline takes from the kit: checked components, the film folder's
 // brand kit with its assets, and the accent the timeline names. A film
-// without a brand kit, components or the kit's scene takes nothing.
-export async function readKit(directory, timeline, film, beats) {
-  await validateComponents(beats);
+// without a brand kit, components or the kit's scene takes nothing. The
+// context is what a component's settings are checked against: the timeline's
+// own assets by name, and whether the render is for delivery.
+export async function readKit(directory, timeline, film, beats, context) {
+  await validateComponents(beats, context);
   const kit = await readBrandKit(directory);
   if (!kit) {
     const user = film.kitScene ? 'The kit\'s standard scene needs'

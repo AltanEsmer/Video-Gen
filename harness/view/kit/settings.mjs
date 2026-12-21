@@ -1,6 +1,9 @@
 // The kinds of setting a component can declare. Each kind checks one value
 // and returns the problem with it, or null. A component may declare a kind
-// of its own in the same shape: { required, fallback, check }.
+// of its own in the same shape: { required, fallback, check }. A check also
+// receives the context of the timeline being read: its assets by name. A
+// kind marked as a slot may be left out of a template and must be filled
+// for delivery.
 
 export function text({ optional = false } = {}) {
   return {
@@ -29,12 +32,13 @@ export function choice(options, fallback) {
 }
 
 // The problem with a beat's component settings, or null. The caller adds the
-// beat's label and the component's name.
-export function validateSettings(declaration, values) {
+// beat's label and the component's name. The context carries the timeline's
+// assets and whether the render is for delivery.
+export function validateSettings(declaration, values, context = {}) {
   for (const [name, value] of Object.entries(values)) {
     if (name === 'name') continue;
     if (!Object.hasOwn(declaration, name)) return `has unknown setting "${name}"`;
-    const problem = declaration[name].check(value);
+    const problem = declaration[name].check(value, context);
     if (problem) return `setting "${name}" ${problem}`;
   }
   const missing = Object.keys(declaration).find(name => declaration[name].required && !Object.hasOwn(values, name));

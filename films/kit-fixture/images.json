@@ -1,0 +1,17 @@
+{
+  "film": "kit-fixture",
+  "accent": "mint",
+  "assets": {
+    "screen": "images/screen.png"
+  },
+  "beats": [
+    {
+      "title": "Phone",
+      "duration": 1.5,
+      "component": {
+        "name": "device-frame",
+        "image": "screen"
+      }
+    }
+  ]
+}
