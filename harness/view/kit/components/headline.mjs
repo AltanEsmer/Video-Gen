@@ -9,6 +9,9 @@ export const settings = {
   titleSize: number(40, 160, 88),
 };
 
+// A title too long for its place comes down to this share of its size.
+const minTitleShare = 0.6;
+
 const clamp = value => Math.min(1, Math.max(0, value));
 
 // An accent rule and a label, a title and a supporting line, stacked in the
@@ -32,7 +35,10 @@ export function create(kit, { label, title, supporting, align, titleSize }) {
   if (label) {
     add(kit.text({ ...copy, copy: label, size: 28, colour: colours.mutedText, weight: 600, tracking: 0.08 }), 0, spacing / 2);
   }
-  add(kit.text({ ...copy, copy: title, size: titleSize, colour: colours.text, weight: 700, lineHeight: 1.08 }), 1, 0);
+  add(kit.text({
+    ...copy, name: 'title', copy: title, size: titleSize, minSize: Math.round(titleSize * minTitleShare),
+    colour: colours.text, weight: 700, lineHeight: 1.08,
+  }), 1, 0);
   if (supporting) {
     add(kit.text({ ...copy, copy: supporting, size: 38, colour: colours.mutedText, weight: 400, lineHeight: 1.3 }), 2, spacing / 2);
   }
