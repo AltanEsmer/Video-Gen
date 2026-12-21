@@ -119,3 +119,42 @@ read -r left top right bottom <<< "$(ink short "$title")"
 (( left >= 240 && right <= 479 )) || fail "In a short box the title spans columns $left to $right, outside columns 240 to 479."
 (( bottom - top >= 300 )) || fail "In a short box the title is $((bottom - top)) rows high. It was reduced more than the box needs."
 cp "$fixture/brand.json" "$film/brand.json"
+
+# Copy that cannot fit at its minimum size stops the command before the first
+# frame, with the beat and the line. Nothing is published.
+reject() {
+    local diagnostic=$1
+    shift
+    if "$@" > "$work/stdout" 2> "$work/stderr"; then
+        fail "Accepted invalid input. Expected '$diagnostic'."
+    fi
+    if [[ -s "$work/stdout" ]] || ! grep -Fq -- "$diagnostic" "$work/stderr"; then
+        cat "$work/stderr" >&2
+        fail "Expected empty stdout and diagnostic '$diagnostic'."
+    fi
+}
+
+rejected="$work/rejected.png"
+reject_edit() {
+    edit rejected "$1"
+    reject "render-film: $2" ./render-film "$film/rejected.json" preview "$rejected" --still 0
+    [[ ! -e "$rejected" ]] || fail "A rejected render published $rejected."
+}
+
+reject_edit '.beats[1].component.title = "Çekoslovakyalılaştıramadıklarımızdanmışsınız"' \
+    'Beat 2 (Long word) title "Çekoslovakyalılaştıramadıklarımızdanmışsınız" is too long for its place. It does not fit at the minimum size of 53'
+reject_edit '.beats[0].component.title += " ve her gün yeniden, hiç durmadan, aynı özenle kuruyoruz"' \
+    'Beat 1 (Long title) title "Işığı, gölgeyi ve şehrin sesini aynı karede buluşturuyoruz ve her gün yeniden, hiç durmadan, aynı özenle kuruyoruz" is too long for its place. It does not fit at the minimum size of 53'
+reject_edit '.beats[1].component.titleSize = 150' \
+    'Beat 2 (Long word) title "Sürdürülebilirliğimiz" is too long for its place. It does not fit at the minimum size of 90'
+reject_edit '.beats[0].component.label = "DİJİTAL ÜRÜN TASARIMI, YAZILIM GELİŞTİRME VE MARKA STÜDYOSU"' \
+    'Beat 1 (Long title) label "DİJİTAL ÜRÜN TASARIMI, YAZILIM GELİŞTİRME VE MARKA STÜDYOSU" is too long for its place. It does not fit at the minimum size of 22'
+reject_edit '.beats[2].component.supporting = ([range(12)] | map("Bu satır kutusuna sığmayacak kadar uzun.") | join(" "))' \
+    'Beat 3 (Turkish letters) supporting "Bu satır kutusuna sığmayacak kadar uzun. Bu satır'
+
+# A whole cut is refused in the same way, and leaves nothing beside its output path.
+edit rejected '.beats[2].component.title = "Çekoslovakyalılaştıramadıklarımızdanmışsınız"'
+mkdir "$work/cut"
+reject 'render-film: Beat 3 (Turkish letters) title "Çekoslovakyalılaştıramadıklarımızdanmışsınız" is too long for its place' \
+    ./render-film "$film/rejected.json" preview "$work/cut/cut.mp4"
+[[ -z "$(ls -A "$work/cut")" ]] || fail "A rejected cut left files behind: $(ls -A "$work/cut")"
