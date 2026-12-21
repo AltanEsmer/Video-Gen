@@ -1,0 +1,27 @@
+{
+  "film": "kit-fixture",
+  "accent": "mint",
+  "beats": [
+    {
+      "title": "Clear",
+      "duration": 2,
+      "component": {
+        "name": "headline",
+        "label": "GÜVENLİ ALAN",
+        "title": "Mesaj her zaman görünür kalır",
+        "supporting": "Platformun düğmeleri ve açıklama satırı yazının üstüne gelmez."
+      }
+    },
+    {
+      "title": "Centred",
+      "duration": 2,
+      "component": {
+        "name": "headline",
+        "label": "GÜVENLİ ALAN",
+        "title": "Ortada da aynı kural geçerli",
+        "supporting": "Yazı, biçimin güvenli alanının içinde ortalanır.",
+        "align": "center"
+      }
+    }
+  ]
+}

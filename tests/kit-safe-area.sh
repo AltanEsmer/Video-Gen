@@ -126,3 +126,53 @@ jq '.films["safe-probe"].safeArea = {"9:16": {upper: 100}}' "$work/probe-manifes
 reject 'verify-film: film.json film "safe-probe" safeArea 9:16 has unknown inset "upper"' \
     ./verify-film "$probe/hold.json" preview "$work/probe.png"
 cp "$work/probe-manifest.json" "$probe/film.json"
+
+# Whether a "left top right bottom" box lies inside the box that follows it.
+inside() {
+    local left top right bottom
+    read -r left top right bottom <<< "$1"
+    (( left >= $2 && top >= $3 && right <= $4 && bottom <= $5 ))
+}
+
+# Kit components place type inside the safe area. The fixture's headlines are
+# tall enough that centring them in the whole frame would run them under the
+# controls at the bottom of a 9:16 frame. Everything brighter than the
+# background must sit between 180 and 832 down and no nearer a side than 44.
+fixture=films/kit-fixture
+timeline="$fixture/safe-area.json"
+for beat in 1 2; do
+    still "headline-$beat" "$timeline" preview --beat "$beat" --still 1.5
+    box=$(bright_box "$work/headline-$beat.png" 720 40)
+    inside "$box" 44 180 676 832 || fail "Beat $beat draws type at $box, outside the safe area 44 180 676 832."
+done
+read -r _ top _ bottom <<< "$(bright_box "$work/headline-1.png" 720 40)"
+(( bottom - top > 384 )) || fail "The fixture headline is $((bottom - top)) high, too short to prove the safe area moved it."
+
+# The master draws the same frame one and a half times larger.
+still headline-master "$timeline" master --beat 1 --still 1.5
+box=$(bright_box "$work/headline-master.png" 1080 40)
+inside "$box" 66 270 1014 1248 || fail "The master draws type at $box, outside the safe area 66 270 1014 1248."
+
+# A film's own safe area moves the type, and no timeline changes.
+film="$work/film"
+cp -R "$fixture" "$film"
+safe_area() {
+    jq ".films[\"kit-fixture\"].safeArea = {\"9:16\": $1}" "$fixture/film.json" > "$film/film.json"
+}
+safe_area '{top: 500, right: 60, bottom: 60, left: 120}'
+for beat in 1 2; do
+    still "moved-$beat" "$film/safe-area.json" preview --beat "$beat" --still 1.5
+    box=$(bright_box "$work/moved-$beat.png" 720 40)
+    inside "$box" 120 500 660 1220 || fail "With its own safe area beat $beat draws type at $box, outside 120 500 660 1220."
+done
+cmp -s "$timeline" "$film/safe-area.json" || fail 'The safe-area override changed the timeline.'
+
+# Type also keeps the brand kit's margin of two spacing units of 24, so a
+# film that clears its insets still does not set type against the frame edge.
+safe_area '{top: 0, right: 0, bottom: 0, left: 0}'
+still open "$film/safe-area.json" preview --beat 1 --still 1.5
+read -r left top right bottom <<< "$(bright_box "$work/open.png" 720 40)"
+(( left >= 48 && left <= 50 )) || fail "Without insets the headline starts $left from the left edge. Expected the margin of 48."
+(( top + bottom >= 1270 && top + bottom <= 1290 )) ||
+    fail "Without insets the headline spans rows $top to $bottom and is not centred in the frame."
+cp "$fixture/film.json" "$film/film.json"
