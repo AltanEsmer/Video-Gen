@@ -58,7 +58,7 @@ Not built yet.
 
 `"name": "device-frame"`
 
-A phone or a browser window that holds an image, with an optional caption under it. The device is as large as the frame allows inside its margins and is centred with its caption. It fades in while it rises two spacing units into place, and the caption follows.
+A phone or a browser window that holds an image, with an optional caption under it. The device is as large as the [safe area](#safe-area) allows and is centred in it with its caption. It fades in while it rises two spacing units into place, and the caption follows.
 
 | Setting | Type | Range | Default |
 | --- | --- | --- | --- |
@@ -93,7 +93,7 @@ From the brand kit it reads the text colour for the title, the muted text colour
 
 `"name": "image-panel"`
 
-An image on a panel in the surface colour, with an optional caption under it. The image sits one spacing unit inside the panel, and both have the brand kit's corner radius. The panel is as wide as the frame allows inside its margins, or as tall when the shape is narrow, and is centred with its caption. It fades in while it rises two spacing units into place, and the caption follows.
+An image on a panel in the surface colour, with an optional caption under it. The image sits one spacing unit inside the panel, and both have the brand kit's corner radius. The panel is as wide as the [safe area](#safe-area) allows, or as tall when the shape is narrow, and is centred in it with its caption. It fades in while it rises two spacing units into place, and the caption follows.
 
 | Setting | Type | Range | Default |
 | --- | --- | --- | --- |
