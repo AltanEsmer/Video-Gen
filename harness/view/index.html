@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <title>Video-Gen fixed clock</title>
+  <style>
+    body { margin: 0; background: #222; color: white; font: 16px system-ui, sans-serif; }
+    canvas { display: block; }
+    body.live { display: grid; justify-items: center; gap: 12px; }
+    .live canvas { width: auto; height: auto; max-width: 100vw; max-height: calc(100dvh - 90px); }
+    label { display: inline-flex; gap: 8px; align-items: center; }
+    input { width: 7em; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <body>
+    <script type="module" src="/harness/view/clock.mjs"></script>
+  </body>
+</html>

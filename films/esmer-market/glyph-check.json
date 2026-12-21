@@ -1,0 +1,16 @@
+{
+  "film": "esmer-market",
+  "assets": {
+    "logo": "logo/original.png",
+    "fontLatin": "fonts/noto-sans-latin.woff2",
+    "fontLatinExtended": "fonts/noto-sans-latin-ext.woff2"
+  },
+  "beats": [
+    {
+      "title": "Logo end card",
+      "duration": 3,
+      "motion": { "name": "follow-through", "damping": 15, "frequency": 3.3422538049298023 },
+      "text": ["İyi akşamlar, Yeni Boğaziçi", "Her gece 01:00’e kadar açık", "Çemberden önce, Esmer Market."]
+    }
+  ]
+}

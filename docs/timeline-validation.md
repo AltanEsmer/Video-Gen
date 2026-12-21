@@ -1,0 +1,26 @@
+# Timeline validation
+
+Before drawing, `render-film` checks the saved timeline. Give each beat a
+nonempty title and at least one frame of duration at 30 fps. Durations round
+to whole frames and the combined cut can run up to 15 seconds. If present,
+on-screen text is an array of strings and motion must name a supported
+curve with settings within its documented ranges.
+
+Each cue's `time` is measured in seconds from the start of its beat. Time
+zero is valid. The timestamp must precede the end of the beat, and its
+rounded frame must belong to that beat.
+
+Store `credits.json` beside the timeline with an `assets` array. Use an empty
+array for a film without assets. Each credit records a relative `path`,
+`author`, `source`, and `licence`. Use `Original`, `CC0-1.0`, or a supported
+`CC-BY` version for artwork and sound. Font files can use `OFL-1.1` with
+a relative `licenceFile` pointing to the retained licence. The command
+checks that all credited files are present and that the timeline's assets
+are represented in the credits. Confirm the source and licence terms when
+collecting the assets.
+
+Choose a fresh output path in an existing directory. Invalid inputs
+produce an error on standard error and leave standard output empty. An
+existing cut is preserved.
+
+Run the command-level checks with `./tests/validate-film.sh`.
