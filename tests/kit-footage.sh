@@ -197,7 +197,7 @@ reject_edit '.assets.screen = "images/screen.png" | .beats[0].component.image = 
 reject_edit '.beats[0].component.start = -1' \
     'Beat 1 (Recording) component device-frame setting "start" must be between 0 and 36000'
 reject_edit '.assets.screen = "images/screen.png" | del(.beats[0].component.footage)' \
-    'Beat 1 (Recording) component device-frame slot "image" has no asset. The master profile needs one' master
+    'Beat 1 (Recording) component device-frame slot "image or footage" has no asset. The master profile needs one' master
 
 # A recording is an asset like any other: it needs a credit.
 jq 'del(.assets[] | select(.path == "footage/demo.mp4"))' "$film/credits.json" > "$film/credits.next"

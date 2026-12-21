@@ -500,7 +500,6 @@ still "$film/pushed.json" preview --beat 2 --still 0.1
 pushed=$(lit)
 about "$(echo "$pushed" | cut -d' ' -f1)" '48-250' || fail "A push moved the marker: lit segments are '$pushed'."
 (( $(echo "$pushed" | wc -w) <= 2 )) || fail "A push drew the marker twice or split it: lit segments are '$pushed'."
-about "$(echo "$pushed" | cut -d' ' -f2)" "$(echo "$pushed" | cut -d' ' -f2 | cut -d- -f1)-$(echo "$pushed" | cut -d' ' -f2 | cut -d- -f2)" || true
 (( $(echo "$pushed" | wc -w) == 2 )) || fail "During a push the incoming beat's segment is not filling: lit segments are '$pushed'."
 
 # Invalid marker settings are rejected before drawing, and so is a marker in
