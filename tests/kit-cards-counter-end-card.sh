@@ -490,6 +490,15 @@ still "$film/bottom.json" preview --beat 2 --still 2
 [[ -z "$(lit)" ]] || fail 'A progress marker at the bottom is drawn at the top.'
 about "$(lit 828)" '48-250 259-461' || fail "At the bottom the lit segments are $(lit 828)."
 
+# The marker is part of each beat's picture, so a transition carries it with
+# the beat. A tenth of a second into a push that takes the
+# incoming beat in from the right, the outgoing beat's marker, which was last
+# seen with its first segment lit, has moved left of the content box.
+jq '.beats[1].transition = {"name": "push", "duration": 0.5}' "$timeline" > "$film/pushed.json"
+still "$film/pushed.json" preview --beat 2 --still 0.1
+first=$(lit | cut -d- -f1)
+[[ -n "$first" ]] && (( first < 30 )) || fail "The marker did not travel with the beat in a push transition: lit segments are '$(lit)'."
+
 # Invalid marker settings are rejected before drawing, and so is a marker in
 # a film folder without a brand kit.
 reject_edit '.progressMarker = true' 'Timeline progressMarker must be an object of settings'
