@@ -67,7 +67,7 @@ async function validateComponents(beats, context) {
 async function validateProgressMarker(values) {
   if (values === undefined) return;
   if (!isRecord(values)) throw new Error('Timeline progressMarker must be an object of settings');
-  const { settings } = await loadModule(componentFolder, 'progress-marker');
+  const { settings } = await import('./view/kit/progress-marker.mjs');
   const problem = validateSettings(settings, values);
   if (problem) throw new Error(`Timeline progressMarker ${problem}`);
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { choice } from '../settings.mjs';
+import { choice } from './settings.mjs';
 
 export const settings = {
   position: choice(['top', 'bottom'], 'top'),

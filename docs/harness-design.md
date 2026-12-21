@@ -228,7 +228,7 @@ export async function createFilm(settings) {
 
 **Adding a component.** A component is one module in `harness/view/kit/components/`, named as beats name it. It exports its `settings`, declared with the kinds in `harness/view/kit/settings.mjs`, and `create(kit, settings, beat)`, which returns `{ object, update(context) }` or a promise of it when the component loads an image. A kind's `check(value, context)` receives the timeline's `assets` by name and whether the render is for `delivery`, and a kind marked `slot: true` may be left out of a template. `create` runs for every beat before the first frame, so it measures its copy there and throws when the content cannot be drawn. The kit adds the beat's label to the error. `update` receives the clock's draw context. The module is also loaded by the command to check settings, so it must not touch the page when it is imported. Add the component's entry to the component reference in the same change.
 
-A film's own scene draws the progress marker by building it from `harness/view/kit/components/progress-marker.mjs` with the settings it received. The marker returns the `content` box that is left beside it, and the scene gives that box to the kit before it builds the beats' components.
+A film's own scene draws the progress marker by building it from `harness/view/kit/progress-marker.mjs` with the settings it received. The marker returns the `content` box that is left beside it, and the scene gives that box to the kit before it builds the beats' components.
 
 A component made of several shapes fades as one with `fade(object, opacity)` from `harness/view/kit/fade.mjs`.
 

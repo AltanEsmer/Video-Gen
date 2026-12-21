@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import * as progressMarker from './components/progress-marker.mjs';
+import * as progressMarker from './progress-marker.mjs';
 import { createKit } from './kit.mjs';
 import { resolveSettings } from './settings.mjs';
 import { createTransitions } from './transitions.mjs';

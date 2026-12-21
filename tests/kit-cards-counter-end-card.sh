@@ -205,11 +205,11 @@ reject_edit '.beats[0].component.cards[1] = "Yazılım"' 'Beat 1 (Services) comp
 reject_edit 'del(.beats[0].component.cards[2].title)' 'Beat 1 (Services) component card-row setting "cards" card 3 title must be a nonempty string'
 reject_edit '.beats[0].component.cards[0].body = ""' 'Beat 1 (Services) component card-row setting "cards" card 1 body must be a nonempty string'
 reject_edit '.beats[0].component.cards[0].colour = "#ff0000"' 'Beat 1 (Services) component card-row setting "cards" card 1 has unknown setting "colour"'
-reject_edit '.beats[0].component.layout = "grid"' 'Beat 1 (Services) component card-row setting "layout" must be one of auto, row, column'
+reject_edit '.beats[0].component.layout = "stack"' 'Beat 1 (Services) component card-row setting "layout" must be one of auto, row, column, grid'
 reject_edit '.beats[0].component.icon = "star"' 'Beat 1 (Services) component card-row has unknown setting "icon"'
 long='Bu kart, çerçevenin ayırdığı yere sığmayacak kadar uzun bir açıklama taşıyor ve satırları alt alta diziliyor.'
 reject_edit ".beats[0].component.cards |= (. + [.[0]] | map(.body = \"$long $long\"))" \
-    'Beat 1 (Services) component card-row is '
+    'Beat 1 (Services) card 1 body "Bu kart'
 
 # How far the shapes in the text colour of two pictures differ, as a share in thousandths
 # of the pixels that are bright in either. Each picture is cropped to its
@@ -388,7 +388,7 @@ reject_edit '.beats[1].component.notation = "1,234"' \
 reject_edit '.beats[1].component.size = 400' 'Beat 2 (Result) component stat-counter setting "size" must be between 80 and 320'
 reject_edit '.beats[1].component.suffix = ""' 'Beat 2 (Result) component stat-counter setting "suffix" must be a nonempty string'
 reject_edit '.beats[1].component.from = 100' 'Beat 2 (Result) component stat-counter has unknown setting "from"'
-reject_edit '.beats[1].component.value = 123456789' 'Beat 2 (Result) component stat-counter is '
+reject_edit '.beats[1].component.value = 123456789 | .beats[1].component.size = 320' 'Beat 2 (Result) component stat-counter is '
 
 # The logo end card shows the logo file that the brand kit names. With a flat
 # magenta mark of two to one in its place, a logo 300 units wide covers
@@ -476,9 +476,10 @@ about "$(lit)" '48-250 259-461' || fail "When the brand kit motion ends the lit 
 # The marker takes its line and one spacing unit from the content box, so the
 # component of a beat sits 15 rows lower than without it, and a timeline
 # without the setting has no marker.
-still "$timeline" preview --beat 1 --still 2
+jq 'del(.beats[0].component.title) | .beats[0].component.cards |= .[0:2]' "$timeline" > "$film/two.json"
+still "$film/two.json" preview --beat 1 --still 2
 with=$(measure runs "$picture" column 660 1b2430 | cut -d- -f1)
-jq 'del(.progressMarker)' "$timeline" > "$film/unmarked.json"
+jq 'del(.progressMarker)' "$film/two.json" > "$film/unmarked.json"
 still "$film/unmarked.json" preview --beat 1 --still 2
 without=$(measure runs "$picture" column 660 1b2430 | cut -d- -f1)
 [[ -z "$(lit)" ]] || fail 'A timeline that does not turn the progress marker on shows one.'

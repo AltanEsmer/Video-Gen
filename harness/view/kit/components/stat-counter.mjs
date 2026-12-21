@@ -57,20 +57,36 @@ export function create(kit, { value, prefix, suffix, label, countDuration, notat
   const decimals = decimalsOf(value);
   const scale = 10 ** decimals;
   const final = write(Math.round(value * scale), decimals, notations[notation]);
-  const type = { size, colour: colours.text, weight: 700, lineHeight: 1 };
   const measure = document.createElement('canvas').getContext('2d');
-  measure.font = kit.font(type.weight, size);
-  const widthOf = copy => measure.measureText(copy).width;
+  const widthOf = (copy, at) => {
+    measure.font = kit.font(700, at);
+    return measure.measureText(copy).width;
+  };
+  // The width of the whole number at a size: the places of the final value
+  // are as wide as the widest digit, and the marks and affixes are their own.
+  const widthAt = at => {
+    const digitWidth = Math.max(...'0123456789'.split('').map(digit => widthOf(digit, at)));
+    return [...final].reduce((sum, character) => sum + (/\d/.test(character) ? digitWidth : widthOf(character, at)), 0)
+      + (prefix ? widthOf(prefix, at) : 0) + (suffix ? widthOf(suffix, at) : 0);
+  };
+  // The number comes down from its size to 60 % of it to fit the content box.
+  const smallest = Math.round(size * 0.6);
+  let drawn = size;
+  while (drawn > smallest && widthAt(drawn) > content.width) drawn -= 2;
+  drawn = Math.max(drawn, smallest);
+  const type = { size: drawn, colour: colours.text, weight: 700, lineHeight: 1 };
+  measure.font = kit.font(type.weight, drawn);
+  const widthOfDrawn = copy => measure.measureText(copy).width;
   const snap = length => Math.round(length * density) / density;
 
   // One drawing of each digit, shared by every place that shows it.
-  const digitWidth = Math.max(...'0123456789'.split('').map(widthOf));
+  const digitWidth = Math.max(...'0123456789'.split('').map(widthOfDrawn));
   const digits = '0123456789'.split('').map(digit => kit.text({ ...type, copy: digit, width: digitWidth, align: 'center' }));
   const row = new THREE.Group();
   const fixed = copy => {
-    const part = kit.text({ ...type, copy, width: widthOf(copy) + 1 });
+    const part = kit.text({ ...type, copy, width: widthOfDrawn(copy) + 1 });
     row.add(part.object);
-    return { ...part, advance: widthOf(copy) };
+    return { ...part, advance: widthOfDrawn(copy) };
   };
   const before = prefix ? fixed(prefix) : null;
   const after = suffix ? fixed(suffix) : null;
@@ -89,7 +105,7 @@ export function create(kit, { value, prefix, suffix, label, countDuration, notat
   });
   const width = (before?.advance ?? 0) + right + (after?.advance ?? 0);
   if (width > content.width) {
-    throw new Error(`component stat-counter is ${Math.ceil(width - content.width)} units wider than the frame allows. Reduce setting "size"`);
+    throw new Error(`component stat-counter is ${Math.ceil(width - content.width)} units wider than the frame allows even at 60 % of its size. Reduce setting "size"`);
   }
 
   const group = new THREE.Group();
@@ -97,7 +113,7 @@ export function create(kit, { value, prefix, suffix, label, countDuration, notat
   let height = digits[0].height;
   let caption = null;
   if (label) {
-    caption = kit.text({ copy: label, size: 38, colour: colours.mutedText, width: content.width, weight: 400, lineHeight: 1.3, align: 'center' });
+    caption = kit.text({ name: 'label', copy: label, size: 38, minSize: 28, maxLines: 2, colour: colours.mutedText, width: content.width, weight: 400, lineHeight: 1.3, align: 'center' });
     group.add(caption.object);
     height += spacing / 2 + caption.height;
   }
@@ -123,11 +139,11 @@ export function create(kit, { value, prefix, suffix, label, countDuration, notat
     });
     if (before) kit.place(before.object, snap(start + places[hidden].left - before.advance), 0);
 
-    const arrived = kit.entry(context, 0);
+    const arrived = kit.entry(context, 0, 2);
     kit.place(row, 0, top + (1 - arrived) * rise);
     fade(row, arrived);
     if (caption) {
-      const captionArrived = kit.entry(context, 1);
+      const captionArrived = kit.entry(context, 1, 2);
       kit.place(caption.object, content.x, top + digits[0].height + spacing / 2 + (1 - captionArrived) * rise);
       fade(caption.object, captionArrived);
     }

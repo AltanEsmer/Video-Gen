@@ -87,13 +87,15 @@ Two to four cards on the surface colour, each with a short accent rule, a title 
 | `cards[].title` | Text | Nonempty | Required |
 | `cards[].body` | Text | Nonempty | No body |
 | `title` | Text | Nonempty | No title |
-| `layout` | Choice | `auto`, `row`, `column` | `auto` |
+| `layout` | Choice | `auto`, `row`, `column`, `grid` | `auto` |
 
-In a `column` the cards stand one below the other at the full width of the content box. In a `row` they stand side by side and share that width. `auto` takes a row when the content box is more than a quarter wider than it is tall, and a column otherwise, which is the case at 9:16 with or without the progress marker. All cards take the height of the tallest one. The command rejects a card row that is taller than the content box.
+The row arranges itself to fit the content box. A `column` stands the cards one below the other at the full width of the box, a `row` stands them side by side, and a `grid` sets them in two columns. `auto` prefers a row when the box is more than a quarter wider than it is tall, and a column otherwise, with the grid between them. It takes the first preferred arrangement that fits at 80 % of full size or more, and otherwise the arrangement that keeps the most size. All cards take the height of the tallest one.
 
-The cards enter with the vocabulary's `stagger` motion at the brand kit's stagger delay, over the brand kit's motion duration. The brand kit's entry motion does not apply to this component. A beat's own `motion` replaces the stagger, as for any component.
+Copy comes down in size to make the row fit. The row's title, the cards' titles and bodies, and the padding and gaps all come down together in steps of 5 % to 60 % of their full size. Below that the command refuses the row. A row title and a card title keep to two lines and a body to three, and a word wider than its card is refused with an error that names the card, such as `Beat 1 (Services) card 2 body "…" is too long for its place`. A row that is too tall even at 60 % is refused with `component card-row is N units taller than the frame allows`. Two, three or four cards with titles and one-line bodies under a row title fit the content box of every format, with the progress marker on.
 
-The row's title is 56 units high, a card's title 40 and its body 28. A card has one spacing unit of padding, and one spacing unit separates the cards.
+The cards enter with the vocabulary's `stagger` motion at the brand kit's stagger delay, over the brand kit's motion duration. The brand kit's entry motion does not apply to this component. A beat's own `motion` replaces the stagger, as for any component. Every part is fully in when the entry ends: when the delay times the number of parts would pass the end of the entry, the delay is shortened so that the last part starts at nine tenths of the entry at the latest.
+
+Full sizes are 56 units for the row's title, 40 for a card's title and 28 for its body. A card has one spacing unit of padding, and one spacing unit separates the cards.
 
 From the brand kit it reads the surface colour for the cards, the text colour for titles, the muted text colour for bodies, the timeline's accent for the rules, the spacing unit, the corner radius, the fonts and the motion style.
 
@@ -169,7 +171,7 @@ The brand kit's logo over an accent rule, a call to action and a supporting line
 
 The entry ends with the brand kit's motion duration, and from then to the end of the beat no pixel changes, so the card can be read. The command rejects a beat that leaves less than 1 second of that stillness. With a brand kit that enters in 0.8 seconds, the beat must last at least 1.8 seconds.
 
-The call to action is 56 units high and the supporting line is 34. The command rejects a card that is taller than the content box. The logo file needs a width and a height of its own, which an SVG gives with its `width` and `height` attributes.
+The call to action is 56 units high and comes down to 40 before it is refused, in up to three lines. The supporting line is 34, down to 26, in up to two lines. A long call to action shrinks first, and the command refuses one that does not fit at 40 with an error that names `callToAction`. It rejects a card whose logo leaves no room for the call to action, so reduce `logoWidth`. The logo file needs a width and a height of its own, which an SVG gives with its `width` and `height` attributes.
 
 From the brand kit it reads the logo, the text colour for the call to action, the muted text colour for the supporting line, the timeline's accent for the rule, the spacing unit, the fonts and the motion style.
 
@@ -177,7 +179,7 @@ From the brand kit it reads the logo, the text colour for the call to action, th
 
 A line of one segment for each beat, along the top or the bottom of the content box. The segments up to the beat that is playing are in the accent, and the rest are in the muted text colour at a third of its strength. The segment of the beat that is playing fills from the left with the brand kit's entry motion, over the brand kit's motion duration, and then holds until the next beat.
 
-The marker shows on every beat, so a beat does not name it. The timeline turns it on with a top-level `progressMarker` object of settings. An empty object takes the defaults.
+The marker shows on every beat, so a beat does not name it, and naming it as a component is refused as an unknown component. The timeline turns it on with a top-level `progressMarker` object of settings. An empty object takes the defaults.
 
 ```json
 {
@@ -219,9 +221,9 @@ The count starts with the beat and takes `countDuration`. It follows `ease-out-c
 
 Each `notation` is named by how it writes one thousand two hundred and thirty-four and a half: the mark between thousands, if any, and the decimal mark.
 
-Every digit has a place of one width, the width of the widest digit in the font. The places are set out for the final value and filled from the right, so the digits, the marks and the suffix stay where they are while the number grows. A prefix stays against the first digit that is showing. The command rejects a number that is wider than the content box at its `size`.
+Every digit has a place of one width, the width of the widest digit in the font. The places are set out for the final value and filled from the right, so the digits, the marks and the suffix stay where they are while the number grows. A prefix stays against the first digit that is showing. The number comes down from its `size` to 60 % of it when it is wider than the content box, and the command rejects one that is wider even then.
 
-The label is 38 units high.
+The label is 38 units high, down to 28, in up to two lines.
 
 From the brand kit it reads the text colour for the number, the muted text colour for the label, the spacing unit, the fonts and the motion style.
 
