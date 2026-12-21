@@ -149,3 +149,69 @@ measure part push-top crossfade 0 640 720 1280 0 -640 || fail 'Halfway through a
 still wipe-bottom "$film/edges.json" preview --beat 4 --still "$(frame 7)"
 measure part wipe-bottom wipe 0 640 720 1280 0 0 || fail 'Halfway through a wipe from the bottom the incoming beat is not uncovered below.'
 measure part wipe-bottom push 0 0 720 640 0 0 || fail 'Halfway through a wipe from the bottom the outgoing beat is not left above.'
+
+# A transition takes its time from the incoming beat, so the film is the
+# same length with and without it.
+cut="$work/transitions.mp4"
+[[ "$(./render-film "$timeline" preview "$cut")" == "$cut" ]] || fail 'The fixture did not render a preview.'
+plain="$work/cuts.mp4"
+[[ "$(./render-film "$film/cuts.json" preview "$plain")" == "$plain" ]] || fail 'The fixture did not render without transitions.'
+for film_cut in "$cut" "$plain"; do
+    [[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=duration,nb_frames -of csv=p=0 "$film_cut")" == 6.000000,180 ]] ||
+        fail "$film_cut is not 180 frames long."
+done
+[[ "$(./verify-film "$timeline" preview "$cut" 2>/dev/null)" == "$cut" ]] || fail 'The preview did not verify.'
+
+# Invalid transitions are rejected before drawing with the beat's label.
+reject() {
+    local diagnostic=$1
+    shift
+    if "$@" > "$work/stdout" 2> "$work/stderr"; then
+        fail "Accepted invalid input. Expected '$diagnostic'."
+    fi
+    if [[ -s "$work/stdout" ]] || ! grep -Fq -- "$diagnostic" "$work/stderr"; then
+        cat "$work/stderr" >&2
+        fail "Expected empty stdout and diagnostic '$diagnostic'."
+    fi
+}
+
+rejected="$work/rejected.png"
+reject_edit() {
+    jq "$1" "$timeline" > "$film/edit.json"
+    reject "render-film: $2" ./render-film "$film/edit.json" preview "$rejected" --still 0
+    [[ ! -e "$rejected" ]] || fail "A rejected render published $rejected."
+}
+
+# Nothing comes before the first beat, and a transition fits inside its beat.
+reject_edit '.beats[0].transition = {name: "crossfade", duration: 0.5}' \
+    'Beat 1 (Open) is the first beat, so no transition can bring it in'
+reject_edit '.beats[1].transition.duration = 1.6' \
+    'Beat 2 (Crossfade) transition crossfade lasts 1.6 seconds, longer than its beat of 1.5 seconds'
+reject_edit '.beats[2].duration = 0.4' \
+    'Beat 3 (Push) transition push lasts 0.5 seconds, longer than its beat of 0.4 seconds'
+reject_edit '.beats[1].transition = "crossfade"' 'Beat 2 (Crossfade) transition must be an object with a name'
+reject_edit '.beats[1].transition.name = "dissolve"' 'Beat 2 (Crossfade) has unknown transition "dissolve"'
+reject_edit '.beats[1].transition.name = "../transitions"' 'Beat 2 (Crossfade) has unknown transition "../transitions"'
+reject_edit 'del(.beats[1].transition.duration)' 'Beat 2 (Crossfade) transition crossfade requires a duration'
+for duration in 0 -0.5 '"short"'; do
+    reject_edit ".beats[3].transition.duration = $duration" 'Beat 4 (Wipe) transition wipe duration must be positive'
+done
+reject_edit '.beats[3].transition.duration = 0.01' 'Beat 4 (Wipe) transition wipe duration must be at least one frame'
+reject_edit '.beats[1].transition.motion = {name: "bounce"}' 'Beat 2 (Crossfade) transition crossfade has unknown motion "bounce"'
+reject_edit '.beats[2].transition.motion = {name: "overshoot", amount: 4}' \
+    'Beat 3 (Push) transition push motion overshoot parameter "amount" must be between 0 and 3'
+reject_edit '.beats[2].transition.motion = "linear"' 'Beat 3 (Push) transition push motion must be an object with a name'
+reject_edit '.beats[2].transition.from = "middle"' \
+    'Beat 3 (Push) transition push setting "from" must be one of left, right, top, bottom'
+reject_edit '.beats[1].transition.from = "left"' 'Beat 2 (Crossfade) transition crossfade has unknown setting "from"'
+reject_edit '.beats[3].transition.softness = 0.2' 'Beat 4 (Wipe) transition wipe has unknown setting "softness"'
+reject_edit '.beats[1].transition = {name: "cut", duration: 0.5}' 'Beat 2 (Crossfade) transition cut has unknown setting "duration"'
+jq '.beats[1].transition.name = "dissolve"' "$timeline" > "$film/edit.json"
+reject 'verify-film: Beat 2 (Crossfade) has unknown transition "dissolve"' ./verify-film "$film/edit.json" preview "$cut"
+
+# A cut is the default and may be named, on the first beat too. A
+# transition may last as long as its beat.
+jq '.beats[0].transition = {name: "cut"} | .beats[1].transition = {name: "cut"} | .beats[2].transition.duration = 1.5' \
+    "$timeline" > "$film/named-cut.json"
+still named-cut "$film/named-cut.json" preview --beat 2 --still "$(frame 7)"
+same named-cut crossfade || fail 'A beat that names a cut does not come in on a cut.'

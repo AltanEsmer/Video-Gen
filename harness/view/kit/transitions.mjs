@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { sampleMotion } from '../motion.mjs';
-import { choice, resolveSettings } from './settings.mjs';
+import { sampleMotion, validateMotion } from '../motion.mjs';
+import { choice, resolveSettings, validateSettings } from './settings.mjs';
 
 // A transition is a module in the transitions folder, named as beats name
 // it. It exports its own settings, its default motion and a GLSL function
@@ -19,6 +19,28 @@ export const side = name => new THREE.Vector2(...sides[name]);
 // The frames a transition takes from the start of its beat.
 export function transitionFrames(transition, fps) {
   return Math.round(transition.duration * fps);
+}
+
+// The problem with the transition that brings a beat in, or null. The
+// caller adds the beat's label. Every drawn transition takes a duration in
+// seconds and may name a motion, and a cut takes neither.
+export function validateTransition(module, transition, beat, fps) {
+  const { name } = transition;
+  if (!module.fragment) {
+    const problem = validateSettings(module.settings, transition);
+    return problem && `transition ${name} ${problem}`;
+  }
+  if (beat.startFrame === 0) return 'is the first beat, so no transition can bring it in';
+
+  const { duration, motion, ...own } = transition;
+  if (duration === undefined) return `transition ${name} requires a duration`;
+  if (!Number.isFinite(duration) || duration <= 0) return `transition ${name} duration must be positive`;
+  if (transitionFrames(transition, fps) < 1) return `transition ${name} duration must be at least one frame`;
+  if (duration > beat.duration) {
+    return `transition ${name} lasts ${duration} seconds, longer than its beat of ${beat.duration} seconds`;
+  }
+  const problem = validateMotion(motion) ?? validateSettings(module.settings, own);
+  return problem && `transition ${name} ${problem}`;
 }
 
 const vertexShader = `
