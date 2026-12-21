@@ -1,0 +1,8 @@
+{
+  "films": {
+    "kit-fixture": {
+      "scene": "kit:standard",
+      "formats": ["9:16", "4:5", "1:1", "16:9"]
+    }
+  }
+}

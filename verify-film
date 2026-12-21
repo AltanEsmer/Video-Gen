@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { getPicture } from './harness/formats.mjs';
 import { getProfile } from './harness/profiles.mjs';
 import { getFrameRange, readTimeline } from './harness/timeline.mjs';
 import { prepareSound, verifySound } from './harness/sound.mjs';
@@ -9,21 +10,27 @@ import { verify } from './harness/verify.mjs';
 try {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { beat: { type: 'string' } },
+    options: { beat: { type: 'string' }, format: { type: 'string' } },
   });
   const [input, profile, output] = positionals;
   if (positionals.length !== 3) {
-    throw new Error('Usage: verify-film TIMELINE PROFILE MP4 [--beat N]');
+    throw new Error('Usage: verify-film TIMELINE PROFILE MP4 [--format FORMAT] [--beat N]');
   }
   const settings = getProfile(profile);
-  const timeline = await readTimeline(input);
+  const timeline = await readTimeline(input, settings);
+  const picture = getPicture(settings, timeline, values.format);
   const { startFrame, frameCount } = getFrameRange(timeline, values.beat);
   const cues = prepareSound(timeline);
   const path = resolve(output);
-  verify(path, settings, frameCount);
-  const { integrated, truePeak, measured } = verifySound(path, cues, startFrame, frameCount);
+  verify(path, picture, frameCount);
+  const target = timeline.loudness;
+  const isFullCut = values.beat === undefined;
+  const { integrated, truePeak, measured } = verifySound(path, cues, startFrame, frameCount, isFullCut ? target : undefined);
   const peak = Number.isFinite(truePeak) ? truePeak.toFixed(1) : '−∞';
   console.error(`Integrated loudness ${integrated.toFixed(1)} LUFS, true peak ${peak} dBTP`);
+  if (target && !isFullCut) {
+    console.error(`Loudness target ${target.target} LUFS ± ${target.tolerance} LU applies to the full cut and was not checked for this beat`);
+  }
   for (const { id, frame, sample } of measured) {
     console.error(`Transient ${id}: frame ${frame} (sample ${sample})`);
   }

@@ -1,0 +1,13 @@
+{
+  "films": {
+    "motion-study": {
+      "scene": "scene.mjs",
+      "formats": ["9:16"]
+    },
+    "motion-study-long": {
+      "scene": "scene.mjs",
+      "formats": ["9:16"],
+      "maxDuration": 30
+    }
+  }
+}

@@ -42,6 +42,7 @@ mkdir -p renders && ./render-film films/esmer-market/cut-v1.json master renders/
 5. [Render new films with three.js](docs/adr/0005-render-new-films-with-three-js.md)
 6. [Use original and freely licensed assets](docs/adr/0006-use-original-and-freely-licensed-assets.md)
 7. [Require an independent look review](docs/adr/0007-require-an-independent-look-review.md)
+8. [Build films from a manifest, a kit and a brand kit](docs/adr/0008-build-films-from-a-manifest-a-kit-and-a-brand-kit.md)
 
 ## Render the Esmer Market end card
 
@@ -66,21 +67,36 @@ mkdir -p renders
 In the live view, enter the time in seconds to inspect that exact position on
 the clock. Close the window to end the session. Add `--beat 1` to render only
 the first beat, or combine it with `--still` to measure the still time from that
-beat's start. Beat numbers start at 1.
+beat's start. Beat numbers start at 1. Add `--guides` to a still to draw the
+[safe area](docs/harness-design.md#safe-area) over it for a look review.
 
 The end card is a harness test. Its timeline names the film and lists the
 beats in order with a `title`, `duration` in seconds and optional on-screen
-`text`. Beat durations round to whole frames. Asset paths are relative to the
+`text`. The [film manifest](docs/harness-design.md#film-manifest) in the same
+folder declares that film with its scene module, so a new film needs no change
+to the shared harness. Beat durations round to whole frames. Asset paths are relative to the
 timeline. The scene module reads the frame clock supplied by the harness. It
 keeps all artwork and drawing choices in the film folder.
 
 The preview is 720 × 1280 at 30 fps with H.264 video and a 48 kHz stereo AAC
-track. The end-card fixture has no sound cues, so the stereo track is silent.
+track. A film that declares other [formats](docs/harness-design.md#formats)
+also renders at 4:5, 1:1 or 16:9 with `--format`. The end-card fixture has no sound cues, so the stereo track is silent.
 The command stages the MP4, verifies its format and fully decodes it before
 printing its absolute path. Existing outputs are preserved.
 
+A film in an established look needs no scene module. Its manifest names the
+[kit's standard scene](docs/harness-design.md#kit), its beats name
+[components](docs/component-reference.md) and its
+[brand kit](docs/harness-design.md#brand-kit) supplies the colours, fonts and
+motion. Render the fixture with
+`./render-film films/kit-fixture/headline.json preview renders/headline.mp4`
+and run `./tests/kit-headline.sh` and `./tests/brand-kit.sh` for its checks.
+`films/kit-fixture/cards-counter-end-card.json` shows a card row, a stat
+counter and a logo end card under a progress marker, checked by
+`./tests/kit-cards-counter-end-card.sh`.
+
 Run `./tests/render-film.sh` for the end-card checks. Install `jq` for the
-validation, master profile and sound cue tests. The
+validation, film manifest, master profile and sound cue tests. The
 [timeline validation guide](docs/timeline-validation.md),
 [motion study](films/motion-study/README.md),
 [master profile guide](docs/master-profile.md) and

@@ -47,3 +47,35 @@ A still image that proposes the look of a key moment, including light, compositi
 ### Animatic
 
 A rough timed version of the storyboard for judging pacing, transitions and story before producing the finished cut.
+
+### Film manifest
+
+The declaration a film folder keeps of its own films, stating for each what draws it, which assets it requires, how long it may run and which formats it supports.
+
+### Kit
+
+The shared components and transitions that films draw from, so a film in an established look needs no drawing of its own.
+
+### Component
+
+A reusable on-screen element from the kit, such as a headline or a device frame. A beat names a component and gives it content.
+
+### Progress marker
+
+A line of one segment for each beat that shows which beat is playing. It is a timeline setting, not a component: a timeline turns it on for all its beats and the scene draws it once over the finished picture.
+
+### Brand kit
+
+The colour roles, fonts, logo, spacing and motion style saved once for a film folder. Every component takes its look from it.
+
+### Footage
+
+A recording the creator supplies, such as a screen recording of a product, that plays inside a film.
+
+### Format
+
+The shape of a cut, named by its aspect ratio: 9:16, 4:5, 1:1 or 16:9. One timeline can render in several formats.
+
+### Safe area
+
+The part of a format's frame that a platform's controls do not cover. Type and logos stay inside it.

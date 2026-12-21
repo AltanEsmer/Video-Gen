@@ -1,6 +1,11 @@
+// Frames per second of every film.
+export const FPS = 30;
+
+// How a cut is drawn. The size of the picture comes from the format: see
+// formats.mjs.
 export const profiles = new Map([
-  ['preview', { name: 'preview', width: 720, height: 1280, shutterSamples: 1 }],
-  ['master', { name: 'master', width: 1080, height: 1920, shutterSamples: 3 }],
+  ['preview', { name: 'preview', shutterSamples: 1 }],
+  ['master', { name: 'master', shutterSamples: 3 }],
 ]);
 
 export function getProfile(name) {

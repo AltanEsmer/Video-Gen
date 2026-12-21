@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { FPS } from './timeline.mjs';
+import { FPS } from './profiles.mjs';
 
 export async function encode(staged, frames, images, audio) {
   const duration = String(frames / FPS);

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { FPS } from './timeline.mjs';
+import { FPS } from './profiles.mjs';
 
 function durationMatches(stream, samples, rate) {
   const [numerator, denominator] = (stream.time_base ?? '').split('/').map(Number);
@@ -38,7 +38,7 @@ export function verify(path, profile, frames) {
     throw new Error('Expected an MP4 with one video stream and one stereo audio stream');
   }
   if (video.side_data_list?.some(data => data.side_data_type === 'Display Matrix')) {
-    throw new Error('Expected portrait picture without a display transform');
+    throw new Error('Expected a picture without a display transform');
   }
   if (video.width !== profile.width || video.height !== profile.height) {
     throw new Error(`Expected ${profile.width} × ${profile.height} ${profile.name} picture, got ${video.width} × ${video.height}`);

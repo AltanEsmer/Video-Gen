@@ -1,0 +1,26 @@
+{
+  "colours": {
+    "background": "#10151c",
+    "surface": "#1b2430",
+    "text": "#f5f1e8",
+    "mutedText": "#a8b3c2",
+    "accents": {
+      "ember": "#ff7a4d",
+      "mint": "#4fd1a5"
+    }
+  },
+  "fonts": [
+    {
+      "weight": 700,
+      "files": ["fonts/noto-sans-latin.woff2", "fonts/noto-sans-latin-ext.woff2"]
+    }
+  ],
+  "logo": "logo/mark.svg",
+  "spacing": 24,
+  "cornerRadius": 16,
+  "motion": {
+    "entry": { "name": "ease-out-cubic" },
+    "duration": 0.8,
+    "stagger": 0.15
+  }
+}
