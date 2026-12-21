@@ -56,7 +56,26 @@ An `image` setting is a slot for one of the timeline's own assets. It names the 
 }
 ```
 
-A template is a timeline that is not finished yet. It wraps placeholder copy in one pair of square brackets, such as `"title": "[Başlık]"`, and leaves out the `image` of a slot. The preview profile renders a template for review. It draws the copy with its brackets and draws an empty slot as a dashed outline with a cross through it. The master profile rejects a template before drawing and names the beat, for example `Beat 2 (Product) component device-frame slot "image" has no asset. The master profile needs one`. Copy that only contains brackets, such as `[Yeni] sürüm`, is final copy.
+A template is a timeline that is not finished yet. It wraps placeholder copy in one pair of square brackets, such as `"title": "[Başlık]"`, and leaves out the `image` or `footage` of a slot. The preview profile renders a template for review. It draws the copy with its brackets and draws an empty slot as a dashed outline with a cross through it. The master profile rejects a template before drawing and names the beat, for example `Beat 2 (Product) component device-frame slot "image" has no asset. The master profile needs one`. Copy that only contains brackets, such as `[Yeni] sürüm`, is final copy.
+
+## Footage
+
+A `footage` setting plays a screen recording in a component's screen, as the device frame's `footage` does. It names a recording in the timeline's `assets` with an `.mp4`, `.mov` or `.webm` file, and `start` says where in the recording the beat begins. The recording plays at 30 fps from that point for the length of the beat, with `fit` as for an image. The picture that the beat shows on each film frame is the same in every render, in the preview and the master.
+
+```json
+{
+  "assets": { "demo": "footage/demo.mp4" },
+  "beats": [
+    { "title": "Product", "duration": 3, "component": { "name": "device-frame", "footage": "demo", "start": 0.5 } }
+  ]
+}
+```
+
+1. A recording of another frame rate is conformed to 30 fps: each film frame shows the recording's frame nearest that time.
+2. A recording that cannot be decoded, or that ends before the beat needs it, stops the command before anything is drawn. The error names the beat, such as `Beat 2 (Product) footage "demo" is too short: the beat needs footage frames 135 to 194 at 30 fps and the recording has 150`.
+3. Sound in a recording is ignored. Add the film's sound as [sound cues](sound-cues.md).
+4. A recording is credited in `credits.json` like every other asset. The creator's own recordings are credited as `Original`.
+5. Decoding adds about 0.9 seconds of render time per second of 1080p footage, at the preview and at the master, measured on an Apple M4 Pro.
 
 ## Safe area
 
@@ -103,12 +122,14 @@ From the brand kit it reads the surface colour for the cards, the text colour fo
 
 `"name": "device-frame"`
 
-A phone or a browser window that holds an image, with an optional caption under it. The device is as large as the [safe area](#safe-area) allows and is centred in it with its caption. It fades in while it rises two spacing units into place, and the caption follows.
+A phone or a browser window that holds an image or plays a screen recording, with an optional caption under it. The device is as large as the [safe area](#safe-area) allows and is centred in it with its caption. It fades in while it rises two spacing units into place, and the caption follows.
 
 | Setting | Type | Range | Default |
 | --- | --- | --- | --- |
 | `device` | Choice | `phone`, `browser` | `phone` |
 | `image` | Image slot | The name of an image asset | Empty slot, rejected at master |
+| `footage` | Footage slot | The name of an MP4, MOV or WebM asset, not together with `image` | Empty slot, rejected at master |
+| `start` | Number | 0–36000 seconds into the recording | 0 |
 | `fit` | Choice | `cover`, `contain` | `cover` |
 | `caption` | Text | Nonempty | No caption |
 

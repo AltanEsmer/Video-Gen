@@ -105,20 +105,18 @@ export async function createTransitions(renderer, beats) {
     renderer.copyFramebufferToTexture(texture);
   }
 
-  // A transition of N frames mixes the beats on each of them and reaches
-  // neither end: frame k of the beat shows (k + 1) / (N + 1) of the way.
+  // The context of the beat that goes out, drawn at its last frame, when
+  // the output frame is one of the frames of the incoming beat's transition.
   // Whether a frame belongs to the transition is decided by the output
   // frame, so every shutter sample of a frame stays on one side of its end.
-  function draw(context, drawBeat) {
-    const { beat, beatIndex, beatTime, frame, fps } = context;
+  function outgoingOf(context) {
+    const { beat, beatIndex, frame, fps } = context;
     const transition = drawn[beatIndex];
     const frames = transition ? transitionFrames(beat.transition, fps) : 0;
-    if (frame - beat.startFrame >= frames) return drawBeat(beatIndex, context);
-
-    // The outgoing beat holds its last frame.
+    if (frame - beat.startFrame >= frames) return null;
     const outgoing = beats[beatIndex - 1];
     const last = outgoing.startFrame + outgoing.frameCount - 1;
-    capture(pictures.outgoingPicture.value, drawBeat, beatIndex - 1, {
+    return {
       ...context,
       beat: outgoing,
       beatIndex: beatIndex - 1,
@@ -126,14 +124,34 @@ export async function createTransitions(renderer, beats) {
       beatDuration: outgoing.frameCount / fps,
       frame: last,
       time: last / fps,
-    });
+    };
+  }
+
+  // A transition of N frames mixes the beats on each of them and reaches
+  // neither end: frame k of the beat shows (k + 1) / (N + 1) of the way.
+  function draw(context, drawBeat) {
+    const { beat, beatIndex, beatTime, fps } = context;
+    const outgoing = outgoingOf(context);
+    if (!outgoing) return drawBeat(beatIndex, context);
+
+    capture(pictures.outgoingPicture.value, drawBeat, outgoing.beatIndex, outgoing);
     capture(pictures.incomingPicture.value, drawBeat, beatIndex, context);
 
+    const transition = drawn[beatIndex];
+    const frames = transitionFrames(beat.transition, fps);
     const along = (beatTime * fps + 1) / (frames + 1);
     transition.material.uniforms.progress.value = Math.min(1, Math.max(0, sampleMotion(transition.motion, along)));
     quad.material = transition.material;
     renderer.render(quad, camera);
   }
 
-  return { draw };
+  // Prepares what draw will draw for a frame: the frame's beat and, during a
+  // transition, the outgoing beat at its last frame.
+  async function prepare(context, prepareBeat) {
+    const outgoing = outgoingOf(context);
+    if (outgoing) await prepareBeat(outgoing.beatIndex, outgoing);
+    await prepareBeat(context.beatIndex, context);
+  }
+
+  return { draw, prepare };
 }

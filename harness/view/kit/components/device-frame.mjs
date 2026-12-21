@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import { createImage, fit, image } from '../image.mjs';
-import { choice, text } from '../settings.mjs';
+import { createFootage, footage } from '../footage.mjs';
+import { choice, number, text } from '../settings.mjs';
 
 export const settings = {
   device: choice(['phone', 'browser'], 'phone'),
   image: image(),
+  footage: footage(),
+  start: number(0, 36000, 0),
   fit: fit(),
   caption: text({ optional: true }),
 };
@@ -72,7 +75,7 @@ const devices = { phone, browser };
 // A phone or a browser window holding an image, as large as the content box
 // allows, with an optional caption under it. The device fades in while it
 // rises into place, and the caption follows.
-export async function create(kit, { device, image: asset, fit, caption }) {
+export async function create(kit, { device, image: asset, footage: recording, start, fit, caption }, beat) {
   const { content, colours, spacing } = kit;
   const line = caption && kit.text({
     copy: caption, size: 34, colour: colours.mutedText, width: content.width, weight: 600, align: 'center', lineHeight: 1.3,
@@ -100,6 +103,11 @@ export async function create(kit, { device, image: asset, fit, caption }) {
   add(screen, outline + shape.screen.x, outline + shape.screen.y, 0.2);
   for (const part of shape.parts) add(part, outline + part.x, outline + part.y, 0.3);
 
+  // A recording is drawn into the screen frame by frame. Its frames are
+  // loaded by prepare() before each draw.
+  const playing = recording && createFootage({ asset: recording, start }, beat, kit.fps);
+  let shown = null;
+
   const group = new THREE.Group();
   group.add(body);
   if (line) group.add(line.object);
@@ -109,6 +117,11 @@ export async function create(kit, { device, image: asset, fit, caption }) {
   const rise = spacing * 2;
 
   function update(context) {
+    if (playing) {
+      const { index, source } = playing.at(context);
+      if (index !== shown) screen.show(source);
+      shown = index;
+    }
     const arrived = kit.entry(context, 0);
     kit.place(body, left, top + (1 - arrived) * rise);
     for (const material of materials) material.opacity = clamp(arrived);
@@ -119,5 +132,5 @@ export async function create(kit, { device, image: asset, fit, caption }) {
     }
   }
 
-  return { object: group, update };
+  return { object: group, update, prepare: playing && (context => playing.prepare(context)) };
 }

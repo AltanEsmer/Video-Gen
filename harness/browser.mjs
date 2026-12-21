@@ -33,7 +33,7 @@ async function findModule(name, mounts) {
   return null;
 }
 
-async function serve(route, configuration, assets, mounts) {
+async function serve(route, configuration, assets, mounts, footage) {
   const url = new URL(route.request().url());
   if (url.origin !== origin || route.request().method() !== 'GET') return route.abort();
   if (url.pathname === '/configuration.json') return route.fulfill({ json: configuration });
@@ -42,6 +42,12 @@ async function serve(route, configuration, assets, mounts) {
   }
 
   const name = decodeURIComponent(url.pathname.slice(1));
+  // Decoded footage frames: /footage/<first frame of the beat>/<frame>.png
+  // in the render's staging area.
+  if (name.startsWith('footage/')) {
+    if (!footage || !/^footage\/\d+\/\d+\.png$/.test(name)) return route.abort();
+    return route.fulfill({ path: resolve(footage, name.slice(8)), contentType: 'image/png' });
+  }
   const path = name.startsWith('assets/') && Object.hasOwn(assets, name.slice(7))
     ? assets[name.slice(7)]
     : await findModule(name, mounts);
@@ -50,8 +56,9 @@ async function serve(route, configuration, assets, mounts) {
 }
 
 // Opens the page that draws a timeline. The profile is the picture to draw:
-// a profile in the timeline's chosen format.
-export async function openFilm(timeline, profile, live = false) {
+// a profile in the timeline's chosen format. The footage directory holds the
+// decoded footage frames that the page may ask for.
+export async function openFilm(timeline, profile, live = false, footage = null) {
   const browser = await chromium.launch({ headless: !live });
   try {
     const context = await browser.newContext({
@@ -79,7 +86,7 @@ export async function openFilm(timeline, profile, live = false) {
       accent: timeline.accent,
       progressMarker: timeline.progressMarker,
     };
-    await context.route('**/*', route => serve(route, configuration, timeline.assets, mounts));
+    await context.route('**/*', route => serve(route, configuration, timeline.assets, mounts, footage));
     const page = await context.newPage();
     await page.goto(origin);
     await page.waitForFunction(() => window.filmReady || window.filmError);
@@ -97,7 +104,7 @@ export async function openFilm(timeline, profile, live = false) {
 export async function captureFrame(page, framePosition, format, guides = false) {
   const data = await page.evaluate(async ({ framePosition, format, guides }) => {
     const mark = guides && await (await import('/harness/view/guides.mjs')).createGuides();
-    window.drawFilmFrame(framePosition);
+    await window.drawFilmFrame(framePosition);
     const mime = format === 'png' ? 'image/png' : 'image/jpeg';
     const canvas = mark ? mark(window.filmCanvas) : window.filmCanvas;
     return canvas.toDataURL(mime, 0.97).split(',')[1];
