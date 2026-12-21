@@ -73,7 +73,11 @@ export async function readTimeline(path) {
     ...kit.assets,
   };
   await validateCredits(directory, assets);
-  return { directory, scene: film.scene, kitScene: film.kitScene, beats, assets, frames, ...kit.settings };
+  return {
+    directory, scene: film.scene, kitScene: film.kitScene, beats, assets, frames,
+    loudness: film.loudness,
+    ...kit.settings,
+  };
 }
 
 export function getFrameRange(timeline, beatNumber) {

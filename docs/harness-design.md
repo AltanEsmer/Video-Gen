@@ -55,6 +55,7 @@ Each film folder holds a film manifest named `film.json` beside its timelines. I
 | `validation` | No | A module with the film's own timeline rules. |
 | `requiredAssets` | No | Asset names that every timeline of the film must list. The default is none. |
 | `maxDuration` | No | The longest a timeline of the film may run, in seconds. The default is 15 and the ceiling is 60. |
+| `loudness` | No | The [loudness target](sound-cues.md#loudness-target) of the full cut: `target` in LUFS and `tolerance` in LU. The default is no target. |
 
 Module paths are relative to the film folder and must resolve to files inside it, also when reached through a link. Before drawing, the command rejects a timeline that names an undeclared film, a module outside the folder and a setting it does not know. Each error names the film.
 

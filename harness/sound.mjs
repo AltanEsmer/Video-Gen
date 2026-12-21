@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
+import { assertLoudness } from './loudness.mjs';
 import { FPS } from './timeline.mjs';
 
 export const SAMPLE_RATE = 48000;
@@ -8,6 +9,7 @@ const BYTES_PER_SAMPLE = Float32Array.BYTES_PER_ELEMENT;
 const TRANSIENT_WINDOW = 960;
 const ONSET_TOLERANCE = 48;
 const MAX_TRUE_PEAK = -1;
+const AUTOMATIC_FADE_OUT = 0.2 * SAMPLE_RATE;
 
 function floats(bytes) {
   // FFmpeg emits little-endian floats. Copy into a naturally aligned buffer.
@@ -23,6 +25,35 @@ function decodeAudio(path, samples) {
     '-af', `atrim=end_sample=${samples}`, '-f', 'f32le', 'pipe:1',
   ], { maxBuffer: samples * CHANNELS * BYTES_PER_SAMPLE + 65536 });
   return floats(pcm);
+}
+
+function fadeSamples(cue, setting, label) {
+  const seconds = cue[setting];
+  if (!Number.isFinite(seconds) || seconds < 0) {
+    throw new Error(`${label} (${cue.id}) ${setting} must be zero or a positive number of seconds`);
+  }
+  return Math.round(seconds * SAMPLE_RATE);
+}
+
+// The fades of a bed, in samples from the start of its recording. A bed plays
+// until its recording or the cut ends, and its fade-out finishes there. A bed
+// that the end of the cut interrupts fades out briefly unless it states a time.
+function bedFades(cue, label, length, interrupted) {
+  const fadeIn = cue.fadeIn === undefined ? 0 : fadeSamples(cue, 'fadeIn', label);
+  let fadeOut = interrupted ? Math.min(AUTOMATIC_FADE_OUT, Math.max(0, length - fadeIn)) : 0;
+  if (cue.fadeOut !== undefined) fadeOut = fadeSamples(cue, 'fadeOut', label);
+  if (fadeIn + fadeOut > length) {
+    throw new Error(`${label} (${cue.id}) fades take ${(fadeIn + fadeOut) / SAMPLE_RATE} s and the bed plays for only ${length / SAMPLE_RATE} s`);
+  }
+  return fadeIn || fadeOut ? { fadeIn, fadeOut, length } : undefined;
+}
+
+// A raised cosine, so a fade starts and ends without a corner in the level.
+function fadeLevel({ fadeIn, fadeOut, length }, sample) {
+  let progress = 1;
+  if (sample < fadeIn) progress = sample / fadeIn;
+  else if (sample >= length - fadeOut) progress = (length - sample) / fadeOut;
+  return 0.5 - 0.5 * Math.cos(Math.PI * progress);
 }
 
 function samplePeak(pcm) {
@@ -66,17 +97,27 @@ export function prepareSound(timeline) {
       const recording = timeline.assets[cue.asset];
       if (!recordings.has(recording)) {
         try {
-          const pcm = decodeAudio(recording, samples);
-          if (!pcm.length) throw new Error('Empty recording');
-          recordings.set(recording, pcm);
+          // One sample past the cut shows whether the recording runs on beyond it.
+          const decoded = decodeAudio(recording, samples + 1);
+          if (!decoded.length) throw new Error('Empty recording');
+          const pcm = decoded.subarray(0, samples * CHANNELS);
+          recordings.set(recording, { pcm, runsOn: decoded.length > pcm.length });
         } catch {
           throw new Error(`${label} (${cue.id}) could not decode audio asset "${cue.asset}"`);
         }
       }
-      const pcm = recordings.get(recording);
+      const { pcm, runsOn } = recordings.get(recording);
       const gain = 10 ** (gainDb / 20);
       let peakSample;
+      let fades;
+      if (cue.kind === 'bed') {
+        const remaining = samples - cue.frame * SAMPLES_PER_FRAME;
+        const length = Math.min(pcm.length / CHANNELS, remaining);
+        fades = bedFades(cue, label, length, runsOn || pcm.length / CHANNELS > remaining);
+      }
       if (cue.kind === 'transient') {
+        const fade = ['fadeIn', 'fadeOut'].find(setting => cue[setting] !== undefined);
+        if (fade) throw new Error(`${label} (${cue.id}) ${fade} applies to bed cues only`);
         const usedFrames = transientFrames.get(recording) ?? new Set();
         if (usedFrames.has(cue.frame)) {
           throw new Error(`${label} (${cue.id}) duplicates a transient from the same recording in frame ${cue.frame}`);
@@ -88,7 +129,7 @@ export function prepareSound(timeline) {
           throw new Error(`${label} (${cue.id}) transient needs an audible peak in its first frame`);
         }
       }
-      cues.push({ id: cue.id, frame: cue.frame, gain, pcm, peakSample });
+      cues.push({ id: cue.id, frame: cue.frame, gain, pcm, peakSample, fades });
     }
   }
   return cues;
@@ -96,11 +137,17 @@ export function prepareSound(timeline) {
 
 function mixPcm(cues, startFrame, frameCount) {
   const mix = new Float32Array(frameCount * SAMPLES_PER_FRAME * CHANNELS);
-  for (const { frame, pcm, gain } of cues) {
+  for (const { frame, pcm, gain, fades } of cues) {
     const offset = (frame - startFrame) * SAMPLES_PER_FRAME * CHANNELS;
     const start = Math.max(0, -offset);
     const end = Math.min(pcm.length, mix.length - offset);
-    for (let i = start; i < end; i++) mix[offset + i] += pcm[i] * gain;
+    if (fades) {
+      for (let i = start; i < end; i++) {
+        mix[offset + i] += pcm[i] * gain * fadeLevel(fades, Math.floor(i / CHANNELS));
+      }
+    } else {
+      for (let i = start; i < end; i++) mix[offset + i] += pcm[i] * gain;
+    }
   }
   return mix;
 }
@@ -200,7 +247,8 @@ function measuredOnset(decoded, residual, cue, expectedSample) {
   return { accepted: null, nearby: nearby === null ? null : nearby - template.offset + cue.peakSample };
 }
 
-export function verifySound(path, cues, startFrame, frameCount) {
+// A loudness target applies to a full cut, so pass none for a selected beat.
+export function verifySound(path, cues, startFrame, frameCount, loudness) {
   const meter = spawnSync('ffmpeg', [
     '-nostdin', '-hide_banner', '-nostats', '-v', 'info', '-i', path,
     '-map', '0:a:0', '-af', 'ebur128=peak=true:framelog=verbose', '-f', 'null', '-',
@@ -216,6 +264,7 @@ export function verifySound(path, cues, startFrame, frameCount) {
   if (truePeak > MAX_TRUE_PEAK) {
     throw new Error(`True peak ${truePeak} dBTP exceeds ${MAX_TRUE_PEAK} dBTP`);
   }
+  if (loudness) assertLoudness(integrated, loudness);
 
   const transients = cues.filter(cue => cue.peakSample !== undefined &&
     cue.frame >= startFrame && cue.frame < startFrame + frameCount);
