@@ -25,6 +25,33 @@ function decodeAudio(path, samples) {
   return floats(pcm);
 }
 
+function fadeSamples(cue, setting, label) {
+  const seconds = cue[setting] === undefined ? 0 : cue[setting];
+  if (!Number.isFinite(seconds) || seconds < 0) {
+    throw new Error(`${label} (${cue.id}) ${setting} must be zero or a positive number of seconds`);
+  }
+  return Math.round(seconds * SAMPLE_RATE);
+}
+
+// The fades of a bed, in samples from the start of its recording. A bed plays
+// until its recording or the cut ends, and its fade-out finishes there.
+function bedFades(cue, label, length) {
+  const fadeIn = fadeSamples(cue, 'fadeIn', label);
+  const fadeOut = fadeSamples(cue, 'fadeOut', label);
+  if (fadeIn + fadeOut > length) {
+    throw new Error(`${label} (${cue.id}) fades last ${(fadeIn + fadeOut) / SAMPLE_RATE} seconds, longer than the ${length / SAMPLE_RATE} seconds the bed plays`);
+  }
+  return fadeIn || fadeOut ? { fadeIn, fadeOut, length } : undefined;
+}
+
+// A raised cosine, so a fade starts and ends without a corner in the level.
+function fadeLevel({ fadeIn, fadeOut, length }, sample) {
+  let progress = 1;
+  if (sample < fadeIn) progress = sample / fadeIn;
+  else if (sample >= length - fadeOut) progress = (length - sample) / fadeOut;
+  return 0.5 - 0.5 * Math.cos(Math.PI * progress);
+}
+
 function samplePeak(pcm) {
   let index = 0;
   for (let i = 2; i < pcm.length; i += 2) {
@@ -76,6 +103,11 @@ export function prepareSound(timeline) {
       const pcm = recordings.get(recording);
       const gain = 10 ** (gainDb / 20);
       let peakSample;
+      let fades;
+      if (cue.kind === 'bed') {
+        const length = Math.min(pcm.length / CHANNELS, samples - cue.frame * SAMPLES_PER_FRAME);
+        fades = bedFades(cue, label, length);
+      }
       if (cue.kind === 'transient') {
         const usedFrames = transientFrames.get(recording) ?? new Set();
         if (usedFrames.has(cue.frame)) {
@@ -88,7 +120,7 @@ export function prepareSound(timeline) {
           throw new Error(`${label} (${cue.id}) transient needs an audible peak in its first frame`);
         }
       }
-      cues.push({ id: cue.id, frame: cue.frame, gain, pcm, peakSample });
+      cues.push({ id: cue.id, frame: cue.frame, gain, pcm, peakSample, fades });
     }
   }
   return cues;
@@ -96,11 +128,17 @@ export function prepareSound(timeline) {
 
 function mixPcm(cues, startFrame, frameCount) {
   const mix = new Float32Array(frameCount * SAMPLES_PER_FRAME * CHANNELS);
-  for (const { frame, pcm, gain } of cues) {
+  for (const { frame, pcm, gain, fades } of cues) {
     const offset = (frame - startFrame) * SAMPLES_PER_FRAME * CHANNELS;
     const start = Math.max(0, -offset);
     const end = Math.min(pcm.length, mix.length - offset);
-    for (let i = start; i < end; i++) mix[offset + i] += pcm[i] * gain;
+    if (fades) {
+      for (let i = start; i < end; i++) {
+        mix[offset + i] += pcm[i] * gain * fadeLevel(fades, Math.floor(i / CHANNELS));
+      }
+    } else {
+      for (let i = start; i < end; i++) mix[offset + i] += pcm[i] * gain;
+    }
   }
   return mix;
 }
