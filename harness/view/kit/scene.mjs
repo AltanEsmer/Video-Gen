@@ -15,14 +15,16 @@ export async function createFilm(settings) {
   scene.background = new THREE.Color(kit.colours.background);
   const camera = kit.camera();
 
-  // A progress marker is drawn over every beat, and the components lay out
-  // in the content box it leaves.
+  // The components lay out in the content box a progress marker leaves.
   const marker = settings.progressMarker
     ? progressMarker.create(kit, resolveSettings(progressMarker.settings, settings.progressMarker))
     : null;
+  // The marker is drawn once over the finished picture, also while a
+  // transition mixes two beats, and shows the beat that is coming in.
+  const overlay = new THREE.Scene();
   if (marker) {
     kit.content = marker.content;
-    scene.add(marker.object);
+    overlay.add(marker.object);
   }
 
   const layers = await Promise.all(settings.beats.map((beat, index) => kit.component(beat, index)));
@@ -37,12 +39,17 @@ export async function createFilm(settings) {
       if (layer) layer.object.visible = index === beatIndex;
     });
     layers[beatIndex]?.update(context);
-    marker?.update(context);
     renderer.render(scene, camera);
   }
 
   function draw(context) {
     transitions.draw(context, drawBeat);
+    if (!marker) return;
+    marker.update(context);
+    renderer.autoClear = false;
+    renderer.clearDepth();
+    renderer.render(overlay, camera);
+    renderer.autoClear = true;
   }
 
   // A component may prepare a frame before it is drawn, for example to load

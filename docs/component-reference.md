@@ -216,7 +216,7 @@ The marker shows on every beat, so a beat does not name it, and naming it as a c
 
 The line is a quarter of a spacing unit high, and a third of a spacing unit separates its segments. The marker takes that line and one spacing unit below or above it from the content box, so the components of all beats lay out in the rest and never touch it.
 
-The marker is drawn inside each beat's picture, so a beat's [transition](#transitions) carries it. The outgoing beat's marker, with its own last frame's fill, leaves with that beat while the incoming beat's marker, filling from its start, arrives with it, and the picture is whole again when the transition ends. A timeline needs nothing more than the `progressMarker` setting, and a beat does not name the marker or opt out of it.
+The marker is drawn once, over the finished picture, so a beat's [transition](#transitions) does not move or wipe it. During a transition it shows the incoming beat as the one playing, and that beat's segment fills from the start of the transition. A timeline needs nothing more than the `progressMarker` setting, and a beat does not name the marker or opt out of it.
 
 Before drawing, the command rejects a `progressMarker` that is not an object, an unknown setting and a value outside its range, with an error such as `Timeline progressMarker setting "position" must be one of top, bottom`.
 
