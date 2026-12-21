@@ -5,7 +5,7 @@ import { isRecord, resolveLocalFile } from './files.mjs';
 import { sampleMotion, validateMotion } from './view/motion.mjs';
 
 const manifestName = 'film.json';
-const settings = new Set(['scene', 'validation', 'requiredAssets']);
+const settings = new Set(['scene', 'validation', 'requiredAssets', 'maxDuration']);
 
 async function readManifest(directory) {
   const path = await resolveLocalFile(directory, manifestName);
@@ -59,6 +59,7 @@ export async function readFilm(directory, name) {
   return {
     scene: relative(directory, scene).split(sep).join('/'),
     requiredAssets,
+    maxDuration: film.maxDuration ?? 15,
     validate: beats => validate?.(beats, { sampleMotion, validateMotion }),
   };
 }

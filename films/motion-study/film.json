@@ -2,6 +2,10 @@
   "films": {
     "motion-study": {
       "scene": "scene.mjs"
+    },
+    "motion-study-long": {
+      "scene": "scene.mjs",
+      "maxDuration": 30
     }
   }
 }
