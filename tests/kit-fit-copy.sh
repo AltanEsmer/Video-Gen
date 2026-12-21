@@ -246,6 +246,56 @@ reject 'render-film: Beat 1 (Turkish letters) title "ğ ş İ ı" uses "ı" (U+0
 [[ ! -e "$rejected" ]] || fail "A rejected render published $rejected."
 cp "$fixture/brand.json" "$film/brand.json"
 
+# A WOFF 1 font is read like the other formats. This one is built here: a
+# character map of three ranges in a bare TrueType wrapper, stored in a WOFF
+# file with its table compressed, and again with it stored as it is.
+cat > "$work/woff.mjs" <<'JS'
+import { writeFileSync } from 'node:fs';
+import { deflateSync } from 'node:zlib';
+import { readGlyphRanges } from '/ROOT/harness/glyphs.mjs';
+
+const ranges = [[0x20, 0x7e], [0x11e, 0x11f], [0x130, 0x131]];
+const u16 = (...values) => Buffer.from(values.flatMap(value => [value >> 8, value & 255]));
+const u32 = value => Buffer.from([value >>> 24, (value >> 16) & 255, (value >> 8) & 255, value & 255]);
+const segments = [...ranges, [0xffff, 0xffff]];
+const count = segments.length;
+const subtable = Buffer.concat([
+  u16(4, 16 + count * 8, 0, count * 2, 0, 0, 0),
+  u16(...segments.map(([, end]) => end)), u16(0),
+  u16(...segments.map(([start]) => start)),
+  u16(...segments.map(([start]) => (1 - start) & 0xffff)),
+  u16(...segments.map(() => 0)),
+]);
+const cmap = Buffer.concat([u16(0, 1, 3, 1), u32(12), subtable]);
+const padded = Buffer.concat([cmap, Buffer.alloc((4 - (cmap.length % 4)) % 4)]);
+
+
+// A WOFF file of one table, which is deflated when that makes it smaller.
+function woff(table, deflated) {
+  const stored = deflated ? deflateSync(table) : table;
+  if (deflated && stored.length >= table.length) throw new Error('The table does not compress');
+  const padding = Buffer.alloc((4 - (stored.length % 4)) % 4);
+  const header = Buffer.concat([
+    Buffer.from('wOFF'), u32(0x00010000), u32(44 + 20 + stored.length + padding.length), u16(1, 0),
+    u32(12 + 16 + table.length), u16(1, 0), u32(0), u32(0), u32(0), u32(0), u32(0),
+  ]);
+  const entry = Buffer.concat([Buffer.from('cmap'), u32(64), u32(stored.length), u32(table.length), u32(0)]);
+  return Buffer.concat([header, entry, stored, padding]);
+}
+
+for (const [name, table, deflated] of [['compressed', Buffer.concat([cmap, Buffer.alloc(400)]), true], ['stored', padded, false]]) {
+  const file = `${process.argv[2]}/${name}.woff`;
+  writeFileSync(file, woff(table, deflated));
+  const found = JSON.stringify(await readGlyphRanges(file));
+  if (found !== JSON.stringify(ranges)) {
+    console.error(`The ${name} WOFF file reads as ${found}, not ${JSON.stringify(ranges)}.`);
+    process.exit(1);
+  }
+}
+JS
+sed -i.bak "s|/ROOT|$PWD|" "$work/woff.mjs"
+node "$work/woff.mjs" "$work" || fail 'A WOFF 1 font is not read for its glyphs.'
+
 # Copy typed as a letter followed by its combining mark is the same copy.
 same_picture() {
     local name
