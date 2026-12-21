@@ -158,3 +158,16 @@ mkdir "$work/cut"
 reject 'render-film: Beat 3 (Turkish letters) title "Çekoslovakyalılaştıramadıklarımızdanmışsınız" is too long for its place' \
     ./render-film "$film/rejected.json" preview "$work/cut/cut.mp4"
 [[ -z "$(ls -A "$work/cut")" ]] || fail "A rejected cut left files behind: $(ls -A "$work/cut")"
+
+# A character with no glyph in the brand kit's fonts stops the command in the
+# same way, with the beat and the character. No other font stands in for it.
+reject_edit '.beats[0].component.title = "Fikirden → yayına"' \
+    'Beat 1 (Long title) title "Fikirden → yayına" uses "→" (U+2192), which has no glyph in the brand kit'"'"'s fonts'
+reject_edit '.beats[1].component.supporting = "Çekim bitti 🎬"' \
+    'Beat 2 (Long word) supporting "Çekim bitti 🎬" uses "🎬" (U+1F3AC), which has no glyph in the brand kit'"'"'s fonts'
+reject_edit '.beats[2].component.label = "映画"' \
+    'Beat 3 (Turkish letters) label "映画" uses "映" (U+6620), which has no glyph in the brand kit'"'"'s fonts'
+edit rejected '.beats[2].component.title = "A → B"'
+reject 'render-film: Beat 3 (Turkish letters) title "A → B" uses "→" (U+2192)' \
+    ./render-film "$film/rejected.json" preview "$work/cut/cut.mp4"
+[[ -z "$(ls -A "$work/cut")" ]] || fail "A rejected cut left files behind: $(ls -A "$work/cut")"

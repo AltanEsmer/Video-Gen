@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { isRecord, resolveLocalFile } from './files.mjs';
+import { readGlyphRanges } from './glyphs.mjs';
 import { validateMotion } from './view/motion.mjs';
 
 const brandName = 'brand.json';
@@ -72,6 +73,8 @@ function checkMotion(motion) {
 // The brand kit saved in a film folder, or null when the folder has none.
 // The fonts and the logo join the timeline's assets under names that no
 // timeline can use, so they are served and checked against the credits.
+// Each font file carries the characters it has glyphs for, so the kit can
+// refuse copy that none of the brand kit's fonts can draw.
 export async function readBrandKit(directory) {
   const path = await resolveLocalFile(directory, brandName);
   if (!path) return null;
@@ -109,7 +112,8 @@ export async function readBrandKit(directory) {
     if (!Array.isArray(font.files) || font.files.length === 0) fail(`${label} files must list at least one font file`);
     const files = [];
     for (const [at, file] of font.files.entries()) {
-      files.push(await addAsset(`${label} file`, `brand.font.${font.weight}.${at}`, file));
+      const entry = await addAsset(`${label} file`, `brand.font.${font.weight}.${at}`, file);
+      files.push({ ...entry, glyphs: await readGlyphRanges(assets[entry.asset]) });
     }
     fonts.push({ weight: font.weight, files });
   }

@@ -20,6 +20,8 @@ function wrap(context, copy, width) {
   return lines;
 }
 
+const codePoint = character => `U+${character.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`;
+
 // The sizes to try: the size asked for, then a unit less at a time, then the
 // minimum itself.
 function* sizes(size, minSize) {
@@ -31,7 +33,8 @@ function* sizes(size, minSize) {
 // frame units. Copy wraps to the box's width. While a word is wider than the
 // box, or the lines are more or taller than the box holds, the size comes
 // down a unit at a time to minSize. Copy that does not fit there is an error,
-// and name says which copy it was. The plane's origin is the top left of the
+// and so is a character that the brand kit's fonts have no glyph for. The
+// error names the copy with name. The plane's origin is the top left of the
 // box, and its height runs from the first line's ascent to the last line's
 // descent. The result carries the size the copy was drawn at.
 export function createText(kit, {
@@ -42,6 +45,11 @@ export function createText(kit, {
     context.font = kit.font(weight, size);
     context.letterSpacing = `${tracking * size}px`;
   };
+  const drawn = copy.split(/\s+/).filter(Boolean).join(' ');
+  const missing = [...drawn].find(character => !kit.hasGlyph(weight, character));
+  if (missing) {
+    throw new Error(`${name} "${copy}" uses "${missing}" (${codePoint(missing)}), which has no glyph in the brand kit's fonts`);
+  }
   scratch ??= document.createElement('canvas').getContext('2d');
 
   let fitted;
