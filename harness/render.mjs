@@ -37,10 +37,14 @@ export async function main(args) {
       beat: { type: 'string' },
       still: { type: 'string' },
       live: { type: 'boolean' },
+      guides: { type: 'boolean' },
     },
   });
   if (positionals.length !== (values.live ? 2 : 3) || (values.live && (values.still || values.beat))) {
-    throw new Error('Usage: render-film TIMELINE PROFILE OUTPUT [--beat N] [--still SECONDS], or render-film TIMELINE PROFILE --live');
+    throw new Error('Usage: render-film TIMELINE PROFILE OUTPUT [--beat N] [--still SECONDS [--guides]], or render-film TIMELINE PROFILE --live');
+  }
+  if (values.guides && values.still === undefined) {
+    throw new Error('Safe-area guides are drawn on stills only. Use --guides with --still');
   }
 
   const [input, profileName, destination] = positionals;
@@ -79,7 +83,7 @@ export async function main(args) {
     const { browser, page } = await openFilm(timeline, profile);
     try {
       if (isStill) {
-        await writeFile(staged, await captureFrame(page, framePosition, 'png'));
+        await writeFile(staged, await captureFrame(page, framePosition, 'png', values.guides));
       } else {
         const audio = join(staging, 'sound.f32');
         await writeFile(audio, mixSound(cues, startFrame, frameCount));
