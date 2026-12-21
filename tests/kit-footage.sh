@@ -215,6 +215,30 @@ for signal in INT TERM; do
     [[ -z "$(ls -A "$work/stopped-$signal")" ]] || fail "A render stopped with $signal left $(ls -A "$work/stopped-$signal")."
 done
 
+# A decoded frame that is missing from the staging area surfaces as the
+# page's own "cannot be loaded" error, not as a crash with a stack trace.
+mkdir "$work/empty"
+if node --input-type=module -e '
+    import { openFilm } from "./harness/browser.mjs";
+    import { getPicture } from "./harness/formats.mjs";
+    import { getProfile } from "./harness/profiles.mjs";
+    import { readTimeline } from "./harness/timeline.mjs";
+    const profile = getProfile("preview");
+    const timeline = await readTimeline(process.argv[1], profile);
+    try {
+      const { browser } = await openFilm(timeline, getPicture(profile, timeline), false, process.argv[2]);
+      await browser.close();
+      console.log("opened");
+    } catch (error) {
+      console.log(`render-film: ${error.message}`);
+    }
+' "$film/footage.json" "$work/empty" > "$work/missing.out" 2> "$work/missing.err"; then
+    grep -Fq 'render-film: footage "demo" frame 15 cannot be loaded' "$work/missing.out" ||
+        fail "A missing footage frame did not surface as a render-film error: $(cat "$work/missing.out" "$work/missing.err")"
+else
+    fail "A missing footage frame crashed the command: $(cat "$work/missing.err")"
+fi
+
 printf 'not a recording' > "$film/footage/broken.mp4"
 credit footage/broken.mp4 "$film/credits.json"
 reject_edit '.assets.demo = "footage/broken.mp4"' 'Beat 1 (Recording) footage "demo" cannot be decoded'
