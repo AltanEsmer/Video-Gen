@@ -57,7 +57,6 @@ export async function readFilm(directory, name) {
   }
 
   return {
-    directory,
     scene: relative(directory, scene).split(sep).join('/'),
     requiredAssets,
     validate: beats => validate?.(beats, { sampleMotion, validateMotion }),
