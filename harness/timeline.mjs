@@ -68,7 +68,7 @@ export async function readTimeline(path) {
   const label = beats.map((beat, index) => `Beat ${index + 1} (${beat.title})`).join(', ');
   const assets = await resolveAssets(directory, timeline.assets === undefined ? {} : timeline.assets, film.requiredAssets, label);
   await validateCredits(directory, assets);
-  return { directory, scene: film.scene, beats, assets, frames };
+  return { directory, scene: film.scene, beats, assets, frames, loudness: film.loudness };
 }
 
 export function getFrameRange(timeline, beatNumber) {

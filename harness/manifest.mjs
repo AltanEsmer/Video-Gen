@@ -2,10 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isRecord, resolveLocalFile } from './files.mjs';
+import { readLoudness } from './loudness.mjs';
 import { sampleMotion, validateMotion } from './view/motion.mjs';
 
 const manifestName = 'film.json';
-const settings = new Set(['scene', 'validation', 'requiredAssets', 'maxDuration']);
+const settings = new Set(['scene', 'validation', 'requiredAssets', 'maxDuration', 'loudness']);
 // Seconds a film may run when its manifest states no maximum, and the most a manifest may ask for.
 const defaultMaxDuration = 15;
 const maxDurationCeiling = 60;
@@ -68,6 +69,7 @@ export async function readFilm(directory, name) {
     scene: relative(directory, scene).split(sep).join('/'),
     requiredAssets,
     maxDuration,
+    loudness: readLoudness(film.loudness, label),
     validate: beats => validate?.(beats, { sampleMotion, validateMotion }),
   };
 }
