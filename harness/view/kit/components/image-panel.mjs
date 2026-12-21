@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createImage, fit, image } from '../image.mjs';
+import { captionRoom, createImage, fit, image } from '../image.mjs';
 import { number, text } from '../settings.mjs';
 
 export const settings = {
@@ -15,10 +15,7 @@ export const settings = {
 // fades in while it rises into place, and the caption follows.
 export async function create(kit, { image: asset, fit, aspect, caption }) {
   const { content, colours, spacing, cornerRadius } = kit;
-  const line = caption && kit.text({
-    copy: caption, size: 34, colour: colours.mutedText, width: content.width, weight: 600, align: 'center', lineHeight: 1.3,
-  });
-  const room = { width: content.width, height: content.height - (line ? line.height + spacing : 0) };
+  const { line, room } = captionRoom(kit, caption);
   const height = Math.min(room.height - 2 * spacing, (room.width - 2 * spacing) / aspect);
   const picture = await createImage(kit, { asset, fit, width: height * aspect, height, radius: cornerRadius });
   const panel = kit.rect({

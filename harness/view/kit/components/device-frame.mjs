@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createImage, fit, image } from '../image.mjs';
+import { captionRoom, createImage, fit, image } from '../image.mjs';
 import { createFootage, footage } from '../footage.mjs';
 import { choice, number, text } from '../settings.mjs';
 
@@ -75,10 +75,7 @@ const devices = { phone, browser };
 // rises into place, and the caption follows.
 export async function create(kit, { device, image: asset, footage: recording, start, fit, caption }, beat) {
   const { content, colours, spacing } = kit;
-  const line = caption && kit.text({
-    copy: caption, size: 34, colour: colours.mutedText, width: content.width, weight: 600, align: 'center', lineHeight: 1.3,
-  });
-  const room = { width: content.width, height: content.height - (line ? line.height + spacing : 0) };
+  const { line, room } = captionRoom(kit, caption);
   const outline = spacing / 12;
   const shape = devices[device](kit, { width: room.width - 2 * outline, height: room.height - 2 * outline });
 

@@ -115,3 +115,13 @@ export async function createImage(kit, { asset, fit = 'cover', width, height, ra
   else showEmpty();
   return { object, width, height, show };
 }
+
+// The muted caption that a picture component puts under its picture, and the
+// room the picture has: the content box less the caption and one spacing unit.
+export function captionRoom(kit, caption) {
+  const { content, colours, spacing } = kit;
+  const line = caption && kit.text({
+    copy: caption, size: 34, colour: colours.mutedText, width: content.width, weight: 600, align: 'center', lineHeight: 1.3,
+  });
+  return { line, room: { width: content.width, height: content.height - (line ? line.height + spacing : 0) } };
+}
