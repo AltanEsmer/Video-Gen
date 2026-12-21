@@ -43,6 +43,10 @@ A character with no glyph in the brand kit's fonts stops the command in the same
 
 Both checks cover every beat of the timeline, also when the command renders one beat or a still. Nothing is published when one fails. Each component's entry lists the place and minimum size of its copy.
 
+## Safe area
+
+Every component places its type and logos inside the frame's [safe area](harness-design.md#safe-area), the part that a platform's controls do not cover, and keeps them at least two spacing units from each edge of the frame. In the 9:16 frame that box runs from 180 to 832 down. No setting moves a component outside it. A film changes the insets in its manifest.
+
 ## Card row
 
 Not built yet.
@@ -55,7 +59,7 @@ Not built yet.
 
 `"name": "headline"`
 
-A short accent rule with a label, a title and a supporting line, stacked in the middle of the frame. Copy wraps to the width of the frame inside its margins and is [fitted](#copy) to its place. The rule and label enter first, then the title, then the supporting line. Each part fades in while it rises two spacing units into place.
+A short accent rule with a label, a title and a supporting line, stacked in the middle of the safe area. Copy wraps to the width of the safe area inside the frame's margins and is [fitted](#copy) to its place. The rule and label enter first, then the title, then the supporting line. Each part fades in while it rises two spacing units into place.
 
 | Setting | Type | Range | Default |
 | --- | --- | --- | --- |
@@ -71,7 +75,7 @@ A short accent rule with a label, a title and a supporting line, stacked in the 
 | `title` | `titleSize` | 3 | Six tenths of `titleSize`, rounded |
 | `supporting` | 38 | 3 | 30 |
 
-The stack stays inside the frame's margins. When it would be taller, the title comes down in size to the height the other parts leave, to no less than its minimum.
+The stack stays inside the safe area. When it would be taller, the title comes down in size to the height the other parts leave, to no less than its minimum.
 
 From the brand kit it reads the text colour for the title, the muted text colour for the label and supporting line, the timeline's accent for the rule, the spacing unit for margins, gaps and the rise, the fonts and the motion style.
 

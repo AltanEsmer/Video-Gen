@@ -11,8 +11,8 @@ fail() {
 }
 
 # The fixture's copy is longer than its place. The headline keeps type inside
-# the frame less a margin of two spacing units of 24: columns 48 to 671 and
-# rows 48 to 1231 of the preview.
+# the 9:16 safe area and two spacing units of 24 from each side of the frame:
+# columns 48 to 671 and rows 180 to 831 of the preview.
 fixture=films/kit-fixture
 timeline="$fixture/fit-copy.json"
 title=f5f1e8
@@ -65,7 +65,7 @@ read -r left top right bottom <<< "$(ink word "$title")"
 (( right - left >= 590 )) || fail "The long word is $((right - left)) columns wide. It was reduced more than its 624-column box needs."
 (( bottom - top <= 110 )) || fail "The long word is $((bottom - top)) rows high, which is more than one line."
 read -r left top right bottom <<< "$(ink word)"
-(( left >= 48 && right <= 671 && top >= 48 && bottom <= 1231 )) ||
+(( left >= 48 && right <= 671 && top >= 180 && bottom <= 831 )) ||
     fail "The long word's beat draws in columns $left to $right and rows $top to $bottom, outside its box."
 
 # A long title wraps, then comes down in size until it takes no more than
@@ -77,7 +77,7 @@ read -r left top right bottom <<< "$(ink title "$title")"
 (( bottom - top >= 160 )) || fail "The long title is $((bottom - top)) rows high. It was reduced below its minimum size."
 (( left >= 48 && right <= 671 )) || fail "The long title spans columns $left to $right. Its box is columns 48 to 671."
 read -r left top right bottom <<< "$(ink title)"
-(( left >= 48 && right <= 671 && top >= 48 && bottom <= 1231 )) ||
+(( left >= 48 && right <= 671 && top >= 180 && bottom <= 831 )) ||
     fail "The long title's beat draws in columns $left to $right and rows $top to $bottom, outside its box."
 
 # Edited copies of the fixture render from a copied film folder.
@@ -105,20 +105,17 @@ read -r left top right bottom <<< "$(ink supporting "$muted")"
     fail "The long supporting line is $((bottom - top)) rows high. Three lines are between 100 and 150."
 (( left >= 48 && right <= 671 )) || fail "The long supporting line spans columns $left to $right. Its box is columns 48 to 671."
 
-# The title gives way when the stack is taller than the box. With a spacing
-# unit of 120 the box is columns 240 to 479 and rows 240 to 1039, and this
-# headline at full size is more than 800 rows high.
-jq '.spacing = 120' "$fixture/brand.json" > "$film/brand.json"
-edit short '.beats |= [.[0] | .component = {name: "headline", label: "KISA", title: "Ya ya ya", titleSize: 160, supporting: "Kısa ve net bir söz yeter."}]'
+# The title gives way when the stack is taller than the box. Three 160-unit
+# lines of title are about 560 rows high, and with a label and three lines of
+# supporting copy this headline would take about 780 of the box's 652 rows.
+edit short '.beats |= [.[0] | .component.titleSize = 160 | .component.title = "Kısa net açık" |
+    .component.supporting = "Destek satırı üç satır tutar ve başlık ona yer açmak için küçülür, kutunun dışına taşmaz."]'
 still short "$film/short.json" preview --beat 1 --still 1.5
-for colour in "$title" "$muted" 4fd1a5; do
-    read -r left top right bottom <<< "$(ink short "$colour")"
-    (( top >= 240 && bottom <= 1039 )) || fail "In a short box the headline draws $colour in rows $top to $bottom, outside rows 240 to 1039."
-done
-read -r left top right bottom <<< "$(ink short "$title")"
-(( left >= 240 && right <= 479 )) || fail "In a short box the title spans columns $left to $right, outside columns 240 to 479."
-(( bottom - top >= 300 )) || fail "In a short box the title is $((bottom - top)) rows high. It was reduced more than the box needs."
-cp "$fixture/brand.json" "$film/brand.json"
+read -r left top right bottom <<< "$(ink short)"
+(( left >= 48 && right <= 671 && top >= 180 && bottom <= 831 )) ||
+    fail "A tall headline draws in columns $left to $right and rows $top to $bottom, outside its box."
+read -r left top right bottom <<< "$(ink short "$muted")"
+(( bottom - top >= 550 )) || fail "The tall headline's label and supporting line are $((bottom - top)) rows apart. Its title was reduced more than the box needs."
 
 # Copy that cannot fit at its minimum size stops the command before the first
 # frame, with the beat and the line. Nothing is published.
