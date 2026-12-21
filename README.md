@@ -67,7 +67,8 @@ mkdir -p renders
 In the live view, enter the time in seconds to inspect that exact position on
 the clock. Close the window to end the session. Add `--beat 1` to render only
 the first beat, or combine it with `--still` to measure the still time from that
-beat's start. Beat numbers start at 1.
+beat's start. Beat numbers start at 1. Add `--guides` to a still to draw the
+[safe area](docs/harness-design.md#safe-area) over it for a look review.
 
 The end card is a harness test. Its timeline names the film and lists the
 beats in order with a `title`, `duration` in seconds and optional on-screen

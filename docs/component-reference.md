@@ -31,6 +31,10 @@ A component enters from the start of its beat with the brand kit's entry motion,
 
 A beat's own `motion` replaces the brand kit's entry motion for that beat and keeps the brand kit's duration. When the beat's motion is `stagger`, its own `delay` sets the wait between parts.
 
+## Safe area
+
+Every component places its type and logos inside the frame's [safe area](harness-design.md#safe-area), the part that a platform's controls do not cover, and keeps them at least two spacing units from each edge of the frame. In the 9:16 frame that box runs from 180 to 832 down. No setting moves a component outside it. A film changes the insets in its manifest.
+
 ## Card row
 
 `"name": "card-row"`
@@ -72,7 +76,7 @@ Not built yet.
 
 `"name": "headline"`
 
-A short accent rule with a label, a title and a supporting line, stacked in the middle of the frame. Copy wraps to the width of the frame inside its margins. The rule and label enter first, then the title, then the supporting line. Each part fades in while it rises two spacing units into place.
+A short accent rule with a label, a title and a supporting line, stacked in the middle of the safe area. Copy wraps to the width of the safe area inside the frame's margins. The rule and label enter first, then the title, then the supporting line. Each part fades in while it rises two spacing units into place.
 
 | Setting | Type | Range | Default |
 | --- | --- | --- | --- |
