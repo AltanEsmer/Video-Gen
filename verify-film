@@ -21,10 +21,14 @@ try {
   const cues = prepareSound(timeline);
   const path = resolve(output);
   verify(path, settings, frameCount);
-  const loudness = values.beat === undefined ? timeline.loudness : undefined;
-  const { integrated, truePeak, measured } = verifySound(path, cues, startFrame, frameCount, loudness);
+  const target = timeline.loudness;
+  const isFullCut = values.beat === undefined;
+  const { integrated, truePeak, measured } = verifySound(path, cues, startFrame, frameCount, isFullCut ? target : undefined);
   const peak = Number.isFinite(truePeak) ? truePeak.toFixed(1) : '−∞';
   console.error(`Integrated loudness ${integrated.toFixed(1)} LUFS, true peak ${peak} dBTP`);
+  if (target && !isFullCut) {
+    console.error(`Loudness target ${target.target} LUFS ± ${target.tolerance} LU applies to the full cut and was not checked for this beat`);
+  }
   for (const { id, frame, sample } of measured) {
     console.error(`Transient ${id}: frame ${frame} (sample ${sample})`);
   }
