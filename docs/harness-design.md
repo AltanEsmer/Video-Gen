@@ -171,7 +171,19 @@ export async function createFilm(settings) {
 
 **Content box.** `kit.content` is the box, as `x`, `y`, `width` and `height`, that a component lays type and logos out in. It lies inside the safe area and is never nearer an edge of the frame than two spacing units. A component that reads its positions from `kit.content` follows every format and every film's own insets. Pictures and backgrounds may fill `kit.frame`.
 
-Run `./tests/kit-headline.sh` for the standard scene and headline checks.
+**Transitions.** A beat may name the transition that brings it in, as the [component reference](component-reference.md#transitions) lists them. The standard scene draws each beat alone, as it does on a cut. On a frame inside a transition it draws the outgoing beat on its last frame and the incoming beat on the current frame, copies each picture from the canvas and mixes the two. A beat therefore looks the same during a transition as it does on its own. A film with its own scene module does the same with the renderer it draws with.
+
+```js
+import { createTransitions } from '/harness/view/kit/transitions.mjs';
+
+const transitions = await createTransitions(renderer, settings.beats);
+// In draw(context), where drawBeat(beatIndex, context) draws one beat alone on the canvas:
+transitions.draw(context, drawBeat);
+```
+
+**Adding a transition.** A transition is one module in `harness/view/kit/transitions/`, named as beats name it. It exports its own `settings`, its default `motion` and a `fragment` of GLSL that defines `vec4 transition(vec2 uv, float progress)`. The function returns the colour at a point of the frame from `outgoing(uv)` and `incoming(uv)`. `uv` runs from the bottom left of the frame to the top right, and `progress` from 0 for the outgoing beat alone to 1 for the incoming beat alone. A module may export `uniforms(settings)` for the values its fragment declares. The duration and the motion belong to every transition and are checked for it. A module without a `fragment`, like `cut`, draws nothing. Add the transition to the component reference in the same change.
+
+Run `./tests/kit-headline.sh` for the standard scene and headline checks and `./tests/kit-transitions.sh` for the transitions.
 
 ## First acceptance test
 

@@ -79,7 +79,43 @@ Not built yet.
 
 ## Transitions
 
-Not built yet. Beats cut from one to the next.
+A beat may name the transition that brings it in. Without one it comes in on a cut.
+
+```json
+{
+  "title": "Proof",
+  "duration": 2,
+  "transition": { "name": "push", "duration": 0.5, "from": "right", "motion": { "name": "ease-in-out-cubic" } },
+  "component": { "name": "headline", "title": "Tek kit, dört film" }
+}
+```
+
+| Transition | What it shows | Own settings | Default motion |
+| --- | --- | --- | --- |
+| `cut` | The incoming beat replaces the outgoing beat on its first frame | None | None |
+| `crossfade` | The outgoing beat dissolves into the incoming beat | None | `linear` |
+| `push` | The incoming beat slides in from one edge and pushes the outgoing beat out through the opposite edge | `from` | `ease-in-out-cubic` |
+| `wipe` | A hard edge crosses the frame from one side and uncovers the incoming beat. Neither beat moves | `from` | `ease-in-out-cubic` |
+
+Every transition except `cut` takes these settings. A `cut` takes none.
+
+| Setting | Type | Range | Default |
+| --- | --- | --- | --- |
+| `duration` | Seconds | Above 0, at least one frame, at most the beat's duration | Required |
+| `motion` | Motion from the [shared vocabulary](../films/motion-study/README.md#name-a-motion-in-a-timeline) | Any motion with its parameters in range | The transition's default motion |
+| `from` (`push`, `wipe`) | Choice | `left`, `right`, `top`, `bottom` | `right` for `push`, `left` for `wipe` |
+
+`from` is the edge of the frame that the incoming beat comes in from.
+
+**Timing.** A transition runs inside the incoming beat's first frames, so adding, removing or retiming one never changes the length of the film or the start of any beat. A duration is rounded to whole frames. A transition of N frames mixes the two beats on each of those frames. Frame k of the beat, counted from 0, shows the motion's value at (k + 1) / (N + 1). The frame before the beat shows the outgoing beat alone and frame N shows the incoming beat alone. A motion that overshoots is held between the two beats.
+
+**What each beat shows.** The outgoing beat holds its last frame. The incoming beat's clock starts on the transition's first frame, so its component enters while the transition runs. Shorten the transition or the brand kit's motion duration when the incoming beat should be settled before the transition ends.
+
+**Stills, single beats and the master.** `--still` and `--beat` show a transition as the whole film does at that time. A beat exported alone starts with its transition and with the last frame of the beat before it. At master, every shutter sample of an output frame stays on one side of the end of a transition, so preview and master leave it on the same frame.
+
+Before drawing, the command rejects a transition on the first beat, one that lasts longer than its beat, an unknown transition, an unknown setting or motion and a missing duration. Each error starts with the beat's label, such as `Beat 3 (Push) transition push lasts 0.5 seconds, longer than its beat of 0.4 seconds`.
+
+The standard scene draws transitions. A film with its own scene module draws them with `createTransitions`, as the [harness design](harness-design.md#kit) describes.
 
 ## What each entry records
 
