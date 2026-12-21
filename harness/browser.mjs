@@ -1,8 +1,9 @@
 import { chromium } from 'playwright';
 import { realpath, stat } from 'node:fs/promises';
-import { dirname, extname, resolve } from 'node:path';
+import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FPS, isInside } from './timeline.mjs';
+import { isInside } from './files.mjs';
+import { FPS } from './timeline.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const origin = 'http://film.test';
@@ -18,7 +19,20 @@ const types = {
   '.woff2': 'font/woff2',
 };
 
-async function serve(route, configuration, assets) {
+// A local file below one of the served folders. The harness view and three.js
+// come from the repository. The film folder is served from wherever it is on
+// disk, two levels deep as in the repository, so a scene module reaches the
+// harness view by the same relative path from any location.
+async function findModule(name, mounts) {
+  for (const [prefix, directory] of mounts) {
+    if (!name.startsWith(prefix)) continue;
+    const path = await realpath(resolve(directory, name.slice(prefix.length))).catch(() => null);
+    if (path && isInside(directory, path) && (await stat(path)).isFile()) return path;
+  }
+  return null;
+}
+
+async function serve(route, configuration, assets, mounts) {
   const url = new URL(route.request().url());
   if (url.origin !== origin || route.request().method() !== 'GET') return route.abort();
   if (url.pathname === '/configuration.json') return route.fulfill({ json: configuration });
@@ -27,17 +41,10 @@ async function serve(route, configuration, assets) {
   }
 
   const name = decodeURIComponent(url.pathname.slice(1));
-  let path;
-  if (name.startsWith('assets/') && Object.hasOwn(assets, name.slice(7))) {
-    path = assets[name.slice(7)];
-  } else {
-    const moduleRoots = ['harness/view/', 'node_modules/three/', `${dirname(configuration.scene.slice(1))}/`];
-    const allowed = moduleRoots.find(prefix => name.startsWith(prefix));
-    if (!allowed) return route.abort();
-    const directory = resolve(root, allowed);
-    path = await realpath(resolve(root, name)).catch(() => null);
-    if (!path || !isInside(directory, path) || !(await stat(path)).isFile()) return route.abort();
-  }
+  const path = name.startsWith('assets/') && Object.hasOwn(assets, name.slice(7))
+    ? assets[name.slice(7)]
+    : await findModule(name, mounts);
+  if (!path) return route.abort();
   return route.fulfill({ path, contentType: types[extname(path)] ?? 'application/octet-stream' });
 }
 
@@ -50,16 +57,22 @@ export async function openFilm(timeline, profile, live = false) {
       viewport: live ? null : { width: profile.width, height: profile.height },
     });
     const assetUrls = Object.fromEntries(Object.keys(timeline.assets).map(name => [name, `/assets/${name}`]));
+    const filmFolder = `films/${basename(timeline.directory)}/`;
+    const mounts = [
+      ['harness/view/', await realpath(resolve(root, 'harness/view'))],
+      ['node_modules/three/', await realpath(resolve(root, 'node_modules/three'))],
+      [filmFolder, timeline.directory],
+    ];
     const configuration = {
       ...profile,
       fps: FPS,
-      scene: `/${timeline.scene}`,
+      scene: `/${filmFolder}${timeline.scene}`.split('/').map(encodeURIComponent).join('/'),
       beats: timeline.beats,
       assets: assetUrls,
       frames: timeline.frames,
       live,
     };
-    await context.route('**/*', route => serve(route, configuration, timeline.assets));
+    await context.route('**/*', route => serve(route, configuration, timeline.assets, mounts));
     const page = await context.newPage();
     await page.goto(origin);
     await page.waitForFunction(() => window.filmReady || window.filmError);

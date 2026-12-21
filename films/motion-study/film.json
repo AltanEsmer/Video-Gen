@@ -1,0 +1,7 @@
+{
+  "films": {
+    "motion-study": {
+      "scene": "scene.mjs"
+    }
+  }
+}
