@@ -65,3 +65,58 @@ reject 'render-film: Integrated loudness -1[78]\.[0-9] LUFS is outside the targe
     ./render-film "$film/quiet.json" preview "$work/quiet.mp4"
 [[ ! -e "$work/quiet.mp4" ]] || fail 'A mix off its target was published.'
 [[ -z "$(find "$work" -name '.video-gen-*')" ]] || fail 'A rejected render left its staging area behind.'
+
+# The target belongs to the full cut. A selected beat renders and verifies
+# whatever its own level is, and verification says the target was not checked.
+jq '.beats = [.beats[0] | .duration = 1, {title:"Second half", duration:1}]' "$film/base.json" > "$film/two-beats.json"
+for beat in 1 2; do
+    selected="$work/beat-$beat.mp4"
+    [[ "$(./render-film "$film/two-beats.json" preview "$selected" --beat "$beat")" == "$selected" ]] ||
+        fail "Beat $beat of a film with a loudness target did not render."
+    [[ "$(./verify-film "$film/two-beats.json" preview "$selected" --beat "$beat" 2> "$work/levels")" == "$selected" ]] ||
+        fail "Beat $beat of a film with a loudness target did not verify."
+    grep -Fxq 'Loudness target -14 LUFS ± 1 LU applies to the full cut and was not checked for this beat' "$work/levels" ||
+        fail "Verification of beat $beat did not say that the target was not checked."
+done
+
+# A film that declares no target is held to no level, as before.
+cp films/motion-study/film.json "$manifest"
+quiet="$work/quiet.mp4"
+[[ "$(./render-film "$film/quiet.json" preview "$quiet")" == "$quiet" ]] || fail 'A film with no loudness target did not render.'
+[[ "$(./verify-film "$film/quiet.json" preview "$quiet" 2> "$work/levels")" == "$quiet" ]] ||
+    fail 'A film with no loudness target did not verify.'
+[[ "$(wc -l < "$work/levels")" -eq 1 ]] && grep -Eq '^Integrated loudness -1[78]\.[0-9] LUFS, true peak ' "$work/levels" ||
+    fail "Verification without a target changed its report: $(cat "$work/levels")"
+
+# A film with no sound cues still carries a silent stereo track. Silence
+# verifies without a target and misses any target a film declares.
+jq 'del(.beats[0].cues)' "$film/base.json" > "$film/silent.json"
+silent="$work/silent.mp4"
+[[ "$(./render-film "$film/silent.json" preview "$silent")" == "$silent" ]] || fail 'A film with no sound cues did not render.'
+[[ "$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,sample_rate,channels,start_time,duration -of csv=p=0 "$silent")" == aac,48000,2,0.000000,2.000000 ]] ||
+    fail 'A film with no sound cues has no 2-second stereo track.'
+ffmpeg -nostdin -v error -xerror -i "$silent" -map 0:a:0 -f s16le "$work/silent.pcm"
+[[ -s "$work/silent.pcm" && -z "$(tr -d '\0' < "$work/silent.pcm")" ]] || fail 'The track of a film with no sound cues is not silent.'
+[[ "$(./verify-film "$film/silent.json" preview "$silent" 2> "$work/levels")" == "$silent" ]] ||
+    fail 'A silent film with no loudness target did not verify.'
+grep -Fxq 'Integrated loudness -70.0 LUFS, true peak −∞ dBTP' "$work/levels" ||
+    fail "Verification of a silent film changed its report: $(cat "$work/levels")"
+declare_target '{target:-14, tolerance:1}'
+reject 'verify-film: Integrated loudness -70\.0 LUFS is outside the target of -14 LUFS ± 1 LU' \
+    ./verify-film "$film/silent.json" preview "$silent"
+
+# A target that cannot be read is rejected before drawing.
+reject_target() {
+    declare_target "$1"
+    reject "render-film: film.json film \"motion-study\" loudness $2" \
+        ./render-film "$film/base.json" preview "$work/rejected.png" --still 0
+    [[ ! -e "$work/rejected.png" ]] || fail 'A film with an invalid loudness target was drawn.'
+}
+reject_target '-14' 'must be an object with a target and a tolerance'
+reject_target '{target:-14}' 'tolerance must be above 0 and at most 5 LU'
+reject_target '{tolerance:1}' 'target must be between −40 and −5 LUFS'
+reject_target '{target:"-14", tolerance:1}' 'target must be between −40 and −5 LUFS'
+reject_target '{target:14, tolerance:1}' 'target must be between −40 and −5 LUFS'
+reject_target '{target:-14, tolerance:0}' 'tolerance must be above 0 and at most 5 LU'
+reject_target '{target:-14, tolerance:-1}' 'tolerance must be above 0 and at most 5 LU'
+reject_target '{target:-14, tolerance:1, units:"LUFS"}' 'has unknown setting "units"'
