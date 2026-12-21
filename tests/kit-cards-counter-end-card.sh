@@ -18,11 +18,12 @@ fail() {
 #                                               of one pixel
 #   ink PICTURE FIRST LAST [FRAME]              the columns that hold bright pixels between
 #                                               two rows, as start-end pairs
+#   count PICTURE RRGGBB [FRAME]                the number of pixels within six levels of a colour
 cat > "$work/measure.mjs" <<'JS'
 import { execFileSync } from 'node:child_process';
 
 const [measure, picture, ...rest] = process.argv.slice(2);
-const wanted = { runs: 3, level: 2, ink: 2 }[measure];
+const wanted = { runs: 3, level: 2, ink: 2, count: 1 }[measure];
 const frame = rest[wanted];
 const [width, height] = execFileSync('ffprobe', [
   '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', picture,
@@ -48,10 +49,23 @@ function stretches(length, matches) {
   return found.join(' ');
 }
 
-if (measure === 'runs') {
-  const [axis, position, colour] = rest;
+const nearTo = colour => {
   const want = colour.match(/../g).map(pair => parseInt(pair, 16));
-  const near = pixel => pixel.every((level, channel) => Math.abs(level - want[channel]) <= 6);
+  return pixel => pixel.every((level, channel) => Math.abs(level - want[channel]) <= 6);
+};
+
+if (measure === 'count') {
+  const near = nearTo(rest[0]);
+  let count = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (near(at(x, y))) count++;
+    }
+  }
+  console.log(count);
+} else if (measure === 'runs') {
+  const [axis, position, colour] = rest;
+  const near = nearTo(colour);
   console.log(axis === 'column'
     ? stretches(height, y => near(at(Number(position), y)))
     : stretches(width, x => near(at(x, Number(position)))));
@@ -196,3 +210,181 @@ reject_edit '.beats[0].component.icon = "star"' 'Beat 1 (Services) component car
 long='Bu kart, çerçevenin ayırdığı yere sığmayacak kadar uzun bir açıklama taşıyor ve satırları alt alta diziliyor.'
 reject_edit ".beats[0].component.cards |= (. + [.[0]] | map(.body = \"$long $long\"))" \
     'Beat 1 (Services) component card-row is '
+
+# How far the shapes in the text colour of two pictures differ, as a share in thousandths
+# of the pixels that are bright in either. Each picture is cropped to its
+# shapes first, so the shapes may sit anywhere in the frame. With a
+# frame number the second picture is one frame of a cut.
+cat > "$work/differ.mjs" <<'JS'
+import { execFileSync } from 'node:child_process';
+
+function shapes(picture, frame) {
+  const [width, height] = execFileSync('ffprobe', [
+    '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', picture,
+  ], { encoding: 'utf8' }).trim().split(',').map(Number);
+  const pixels = execFileSync('ffmpeg', [
+    '-nostdin', '-v', 'error', '-xerror', '-i', picture,
+    ...(frame === undefined ? [] : ['-vf', `select=eq(n\\,${frame})`]),
+    '-frames:v', '1', '-pix_fmt', 'gray', '-f', 'rawvideo', '-',
+  ], { maxBuffer: width * height + 1 });
+  const bright = (x, y) => pixels[y * width + x] > 200;
+  let [left, top, right, bottom] = [width, height, -1, -1];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (!bright(x, y)) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  return { width: right - left + 1, height: bottom - top + 1, bright: (x, y) => x <= right - left && y <= bottom - top && bright(left + x, top + y) };
+}
+
+const [first, second, frame] = process.argv.slice(2);
+const [a, b] = [shapes(first), shapes(second, frame)];
+let either = 0;
+let differing = 0;
+for (let y = 0; y < Math.max(a.height, b.height); y++) {
+  for (let x = 0; x < Math.max(a.width, b.width); x++) {
+    const [inA, inB] = [a.bright(x, y), b.bright(x, y)];
+    if (inA || inB) either++;
+    if (inA !== inB) differing++;
+  }
+}
+console.log(Math.round(1000 * differing / either));
+JS
+differ() {
+    node "$work/differ.mjs" "$@"
+}
+
+# The same number set as a headline title: what the kit's type draws for
+# those characters, made without the counter.
+written() {
+    jq --arg copy "$1" '.beats |= [.[0] | .component = {name: "headline", title: $copy, titleSize: 160}]' \
+        "$fixture/headline.json" > "$film/written.json"
+    still "$film/written.json" preview --beat 1 --still 1.9
+}
+
+# A counter alone in its beat: no label and nothing else that is bright.
+counter() {
+    jq "$1" "$timeline" > "$film/counter.json"
+    shift
+    still "$film/counter.json" "$@"
+}
+# The counter checks use a brand kit that enters in a tenth of a second, so
+# that the number stands still and in full from the third frame of its count.
+jq '.motion.duration = 0.1' "$fixture/brand.json" > "$film/brand.json"
+
+# The stat counter ends exactly on its value. The fixture counts to 128+, and
+# its settled picture has the shapes of 128+ and not of the numbers beside it.
+alone='.beats[1].component |= (del(.label) | .size = 160)'
+counter "$alone" preview --beat 2 --still 2.9
+settled=$picture
+written '128+'
+(( $(differ "$settled" "$picture") <= 30 )) ||
+    fail "The settled counter differs from 128+ in $(differ "$settled" "$picture") thousandths of its shapes."
+for other in '127+' '129+' '128'; do
+    written "$other"
+    (( $(differ "$settled" "$picture") >= 80 )) || fail "The settled counter cannot be told from $other."
+done
+
+same_picture() {
+    local name
+    for name in "$1" "$2"; do
+        ffmpeg -nostdin -v error -xerror -y -i "$name" -pix_fmt rgb24 -f rawvideo "$name.rgb"
+    done
+    cmp -s "$1.rgb" "$2.rgb"
+}
+
+shows() {
+    local found=$picture
+    written "$1"
+    (( $(differ "$found" "$picture") <= 30 )) ||
+        fail "$2 It differs from $1 in $(differ "$found" "$picture") thousandths of its shapes."
+}
+
+# It counts over the stated time, 1.2 seconds in the fixture, which is 36
+# frames. The count eases out and shows whole steps that are complete.
+# Halfway, ease-out-cubic has covered 1 − 0.5³ = 0.875 of 128, which is 112.
+# One frame before the end it has covered 1 − (1 ÷ 36)³ of 128, which is
+# still short of 128.
+[[ "$(jq '.beats[1].component | .countDuration // 1.2' "$timeline")" == 1.2 ]] || fail 'The fixture does not count for 1.2 seconds.'
+counter "$alone" preview --beat 2 --still 0.6
+shows '112+' 'Halfway through its count the counter does not show 112+.'
+counter "$alone" preview --beat 2 --still 1.17
+shows '127+' 'A frame before the end of its count the counter does not show 127+.'
+counter "$alone" preview --beat 2 --still 1.2
+same_picture "$picture" "$settled" || fail 'The counter is not on its value when the stated time ends.'
+
+# Counting for longer is a timing edit of the timeline. Over 2.4 seconds the
+# counter is halfway at 1.2 seconds.
+counter "$alone | .beats[1].component.countDuration = 2.4" preview --beat 2 --still 1.2
+shows '112+' 'Halfway through a count of 2.4 seconds the counter does not show 112+.'
+
+# The number changes with the film frame. A still half a frame later is the
+# same picture, though the count would have reached 103 from 102 by then,
+# and the next frame shows the next step.
+counter "$alone | .beats[1].component.countDuration = 2.4" preview --beat 2 --still 1
+frame=$picture
+shows '102+' 'At frame 30 of 72 the counter does not show 102+.'
+counter "$alone | .beats[1].component.countDuration = 2.4" preview --beat 2 --still 1.0167
+same_picture "$picture" "$frame" || fail 'The counter changed its number within one film frame.'
+
+# Every digit keeps one width and one place. The third frame of the count
+# shows 29+, and its plus sign stands on the same columns as the plus sign
+# of 128+, 111+ and 888+. The last digit stays in its place too.
+shapes_of() {
+    counter "$1" preview --beat 2 --still "$2"
+    shapes=($(measure ink "$picture" 0 1279))
+    (( ${#shapes[@]} == $3 )) || fail "Expected $3 characters, found ${#shapes[@]}: ${shapes[*]}"
+}
+middle() {
+    echo $(( (${1%-*} + ${1#*-}) / 2 ))
+}
+shapes_of "$alone" 2.9 4
+plus=${shapes[3]}
+units=$(middle "${shapes[2]}")
+hundreds=$(middle "${shapes[0]}")
+shapes_of "$alone" 0.1 3
+[[ "${shapes[2]}" == "$plus" ]] || fail "The plus sign moved while the number grew: ${shapes[2]} against $plus."
+(( $(middle "${shapes[1]}") - units >= -15 && $(middle "${shapes[1]}") - units <= 15 )) ||
+    fail "The last digit moved while the number grew: $(middle "${shapes[1]}") against $units."
+for digits in 111 888; do
+    shapes_of "$alone | .beats[1].component.value = $digits" 2.9 4
+    [[ "${shapes[3]}" == "$plus" ]] || fail "The plus sign of $digits+ is not where the plus sign of 128+ is."
+    (( $(middle "${shapes[0]}") - hundreds >= -15 && $(middle "${shapes[0]}") - hundreds <= 15 )) ||
+        fail "The first digit of $digits+ is not where the first digit of 128+ is."
+done
+
+# A notation writes the thousands and the decimals, and a value keeps the
+# decimal places it is written with.
+counter "$alone | .beats[1].component |= (.value = 1234.5 | .notation = \"1.234,5\" | del(.suffix))" preview --beat 2 --still 2.9
+shows '1.234,5' 'A counter in the notation 1.234,5 does not end on 1.234,5.'
+counter "$alone | .beats[1].component |= (.value = 0.25 | .prefix = \"%\" | del(.suffix))" preview --beat 2 --still 2.9
+shows '%0.25' 'A counter with a prefix does not end on %0.25.'
+
+# The label stands under the number in the muted text colour.
+cp "$fixture/brand.json" "$film/brand.json"
+counter '.' preview --beat 2 --still 2.9
+(( $(measure count "$picture" a8b3c2) > 800 )) || fail 'The label of the counter is not drawn in the muted text colour.'
+(( $(measure count "$settled" a8b3c2) == 0 )) || fail 'A counter without a label draws muted text.'
+
+# Invalid counters are rejected before drawing with the beat's label.
+reject_edit 'del(.beats[1].component.value)' 'Beat 2 (Result) component stat-counter requires setting "value"'
+for value in -1 1000000000 0.1234 '"128"'; do
+    reject_edit ".beats[1].component.value = $value" \
+        'Beat 2 (Result) component stat-counter setting "value" must be a number from 0 to 999999999 with at most 3 decimal places'
+done
+for duration in 0.1 11; do
+    reject_edit ".beats[1].component.countDuration = $duration" \
+        'Beat 2 (Result) component stat-counter setting "countDuration" must be between 0.2 and 10'
+done
+reject_edit '.beats[1].component.countDuration = 3' \
+    'Beat 2 (Result) component stat-counter setting "countDuration" must be shorter than the beat'
+reject_edit '.beats[1].component.notation = "1,234"' \
+    'Beat 2 (Result) component stat-counter setting "notation" must be one of 1234.5, 1234,5, 1,234.5, 1.234,5, 1 234,5'
+reject_edit '.beats[1].component.size = 400' 'Beat 2 (Result) component stat-counter setting "size" must be between 80 and 320'
+reject_edit '.beats[1].component.suffix = ""' 'Beat 2 (Result) component stat-counter setting "suffix" must be a nonempty string'
+reject_edit '.beats[1].component.from = 100' 'Beat 2 (Result) component stat-counter has unknown setting "from"'
+reject_edit '.beats[1].component.value = 123456789' 'Beat 2 (Result) component stat-counter is '

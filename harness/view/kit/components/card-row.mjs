@@ -35,14 +35,14 @@ export const settings = {
 
 // One card: a panel in the surface colour with an accent rule, a title and
 // an optional body. Its height follows its copy.
-function createCard(kit, { title, body }, width) {
+function createCard(kit, { title, body }, width, snap) {
   const { colours, spacing } = kit;
   const inner = width - 2 * spacing;
   const group = new THREE.Group();
   let bottom = spacing;
 
   function add(part, gap) {
-    bottom += gap;
+    bottom = snap(bottom + gap);
     kit.place(part.object, spacing, bottom, 1);
     group.add(part.object);
     bottom += part.height;
@@ -63,6 +63,8 @@ export function create(kit, { title, cards, layout }, beat) {
   const { content, colours, spacing, cornerRadius } = kit;
   const group = new THREE.Group();
   const parts = [];
+  // Parts rest on whole output pixels, so their type is drawn sharp.
+  const snap = length => Math.round(length * kit.density) / kit.density;
   const sideBySide = layout === 'row' || (layout === 'auto' && content.width > content.height);
   const cardWidth = sideBySide ? (content.width - (cards.length - 1) * spacing) / cards.length : content.width;
   let bottom = 0;
@@ -73,13 +75,13 @@ export function create(kit, { title, cards, layout }, beat) {
     bottom = heading.height + spacing * 1.5;
   }
 
-  const drawn = cards.map(card => createCard(kit, card, cardWidth));
+  const drawn = cards.map(card => createCard(kit, card, cardWidth, snap));
   const cardHeight = Math.max(...drawn.map(card => card.height));
   drawn.forEach(({ group: card }, index) => {
     const panel = kit.rect({ width: cardWidth, height: cardHeight, radius: cornerRadius, colour: colours.surface });
     card.add(panel.object);
     const step = sideBySide ? cardWidth + spacing : cardHeight + spacing;
-    parts.push({ object: card, x: sideBySide ? index * step : 0, y: bottom + (sideBySide ? 0 : index * step) });
+    parts.push({ object: card, x: snap(sideBySide ? index * step : 0), y: snap(bottom + (sideBySide ? 0 : index * step)) });
   });
   bottom += sideBySide ? cardHeight : cards.length * (cardHeight + spacing) - spacing;
   if (bottom > content.height) {
@@ -87,7 +89,7 @@ export function create(kit, { title, cards, layout }, beat) {
   }
   for (const part of parts) group.add(part.object);
 
-  const top = content.y + (content.height - bottom) / 2;
+  const top = snap(content.y + (content.height - bottom) / 2);
   const rise = spacing * 2;
   // The vocabulary's stagger at the brand kit's delay, unless the beat names a motion.
   const motion = beat.motion ?? { name: 'stagger', delay: kit.motion.stagger };
