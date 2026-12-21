@@ -1,0 +1,35 @@
+{
+  "film": "kit-fixture",
+  "accent": "mint",
+  "beats": [
+    {
+      "title": "Long title",
+      "duration": 2,
+      "component": {
+        "name": "headline",
+        "label": "UZUN BAŞLIK",
+        "title": "Işığı, gölgeyi ve şehrin sesini aynı karede buluşturuyoruz",
+        "supporting": "Uzun bir başlık önce satırlara bölünür, sonra küçülür."
+      }
+    },
+    {
+      "title": "Long word",
+      "duration": 2,
+      "component": {
+        "name": "headline",
+        "title": "Sürdürülebilirliğimiz",
+        "supporting": "Tek bir uzun sözcük kutusuna sığana kadar küçülür.",
+        "align": "center"
+      }
+    },
+    {
+      "title": "Turkish letters",
+      "duration": 2,
+      "component": {
+        "name": "headline",
+        "title": "ğ ş İ ı",
+        "titleSize": 160
+      }
+    }
+  ]
+}
