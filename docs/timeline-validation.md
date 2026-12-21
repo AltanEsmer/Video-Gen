@@ -64,5 +64,5 @@ existing cut is preserved.
 
 Run the command-level checks with `./tests/validate-film.sh`,
 `./tests/film-manifest.sh`, `./tests/film-duration.sh`,
-`./tests/kit-headline.sh`, `./tests/kit-cards-counter-end-card.sh`,
+`./tests/kit-headline.sh`, `./tests/kit-cards-counter-end-card.sh`, `./tests/kit-components-fit.sh`,
 `./tests/brand-kit.sh` and `./tests/kit-safe-area.sh`.

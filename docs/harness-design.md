@@ -230,6 +230,8 @@ export async function createFilm(settings) {
 
 A film's own scene draws the progress marker by building it from `harness/view/kit/progress-marker.mjs` with the settings it received. The marker returns the `content` box that is left beside it, and the scene gives that box to the kit before it builds the beats' components.
 
+A component with several parts that enter in turn passes their number to `kit.entry(context, index, count)`, which shortens the stagger delay so that the last part starts by nine tenths of the entry and every part is in when the entry ends. A component measures its layout in frame units, never in pixels, so the preview and the master agree on what fits.
+
 A component made of several shapes fades as one with `fade(object, opacity)` from `harness/view/kit/fade.mjs`.
 
 **Content box.** `kit.content` is the box, as `x`, `y`, `width` and `height`, that a component lays type and logos out in. It lies inside the safe area and is never nearer an edge of the frame than two spacing units. A component that reads its positions from `kit.content` follows every format and every film's own insets. Pictures and backgrounds may fill `kit.frame`.
@@ -246,7 +248,7 @@ transitions.draw(context, drawBeat);
 
 **Adding a transition.** A transition is one module in `harness/view/kit/transitions/`, named as beats name it. It exports its own `settings`, its default `motion` and a `fragment` of GLSL that defines `vec4 transition(vec2 uv, float progress)`. The function returns the colour at a point of the frame from `outgoing(uv)` and `incoming(uv)`. `uv` runs from the bottom left of the frame to the top right, and `progress` from 0 for the outgoing beat alone to 1 for the incoming beat alone. A module may export `uniforms(settings)` for the values its fragment declares. The duration and the motion belong to every transition and are checked for it. A module without a `fragment`, like `cut`, draws nothing. Add the transition to the component reference in the same change.
 
-Run `./tests/kit-headline.sh` for the standard scene and headline checks, `./tests/kit-cards-counter-end-card.sh` for the card row, the stat counter, the logo end card and the progress marker, and `./tests/kit-transitions.sh` for the transitions.
+Run `./tests/kit-headline.sh` for the standard scene and headline checks, `./tests/kit-cards-counter-end-card.sh` and `./tests/kit-components-fit.sh` for the card row, the stat counter, the logo end card and the progress marker, and `./tests/kit-transitions.sh` for the transitions.
 
 **Fitting copy.** `kit.text` is the one place copy is measured and drawn, so a component gets wrapping, shrinking and both [copy errors](component-reference.md#copy) by stating the place of each piece of copy.
 
