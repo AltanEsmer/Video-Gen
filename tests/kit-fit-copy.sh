@@ -149,6 +149,15 @@ reject_edit '.beats[0].component.label = "DİJİTAL ÜRÜN TASARIMI, YAZILIM GEL
 reject_edit '.beats[2].component.supporting = ([range(12)] | map("Bu satır kutusuna sığmayacak kadar uzun.") | join(" "))' \
     'Beat 3 (Turkish letters) supporting "Bu satır kutusuna sığmayacak kadar uzun. Bu satır'
 
+# When the label or the supporting line takes so much of the box that the
+# title has no room, the error names that part and says the title was left
+# without room. At 16:9 the box is 540 high.
+edit rejected '.beats[0].component.titleSize = 160 | .beats[0].component.supporting = ([range(3)] | map("Bu satır kutusuna sığmayacak kadar uzun.") | join(" "))'
+for diagnostic in 'render-film: Beat 1 (Long title) supporting "Bu satır kutusuna sığmayacak kadar uzun.' \
+    'is too long for its place. It leaves the title no room at the title'"'"'s minimum size of 96'; do
+    reject "$diagnostic" ./render-film "$film/rejected.json" preview "$rejected" --still 0 --format 16:9
+done
+
 # A whole cut is refused in the same way, and leaves nothing beside its output path.
 edit rejected '.beats[2].component.title = "Çekoslovakyalılaştıramadıklarımızdanmışsınız"'
 mkdir "$work/cut"

@@ -33,10 +33,27 @@ export function create(kit, { label, title, supporting, align, titleSize }) {
     colour: colours.mutedText, weight: 400, lineHeight: 1.3,
   });
   const taken = rule.height + (labelPart ? gap + labelPart.height : 0) + (supportingPart ? gap + supportingPart.height : 0);
-  const titlePart = kit.text({
+  const titleOptions = {
     ...copy, name: 'title', copy: title, size: titleSize, minSize: Math.round(titleSize * minTitleShare),
-    maxLines: 3, height: content.height - taken, colour: colours.text, weight: 700, lineHeight: 1.08,
-  });
+    maxLines: 3, colour: colours.text, weight: 700, lineHeight: 1.08,
+  };
+  let titlePart;
+  try {
+    titlePart = kit.text({ ...titleOptions, height: content.height - taken });
+  } catch (error) {
+    // A title that fits when it has the whole box was squeezed out by the
+    // label or the supporting line: name the taller of the two.
+    const squeezer = [labelPart && ['label', label, labelPart], supportingPart && ['supporting', supporting, supportingPart]]
+      .filter(Boolean).sort((a, b) => b[2].height - a[2].height)[0];
+    if (!squeezer) throw error;
+    try {
+      kit.text(titleOptions);
+    } catch {
+      throw error;
+    }
+    const [name, copyOf] = squeezer;
+    throw new Error(`${name} "${copyOf}" is too long for its place. It leaves the title no room at the title's minimum size of ${titleOptions.minSize}`);
+  }
 
   const group = new THREE.Group();
   const rows = [];
