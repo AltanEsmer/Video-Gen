@@ -98,3 +98,47 @@ expect_level 14 90 110 'A short bed started its fade-out early.'
 expect_level 22 25 75 'A short bed did not fade out over half a second.'
 expect_level 29 0 25 'A short bed did not fade out by the end of its recording.'
 expect_level 40 0 0 'A short bed sounded after its recording ended.'
+
+# A selected beat is a window on the cut's mix. Fades keep their place in the
+# cut, so the bed neither fades at the end of the first beat nor fades in again.
+two_beats='.beats = [.beats[0] | .duration = 1 | .cues[0] += {asset:"long", fadeIn:0.5}, {title:"Second half", duration:1}]'
+render "$two_beats" --beat 1
+expect_level 0 0 25 'The first beat lost the fade-in.'
+expect_level 29 90 110 'A bed faded out at the end of a selected beat while the cut goes on.'
+[[ "$(./verify-film "$timeline" preview "$cut" --beat 1 2>/dev/null)" == "$cut" ]] ||
+    fail 'A selected beat with a faded bed did not verify.'
+render "$two_beats" --beat 2
+expect_level 0 90 110 'The bed faded in again at the start of a later beat.'
+expect_level 29 0 25 'The last beat did not end on the automatic fade-out.'
+
+# Transients are still found on their frames over a faded bed.
+render '.beats[0].cues = [(.beats[0].cues[0] + {asset:"long", gainDb:-12, fadeIn:0.9, fadeOut:0.9}),
+                          {id:"change", time:0.6, asset:"tap", kind:"transient", gainDb:-5}]'
+./verify-film "$timeline" preview "$cut" > "$work/stdout" 2> "$work/levels" ||
+    fail 'A cut with a transient over a faded bed did not verify.'
+grep -Fq 'Transient change: frame 18 ' "$work/levels" || fail 'The transient over a faded bed was not measured in frame 18.'
+
+reject() {
+    local diagnostic=$2
+    jq "$1" "$film/base.json" > "$film/invalid.json"
+    if ./render-film "$film/invalid.json" preview "$work/invalid.mp4" > "$work/stdout" 2> "$work/stderr"; then
+        fail "Accepted an invalid fade. Expected '$diagnostic'."
+    fi
+    if [[ -s "$work/stdout" || -e "$work/invalid.mp4" ]] || ! grep -Fq -- "$diagnostic" "$work/stderr"; then
+        cat "$work/stderr" >&2
+        fail "Expected no output and diagnostic '$diagnostic'."
+    fi
+}
+
+for setting in fadeIn fadeOut; do
+    for value in -0.1 '"1"' null; do
+        reject ".beats[0].cues[0].$setting = $value" \
+            "Beat 1 (Light and sound) cue 1 (score) $setting must be zero or a positive number of seconds"
+    done
+    reject ".beats[0].cues += [{id:\"change\", time:0.6, asset:\"tap\", kind:\"transient\", $setting:0.1}]" \
+        "Beat 1 (Light and sound) cue 2 (change) $setting applies to bed cues only"
+done
+reject '.beats[0].cues[0] += {fadeIn:1.5, fadeOut:0.75}' \
+    'Beat 1 (Light and sound) cue 1 (score) fades take 2.25 s and the bed plays for only 2 s'
+reject '.beats[0].cues[0] += {asset:"short", fadeOut:1.5}' \
+    'Beat 1 (Light and sound) cue 1 (score) fades take 1.5 s and the bed plays for only 1 s'

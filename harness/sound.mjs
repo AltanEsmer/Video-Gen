@@ -42,7 +42,7 @@ function bedFades(cue, label, length, interrupted) {
   let fadeOut = interrupted ? Math.min(AUTOMATIC_FADE_OUT, Math.max(0, length - fadeIn)) : 0;
   if (cue.fadeOut !== undefined) fadeOut = fadeSamples(cue, 'fadeOut', label);
   if (fadeIn + fadeOut > length) {
-    throw new Error(`${label} (${cue.id}) fades last ${(fadeIn + fadeOut) / SAMPLE_RATE} seconds, longer than the ${length / SAMPLE_RATE} seconds the bed plays`);
+    throw new Error(`${label} (${cue.id}) fades take ${(fadeIn + fadeOut) / SAMPLE_RATE} s and the bed plays for only ${length / SAMPLE_RATE} s`);
   }
   return fadeIn || fadeOut ? { fadeIn, fadeOut, length } : undefined;
 }
@@ -115,6 +115,8 @@ export function prepareSound(timeline) {
         fades = bedFades(cue, label, length, runsOn || pcm.length / CHANNELS > remaining);
       }
       if (cue.kind === 'transient') {
+        const fade = ['fadeIn', 'fadeOut'].find(setting => cue[setting] !== undefined);
+        if (fade) throw new Error(`${label} (${cue.id}) ${fade} applies to bed cues only`);
         const usedFrames = transientFrames.get(recording) ?? new Set();
         if (usedFrames.has(cue.frame)) {
           throw new Error(`${label} (${cue.id}) duplicates a transient from the same recording in frame ${cue.frame}`);
