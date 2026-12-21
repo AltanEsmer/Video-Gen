@@ -25,7 +25,9 @@ function resolveCues(beat, label, startFrame, frameCount) {
   });
 }
 
-export async function readTimeline(path) {
+// The profile is the one the timeline is read for. A template may be read
+// for the preview, and the master profile is for delivery.
+export async function readTimeline(path, profile) {
   let timeline;
   try {
     timeline = JSON.parse(await readFile(path, 'utf8'));
@@ -67,11 +69,9 @@ export async function readTimeline(path) {
   });
   film.validate(beats);
   const label = beats.map((beat, index) => `Beat ${index + 1} (${beat.title})`).join(', ');
-  const kit = await readKit(directory, timeline, film, beats);
-  const assets = {
-    ...await resolveAssets(directory, timeline.assets === undefined ? {} : timeline.assets, film.requiredAssets, label),
-    ...kit.assets,
-  };
+  const named = await resolveAssets(directory, timeline.assets === undefined ? {} : timeline.assets, film.requiredAssets, label);
+  const kit = await readKit(directory, timeline, film, beats, { assets: named, delivery: profile?.name === 'master' });
+  const assets = { ...named, ...kit.assets };
   await validateCredits(directory, assets);
   return {
     directory, scene: film.scene, kitScene: film.kitScene, beats, assets, frames,

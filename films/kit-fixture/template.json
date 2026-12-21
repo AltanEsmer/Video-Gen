@@ -1,0 +1,31 @@
+{
+  "film": "kit-fixture",
+  "beats": [
+    {
+      "title": "Promise",
+      "duration": 1.5,
+      "component": {
+        "name": "headline",
+        "label": "[ETİKET]",
+        "title": "[Başlık]",
+        "supporting": "[Destekleyici satır buraya gelir]"
+      }
+    },
+    {
+      "title": "Product",
+      "duration": 1.5,
+      "component": {
+        "name": "device-frame",
+        "caption": "[Ekran görüntüsü]"
+      }
+    },
+    {
+      "title": "Detail",
+      "duration": 1.5,
+      "component": {
+        "name": "image-panel",
+        "aspect": 0.8
+      }
+    }
+  ]
+}
