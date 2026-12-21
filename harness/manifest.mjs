@@ -2,10 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isRecord, resolveLocalFile } from './files.mjs';
+import { readLoudness } from './loudness.mjs';
 import { sampleMotion, validateMotion } from './view/motion.mjs';
 
 const manifestName = 'film.json';
-const settings = new Set(['scene', 'validation', 'requiredAssets']);
+const settings = new Set(['scene', 'validation', 'requiredAssets', 'loudness']);
 
 async function readManifest(directory) {
   const path = await resolveLocalFile(directory, manifestName);
@@ -59,6 +60,7 @@ export async function readFilm(directory, name) {
   return {
     scene: relative(directory, scene).split(sep).join('/'),
     requiredAssets,
+    loudness: readLoudness(film.loudness, label),
     validate: beats => validate?.(beats, { sampleMotion, validateMotion }),
   };
 }

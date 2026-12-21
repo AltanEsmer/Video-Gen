@@ -21,7 +21,8 @@ try {
   const cues = prepareSound(timeline);
   const path = resolve(output);
   verify(path, settings, frameCount);
-  const { integrated, truePeak, measured } = verifySound(path, cues, startFrame, frameCount);
+  const loudness = values.beat === undefined ? timeline.loudness : undefined;
+  const { integrated, truePeak, measured } = verifySound(path, cues, startFrame, frameCount, loudness);
   const peak = Number.isFinite(truePeak) ? truePeak.toFixed(1) : '−∞';
   console.error(`Integrated loudness ${integrated.toFixed(1)} LUFS, true peak ${peak} dBTP`);
   for (const { id, frame, sample } of measured) {

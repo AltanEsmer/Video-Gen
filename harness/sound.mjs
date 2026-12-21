@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
+import { assertLoudness } from './loudness.mjs';
 import { FPS } from './timeline.mjs';
 
 export const SAMPLE_RATE = 48000;
@@ -246,7 +247,8 @@ function measuredOnset(decoded, residual, cue, expectedSample) {
   return { accepted: null, nearby: nearby === null ? null : nearby - template.offset + cue.peakSample };
 }
 
-export function verifySound(path, cues, startFrame, frameCount) {
+// A loudness target applies to a full cut, so pass none for a selected beat.
+export function verifySound(path, cues, startFrame, frameCount, loudness) {
   const meter = spawnSync('ffmpeg', [
     '-nostdin', '-hide_banner', '-nostats', '-v', 'info', '-i', path,
     '-map', '0:a:0', '-af', 'ebur128=peak=true:framelog=verbose', '-f', 'null', '-',
@@ -262,6 +264,7 @@ export function verifySound(path, cues, startFrame, frameCount) {
   if (truePeak > MAX_TRUE_PEAK) {
     throw new Error(`True peak ${truePeak} dBTP exceeds ${MAX_TRUE_PEAK} dBTP`);
   }
+  if (loudness) assertLoudness(integrated, loudness);
 
   const transients = cues.filter(cue => cue.peakSample !== undefined &&
     cue.frame >= startFrame && cue.frame < startFrame + frameCount);

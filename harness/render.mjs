@@ -85,7 +85,7 @@ export async function main(args) {
         await writeFile(audio, mixSound(cues, startFrame, frameCount));
         await encode(staged, frameCount, getImages(page, startFrame, frameCount), audio);
         verify(staged, profile, frameCount);
-        verifySound(staged, cues, startFrame, frameCount);
+        verifySound(staged, cues, startFrame, frameCount, values.beat === undefined ? timeline.loudness : undefined);
       }
     } finally {
       await browser.close();
