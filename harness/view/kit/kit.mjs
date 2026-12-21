@@ -57,7 +57,7 @@ function roundedRect(width, height, radius) {
 // What a scene draws kit components with: the brand kit's loaded fonts and
 // logo, its colours with the timeline's accent, and the frame to lay out in.
 // Lengths are in frame units with the origin at the top left of the frame.
-export async function createKit({ brand, accent, frame, safeArea, width, assets }) {
+export async function createKit({ brand, accent, frame, safeArea, width, assets, fps }) {
   if (!brand) throw new Error('The kit needs a brand kit. Save brand.json in the film folder');
   const fonts = await loadFonts(brand.fonts, assets);
   const logo = await loadLogo(brand.logo, assets);
@@ -74,6 +74,8 @@ export async function createKit({ brand, accent, frame, safeArea, width, assets 
 
   const kit = {
     frame,
+    // The film's frame rate, for components that play footage.
+    fps,
     // The part of the frame that the platform's controls do not cover.
     safeArea: within(safeArea),
     // The box that components place type and logos in: inside the safe area

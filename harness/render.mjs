@@ -1,8 +1,10 @@
 import { lstat, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { captureFrame, openFilm } from './browser.mjs';
 import { encode } from './encode.mjs';
+import { checkFootage, decodeFootage } from './footage.mjs';
 import { getPicture } from './formats.mjs';
 import { publishFresh } from './output.mjs';
 import { getProfile } from './profiles.mjs';
@@ -54,6 +56,7 @@ export async function main(args) {
   const timeline = await readTimeline(input, profile);
   const picture = getPicture(profile, timeline, values.format);
   const cues = prepareSound(timeline);
+  const footage = await checkFootage(timeline);
   const { startFrame, frameCount } = getFrameRange(timeline, values.beat);
   const isStill = values.still !== undefined;
 
@@ -66,12 +69,24 @@ export async function main(args) {
     framePosition += startFrame;
   }
 
+  // The film frames that drawing asks for. The first frame is drawn when
+  // the page opens, and live mode can seek anywhere.
+  const ranges = values.live ? [[0, timeline.frames - 1]]
+    : isStill ? [[0, 0], [Math.floor(framePosition), Math.floor(framePosition)]]
+      : [[0, 0], [startFrame, startFrame + frameCount - 1]];
+
   if (values.live) {
-    const { browser, page } = await openFilm(timeline, picture, true);
+    const staging = await mkdtemp(join(tmpdir(), '.video-gen-'));
     try {
-      await page.waitForEvent('close', { timeout: 0 });
+      await decodeFootage(timeline, footage, join(staging, 'footage'), ranges);
+      const { browser, page } = await openFilm(timeline, picture, true, join(staging, 'footage'));
+      try {
+        await page.waitForEvent('close', { timeout: 0 });
+      } finally {
+        await browser.close();
+      }
     } finally {
-      await browser.close();
+      await rm(staging, { recursive: true, force: true });
     }
     return;
   }
@@ -83,7 +98,10 @@ export async function main(args) {
   const staging = await mkdtemp(join(dirname(output), '.video-gen-'));
   const staged = join(staging, `output${extension}`);
   try {
-    const { browser, page } = await openFilm(timeline, picture);
+    // Decoded footage frames live in the staging area, which is removed when
+    // the command ends, whatever its outcome.
+    await decodeFootage(timeline, footage, join(staging, 'footage'), ranges);
+    const { browser, page } = await openFilm(timeline, picture, false, join(staging, 'footage'));
     try {
       if (isStill) {
         await writeFile(staged, await captureFrame(page, framePosition, 'png', values.guides));
