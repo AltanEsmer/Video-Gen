@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { assertLoudness } from './loudness.mjs';
-import { FPS } from './timeline.mjs';
+import { FPS } from './profiles.mjs';
 
 export const SAMPLE_RATE = 48000;
 const CHANNELS = 2;

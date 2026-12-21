@@ -3,7 +3,7 @@ import { realpath, stat } from 'node:fs/promises';
 import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isInside } from './files.mjs';
-import { FPS } from './timeline.mjs';
+import { FPS } from './profiles.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const origin = 'http://film.test';

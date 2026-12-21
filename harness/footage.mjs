@@ -3,7 +3,7 @@ import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { beatLabel } from './files.mjs';
-import { FPS } from './timeline.mjs';
+import { FPS } from './profiles.mjs';
 import { firstFootageFrame } from './view/kit/footage.mjs';
 
 const run = promisify(execFile);

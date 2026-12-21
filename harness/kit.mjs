@@ -1,7 +1,7 @@
 import { stat } from 'node:fs/promises';
 import { readBrandKit } from './brand.mjs';
 import { beatLabel, isRecord } from './files.mjs';
-import { FPS } from './timeline.mjs';
+import { FPS } from './profiles.mjs';
 import { validateSettings } from './view/kit/settings.mjs';
 import { validateTransition } from './view/kit/transitions.mjs';
 

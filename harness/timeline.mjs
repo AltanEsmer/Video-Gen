@@ -5,9 +5,10 @@ import { resolveAssets, validateCredits } from './assets.mjs';
 import { beatLabel, readJson } from './files.mjs';
 import { readKit } from './kit.mjs';
 import { readFilm } from './manifest.mjs';
+import { FPS } from './profiles.mjs';
 import { validateMotion } from './view/motion.mjs';
 
-export const FPS = 30;
+export { FPS };
 
 function resolveCues(beat, label, startFrame, frameCount) {
   if (beat.cues === undefined) return [];
