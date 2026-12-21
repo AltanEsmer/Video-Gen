@@ -32,7 +32,7 @@ async function assertFresh(output) {
 function removeOnSignal(directory) {
   const handlers = ['SIGINT', 'SIGTERM'].map(signal => {
     const handler = () => {
-      rmSync(directory, { recursive: true, force: true });
+      rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
       process.exit(128 + constants.signals[signal]);
     };
     process.on(signal, handler);
