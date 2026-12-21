@@ -3,6 +3,7 @@ import { realpath, stat } from 'node:fs/promises';
 import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isInside } from './files.mjs';
+import { defaultFormat } from './formats.mjs';
 import { frame } from './profiles.mjs';
 import { FPS } from './timeline.mjs';
 
@@ -73,6 +74,7 @@ export async function openFilm(timeline, profile, live = false) {
       frames: timeline.frames,
       live,
       frame,
+      safeArea: timeline.safeAreas[defaultFormat],
       brand: timeline.brand,
       accent: timeline.accent,
     };
