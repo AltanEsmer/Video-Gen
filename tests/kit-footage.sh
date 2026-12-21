@@ -198,6 +198,23 @@ jq '.beats[0].duration = 4.1' "$film/fast.json" > "$film/rejected.json"
 reject 'render-film: Beat 1 (Fast) footage "fast" is too short: the beat needs footage frames 0 to 122 at 30 fps and the recording has 120' \
     ./render-film "$film/rejected.json" preview "$work/fast2.png" --still 0
 
+# Stopping a render with SIGINT or SIGTERM removes its staging area and the
+# decoded footage frames in it, and leaves nothing beside the output path.
+for signal in INT TERM; do
+    mkdir "$work/stopped-$signal"
+    ./render-film "$film/footage.json" preview "$work/stopped-$signal/cut.mp4" > /dev/null 2>&1 &
+    pid=$!
+    for _ in $(seq 1 200); do
+        [[ -n "$(ls -A "$work/stopped-$signal")" ]] && break
+        sleep 0.05
+    done
+    [[ -n "$(ls -A "$work/stopped-$signal")" ]] || fail "The render never made a staging area for $signal."
+    sleep 0.5
+    kill -s "$signal" "$pid"
+    if wait "$pid"; then fail "A render stopped with $signal reported success."; fi
+    [[ -z "$(ls -A "$work/stopped-$signal")" ]] || fail "A render stopped with $signal left $(ls -A "$work/stopped-$signal")."
+done
+
 printf 'not a recording' > "$film/footage/broken.mp4"
 credit footage/broken.mp4 "$film/credits.json"
 reject_edit '.assets.demo = "footage/broken.mp4"' 'Beat 1 (Recording) footage "demo" cannot be decoded'
