@@ -8,6 +8,7 @@ const BYTES_PER_SAMPLE = Float32Array.BYTES_PER_ELEMENT;
 const TRANSIENT_WINDOW = 960;
 const ONSET_TOLERANCE = 48;
 const MAX_TRUE_PEAK = -1;
+const AUTOMATIC_FADE_OUT = 0.2 * SAMPLE_RATE;
 
 function floats(bytes) {
   // FFmpeg emits little-endian floats. Copy into a naturally aligned buffer.
@@ -26,7 +27,7 @@ function decodeAudio(path, samples) {
 }
 
 function fadeSamples(cue, setting, label) {
-  const seconds = cue[setting] === undefined ? 0 : cue[setting];
+  const seconds = cue[setting];
   if (!Number.isFinite(seconds) || seconds < 0) {
     throw new Error(`${label} (${cue.id}) ${setting} must be zero or a positive number of seconds`);
   }
@@ -34,10 +35,12 @@ function fadeSamples(cue, setting, label) {
 }
 
 // The fades of a bed, in samples from the start of its recording. A bed plays
-// until its recording or the cut ends, and its fade-out finishes there.
-function bedFades(cue, label, length) {
-  const fadeIn = fadeSamples(cue, 'fadeIn', label);
-  const fadeOut = fadeSamples(cue, 'fadeOut', label);
+// until its recording or the cut ends, and its fade-out finishes there. A bed
+// that the end of the cut interrupts fades out briefly unless it states a time.
+function bedFades(cue, label, length, interrupted) {
+  const fadeIn = cue.fadeIn === undefined ? 0 : fadeSamples(cue, 'fadeIn', label);
+  let fadeOut = interrupted ? Math.min(AUTOMATIC_FADE_OUT, Math.max(0, length - fadeIn)) : 0;
+  if (cue.fadeOut !== undefined) fadeOut = fadeSamples(cue, 'fadeOut', label);
   if (fadeIn + fadeOut > length) {
     throw new Error(`${label} (${cue.id}) fades last ${(fadeIn + fadeOut) / SAMPLE_RATE} seconds, longer than the ${length / SAMPLE_RATE} seconds the bed plays`);
   }
@@ -93,20 +96,23 @@ export function prepareSound(timeline) {
       const recording = timeline.assets[cue.asset];
       if (!recordings.has(recording)) {
         try {
-          const pcm = decodeAudio(recording, samples);
-          if (!pcm.length) throw new Error('Empty recording');
-          recordings.set(recording, pcm);
+          // One sample past the cut shows whether the recording runs on beyond it.
+          const decoded = decodeAudio(recording, samples + 1);
+          if (!decoded.length) throw new Error('Empty recording');
+          const pcm = decoded.subarray(0, samples * CHANNELS);
+          recordings.set(recording, { pcm, runsOn: decoded.length > pcm.length });
         } catch {
           throw new Error(`${label} (${cue.id}) could not decode audio asset "${cue.asset}"`);
         }
       }
-      const pcm = recordings.get(recording);
+      const { pcm, runsOn } = recordings.get(recording);
       const gain = 10 ** (gainDb / 20);
       let peakSample;
       let fades;
       if (cue.kind === 'bed') {
-        const length = Math.min(pcm.length / CHANNELS, samples - cue.frame * SAMPLES_PER_FRAME);
-        fades = bedFades(cue, label, length);
+        const remaining = samples - cue.frame * SAMPLES_PER_FRAME;
+        const length = Math.min(pcm.length / CHANNELS, remaining);
+        fades = bedFades(cue, label, length, runsOn || pcm.length / CHANNELS > remaining);
       }
       if (cue.kind === 'transient') {
         const usedFrames = transientFrames.get(recording) ?? new Set();

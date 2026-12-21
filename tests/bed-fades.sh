@@ -77,3 +77,24 @@ expect_level 7 25 75 'The fade-in did not last half a second.'
 expect_level 30 90 110 'The faded bed lost its level in the middle.'
 expect_level 52 25 75 'The fade-out did not last half a second.'
 expect_level 59 0 25 'The bed did not fade out.'
+
+# A bed that is still playing when the cut ends fades out by itself, briefly.
+render '.beats[0].cues[0].asset = "long"'
+expect_level 0 90 110 'A bed that only fades out by itself changed its start.'
+expect_level 50 90 110 'The automatic fade-out is not short.'
+expect_level 59 0 25 'A bed cut off by the end of the cut did not fade out.'
+
+# A stated fade-out replaces the automatic one and also ends with the cut.
+render '.beats[0].cues[0] += {asset:"long", fadeOut:0.5}'
+expect_level 44 90 110 'A stated fade-out started early.'
+expect_level 52 25 75 'A stated fade-out on a bed cut off by the cut did not last half a second.'
+expect_level 59 0 25 'A stated fade-out did not end with the cut.'
+render '.beats[0].cues[0] += {asset:"long", fadeOut:0}'
+expect_level 59 90 110 'A fade-out of zero did not keep the hard cut.'
+
+# A bed that stops before the cut ends fades out towards the end of its recording.
+render '.beats[0].cues[0] += {asset:"short", fadeOut:0.5}'
+expect_level 14 90 110 'A short bed started its fade-out early.'
+expect_level 22 25 75 'A short bed did not fade out over half a second.'
+expect_level 29 0 25 'A short bed did not fade out by the end of its recording.'
+expect_level 40 0 0 'A short bed sounded after its recording ended.'
