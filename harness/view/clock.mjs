@@ -21,7 +21,7 @@ async function run() {
   const config = await (await fetch('/configuration.json')).json();
   const { fps, scene, beats, frames, live, shutterSamples, ...settings } = config;
   const { createFilm } = await import(scene);
-  const film = await createFilm(settings);
+  const film = await createFilm({ ...settings, beats });
 
   const findBeat = position => beats.findIndex(beat => position < beat.startFrame + beat.frameCount);
 

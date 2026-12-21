@@ -3,6 +3,7 @@ import { realpath, stat } from 'node:fs/promises';
 import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isInside } from './files.mjs';
+import { frame } from './profiles.mjs';
 import { FPS } from './timeline.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -66,11 +67,14 @@ export async function openFilm(timeline, profile, live = false) {
     const configuration = {
       ...profile,
       fps: FPS,
-      scene: `/${filmFolder}${timeline.scene}`.split('/').map(encodeURIComponent).join('/'),
+      scene: timeline.kitScene ?? `/${filmFolder}${timeline.scene}`.split('/').map(encodeURIComponent).join('/'),
       beats: timeline.beats,
       assets: assetUrls,
       frames: timeline.frames,
       live,
+      frame,
+      brand: timeline.brand,
+      accent: timeline.accent,
     };
     await context.route('**/*', route => serve(route, configuration, timeline.assets, mounts));
     const page = await context.newPage();

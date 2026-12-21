@@ -6,6 +6,8 @@ import { sampleMotion, validateMotion } from './view/motion.mjs';
 
 const manifestName = 'film.json';
 const settings = new Set(['scene', 'validation', 'requiredAssets']);
+// Scenes the kit offers, by the name a manifest gives in place of a scene module.
+const kitScenes = new Map([['kit:standard', '/harness/view/kit/scene.mjs']]);
 
 async function readManifest(directory) {
   const path = await resolveLocalFile(directory, manifestName);
@@ -34,8 +36,9 @@ export async function readFilm(directory, name) {
   const unknown = Object.keys(film).find(setting => !settings.has(setting));
   if (unknown) throw new Error(`${label} has unknown setting "${unknown}"`);
 
-  const scene = await resolveLocalFile(directory, film.scene);
-  if (!scene) throw new Error(`${label} scene must be a file inside the film folder`);
+  const kitScene = kitScenes.get(film.scene);
+  const scene = kitScene ? null : await resolveLocalFile(directory, film.scene);
+  if (!kitScene && !scene) throw new Error(`${label} scene must be a file inside the film folder`);
 
   const requiredAssets = film.requiredAssets ?? [];
   if (!Array.isArray(requiredAssets) || requiredAssets.some(asset => typeof asset !== 'string')) {
@@ -57,7 +60,8 @@ export async function readFilm(directory, name) {
   }
 
   return {
-    scene: relative(directory, scene).split(sep).join('/'),
+    scene: scene && relative(directory, scene).split(sep).join('/'),
+    kitScene,
     requiredAssets,
     validate: beats => validate?.(beats, { sampleMotion, validateMotion }),
   };

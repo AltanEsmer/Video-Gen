@@ -2,6 +2,7 @@ import { readFile, realpath } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
 import { resolveAssets, validateCredits } from './assets.mjs';
+import { readKit } from './kit.mjs';
 import { readFilm } from './manifest.mjs';
 import { validateMotion } from './view/motion.mjs';
 
@@ -64,9 +65,13 @@ export async function readTimeline(path) {
   });
   film.validate(beats);
   const label = beats.map((beat, index) => `Beat ${index + 1} (${beat.title})`).join(', ');
-  const assets = await resolveAssets(directory, timeline.assets === undefined ? {} : timeline.assets, film.requiredAssets, label);
+  const kit = await readKit(directory, timeline, film, beats);
+  const assets = {
+    ...await resolveAssets(directory, timeline.assets === undefined ? {} : timeline.assets, film.requiredAssets, label),
+    ...kit.assets,
+  };
   await validateCredits(directory, assets);
-  return { directory, scene: film.scene, beats, assets, frames };
+  return { directory, scene: film.scene, kitScene: film.kitScene, beats, assets, frames, ...kit.settings };
 }
 
 export function getFrameRange(timeline, beatNumber) {
