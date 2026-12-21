@@ -258,3 +258,69 @@ reject_edit . 'Unsupported licence for images/screen.png: All rights reserved'
 jq '(.assets[] | select(.path == "images/screen.png")).licence = "CC-BY-4.0"' "$fixture/credits.json" > "$film/credits.json"
 still credited "$film/rejected.json" preview --beat 1 --still 1.2
 cp "$fixture/credits.json" "$film/credits.json"
+
+# The master draws the same frame with more pixels.
+still master-phone "$timeline" master --beat 1 --still 1.2
+[[ "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 "$work/master-phone.png")" == 1080,1920 ]] ||
+    fail 'The master still is not 1080 × 1920.'
+read -r _ left top right bottom < <(measure "$work/phone.png" $image)
+read -r _ master_left master_top master_right master_bottom < <(measure "$work/master-phone.png" $image)
+for pair in "$left $master_left" "$top $master_top" "$right $master_right" "$bottom $master_bottom"; do
+    read -r preview master <<< "$pair"
+    (( master * 2 - preview * 3 >= -4 && master * 2 - preview * 3 <= 4 )) ||
+        fail "The master frames the phone screen at $master where the preview has $preview."
+done
+
+# The first row of a decoded still that holds anything brighter than the
+# background: the top of the device.
+top_row() {
+    ffmpeg -nostdin -v error -xerror -i "$1" -pix_fmt gray -f rawvideo - | node -e '
+        const chunks = [];
+        process.stdin.on("data", chunk => chunks.push(chunk)).on("end", () => {
+            const pixels = Buffer.concat(chunks);
+            console.log(Math.floor(pixels.findIndex(level => level > 40) / 720));
+        });
+    '
+}
+
+# The device enters with the brand kit's motion. A quarter of the way into
+# the 0.8 seconds, ease-out-cubic has covered 1 − 0.75³ of the rise of two
+# spacing units, which leaves 20 of its 48 rows to go, and the image is
+# still partly faded.
+still entering "$timeline" preview --beat 1 --still 0.2
+rest=$(top_row "$work/phone.png")
+entering=$(top_row "$work/entering.png")
+(( entering - rest >= 18 && entering - rest <= 22 )) ||
+    fail "A quarter into its entry the phone is $((entering - rest)) rows from rest. Expected about 20."
+(( $(count "$work/entering.png" $image) == 0 )) || fail 'The phone is fully drawn a quarter into its entry.'
+
+# The whole fixture renders and verifies at preview.
+cut="$work/images.mp4"
+[[ "$(./render-film "$timeline" preview "$cut")" == "$cut" ]] || fail 'The image fixture did not render a preview.'
+[[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames -of csv=p=0 "$cut")" == h264,720,1280,30/1,135 ]] ||
+    fail 'The preview is not 135 frames of 720 × 1280.'
+[[ "$(./verify-film "$timeline" preview "$cut" 2>/dev/null)" == "$cut" ]] || fail 'The preview did not verify.'
+
+# Two renders decode to the same frames, also with outbound network denied.
+frames() {
+    ffmpeg -nostdin -v error -xerror -i "$1" -map 0:v:0 -f framemd5 "$1.md5"
+}
+frames "$cut"
+repeat="$work/repeat.mp4"
+[[ "$(./render-film "$timeline" preview "$repeat")" == "$repeat" ]] || fail 'The image fixture did not render twice.'
+frames "$repeat"
+cmp "$cut.md5" "$repeat.md5" || fail 'Two renders of the image fixture decode to different frames.'
+if command -v sandbox-exec >/dev/null; then
+    offline="$work/offline.mp4"
+    [[ "$(sandbox-exec -p '(version 1)(allow default)(deny network-outbound)' \
+        ./render-film "$timeline" preview "$offline")" == "$offline" ]] || fail 'The image fixture did not render offline.'
+    frames "$offline"
+    cmp "$cut.md5" "$offline.md5" || fail 'An offline render of the image fixture decodes to different frames.'
+fi
+
+# One beat renders and verifies at master.
+master="$work/master.mp4"
+[[ "$(./render-film "$timeline" master "$master" --beat 2)" == "$master" ]] || fail 'The image fixture did not render a master beat.'
+[[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,nb_frames -of csv=p=0 "$master")" == 1080,1920,45 ]] ||
+    fail 'The master beat is not 45 frames of 1080 × 1920.'
+[[ "$(./verify-film "$timeline" master "$master" --beat 2 2>/dev/null)" == "$master" ]] || fail 'The master beat did not verify.'
