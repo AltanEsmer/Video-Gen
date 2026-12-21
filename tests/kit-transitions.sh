@@ -43,8 +43,10 @@ same() {
     cmp -s "$work/$1.rgb" "$work/$2.rgb"
 }
 
-# Checks on 720 × 1280 stills, read as raw RGB. Levels may differ by two.
+# Checks on stills read as raw RGB, 720 × 1280 unless SIZE gives another
+# size. Levels may differ by two.
 #   differ A B                     the pictures differ in at least 5,000 pixels
+#   close A B                      the pictures differ by two levels or less on average
 #   blend X A B SHARE              each pixel of X is SHARE of the way from A to B
 #   part X SOURCE X0 Y0 X1 Y1 DX DY   each pixel of X in the box matches the
 #                                  pixel of SOURCE that lies DX, DY from it
@@ -53,7 +55,7 @@ measure() {
 import { readFileSync } from 'node:fs';
 
 const [check, ...names] = process.argv.slice(2);
-const width = 720, height = 1280;
+const [width, height] = (process.env.SIZE ?? '720x1280').split('x').map(Number);
 const read = name => {
   const pixels = readFileSync(`${name}.rgb`);
   if (pixels.length !== width * height * 3) throw new Error(`${name} is not a ${width} × ${height} still`);
@@ -71,6 +73,11 @@ if (check === 'differ') {
     if (Math.abs(a[at] - b[at]) > 24 || Math.abs(a[at + 1] - b[at + 1]) > 24 || Math.abs(a[at + 2] - b[at + 2]) > 24) count++;
   }
   if (count < 5000) stop(`${names[0]} and ${names[1]} differ in only ${count} pixels`);
+} else if (check === 'close') {
+  const [a, b] = names.map(read);
+  let total = 0;
+  for (let at = 0; at < a.length; at++) total += Math.abs(a[at] - b[at]);
+  if (total / a.length > 2) stop(`${names[0]} and ${names[1]} differ by ${(total / a.length).toFixed(2)} levels on average`);
 } else if (check === 'blend') {
   const [x, a, b] = names.slice(0, 3).map(read);
   const share = Number(names[3]);
@@ -215,3 +222,83 @@ jq '.beats[0].transition = {name: "cut"} | .beats[1].transition = {name: "cut"} 
     "$timeline" > "$film/named-cut.json"
 still named-cut "$film/named-cut.json" preview --beat 2 --still "$(frame 7)"
 same named-cut crossfade || fail 'A beat that names a cut does not come in on a cut.'
+
+# A transition follows its motion. Ease-in-cubic has covered an eighth of
+# the way when half the time has passed.
+jq '.beats[1].transition.motion = {name: "ease-in-cubic"}' "$timeline" > "$film/eased.json"
+still eased "$film/eased.json" preview --beat 2 --still "$(frame 7)"
+measure blend eased open crossfade 0.125 || fail 'Halfway through an ease-in-cubic crossfade the picture is not an eighth of the way.'
+
+# Changing a transition's duration is a timing-only revision: a new
+# timeline that differs in that one number. The crossfade now takes 9
+# frames, so its fifth frame is halfway, its eighth is eight tenths of the
+# way and the tenth frame of the beat shows the incoming beat alone.
+jq '.beats[1].transition.duration = 0.3' "$timeline" > "$film/revision.json"
+diff <(jq -S 'del(.beats[1].transition.duration)' "$timeline") <(jq -S 'del(.beats[1].transition.duration)' "$film/revision.json") ||
+    fail 'The revision changes more than the duration of one transition.'
+still revision-middle "$film/revision.json" preview --beat 2 --still "$(frame 4)"
+measure blend revision-middle open crossfade 0.5 || fail 'The fifth frame of a nine-frame crossfade is not halfway.'
+still revision-late "$film/revision.json" preview --beat 2 --still "$(frame 7)"
+measure blend revision-late open crossfade 0.8 || fail 'The eighth frame of a nine-frame crossfade is not eight tenths of the way.'
+still revision-after "$film/revision.json" preview --beat 2 --still "$(frame 9)"
+same revision-after crossfade || fail 'The first frame after the shorter crossfade does not show the incoming beat alone.'
+still original-tenth "$film/transitions.json" preview --beat 2 --still "$(frame 9)"
+same original-tenth crossfade && fail 'The tenth frame of the original crossfade already shows the incoming beat alone.'
+revised="$work/revision.mp4"
+[[ "$(./render-film "$film/revision.json" preview "$revised")" == "$revised" ]] || fail 'The revision did not render.'
+[[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=duration,nb_frames -of csv=p=0 "$revised")" == 6.000000,180 ]] ||
+    fail 'The revision changed the length of the film.'
+
+# A still names a time in the whole film or in one beat, and shows the
+# transition as the film does at that time.
+still whole-film "$film/transitions.json" preview --still "$(frame 52)"
+same whole-film crossfade-middle || fail 'A still of the whole film at a transition differs from the still of its beat.'
+
+# A beat exported alone starts with its transition, as in the whole film,
+# and keeps its length.
+decoded() {
+    ffmpeg -nostdin -v error -xerror -y -i "$1" -vf "select=eq(n\,$2)" -frames:v 1 -pix_fmt rgb24 -f rawvideo "$work/$3.rgb"
+}
+beat="$work/beat.mp4"
+[[ "$(./render-film "$film/transitions.json" preview "$beat" --beat 2)" == "$beat" ]] || fail 'A beat with a transition did not export.'
+[[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "$beat")" == 45 ]] ||
+    fail 'The exported beat is not 45 frames long.'
+[[ "$(./verify-film "$film/transitions.json" preview "$beat" --beat 2 2>/dev/null)" == "$beat" ]] || fail 'The exported beat did not verify.'
+decoded "$beat" 7 beat-middle
+measure close beat-middle crossfade-middle || fail 'The exported beat does not show the middle of its transition.'
+decoded "$beat" 15 beat-after
+measure close beat-after crossfade || fail 'The exported beat does not show itself alone after its transition.'
+whole="$work/whole.mp4"
+[[ "$(./render-film "$film/transitions.json" preview "$whole")" == "$whole" ]] || fail 'The film did not render.'
+decoded "$whole" 52 whole-middle
+measure close whole-middle crossfade-middle || fail 'The film does not show the middle of the crossfade on frame 52.'
+decoded "$whole" 60 whole-after
+measure close whole-after crossfade || fail 'The film does not show the second beat alone on frame 60.'
+
+# The master cuts on the same frames as the preview. Every shutter sample
+# of an output frame stays within its beat and on one side of the end of a
+# transition: the frame before the crossfade shows the outgoing beat alone,
+# its eighth frame is halfway and the frame after it shows the incoming
+# beat alone.
+master() {
+    SIZE=1080x1920 "$@"
+}
+still master-open "$film/cuts.json" master --beat 1 --still "$(frame 44)"
+still master-crossfade "$film/cuts.json" master --beat 2 --still "$(frame 15)"
+still master-before "$film/transitions.json" master --beat 1 --still "$(frame 44)"
+same master-before master-open || fail 'At master the frame before a crossfade does not show the outgoing beat alone.'
+still master-middle "$film/transitions.json" master --beat 2 --still "$(frame 7)"
+master measure blend master-middle master-open master-crossfade 0.5 || fail 'At master the middle of a crossfade is not halfway between the two beats.'
+still master-last "$film/transitions.json" master --beat 2 --still "$(frame 14)"
+same master-last master-crossfade && fail 'At master the last frame of a crossfade shows the incoming beat alone.'
+still master-after "$film/transitions.json" master --beat 2 --still "$(frame 15)"
+same master-after master-crossfade || fail 'At master the first frame after a crossfade does not show the incoming beat alone.'
+still preview-last "$film/transitions.json" preview --beat 2 --still "$(frame 14)"
+same preview-last crossfade && fail 'At preview the last frame of a crossfade shows the incoming beat alone.'
+
+# One beat with a transition renders and verifies at master.
+master_beat="$work/master.mp4"
+[[ "$(./render-film "$timeline" master "$master_beat" --beat 3)" == "$master_beat" ]] || fail 'The fixture did not render a master beat.'
+[[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,nb_frames -of csv=p=0 "$master_beat")" == 1080,1920,45 ]] ||
+    fail 'The master beat is not 45 frames of 1080 × 1920.'
+[[ "$(./verify-film "$timeline" master "$master_beat" --beat 3 2>/dev/null)" == "$master_beat" ]] || fail 'The master beat did not verify.'
