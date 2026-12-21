@@ -34,18 +34,22 @@ export async function findFootage(timeline) {
   return found;
 }
 
+// The frames that decoding a recording at 30 fps produces. The count is what
+// the fps filter delivers, which a duration times 30 can miss by one.
 async function probe({ path, asset, label }) {
-  let streams;
   try {
     const { stdout } = await run('ffprobe', [
       '-v', 'error', '-protocol_whitelist', 'file', '-select_streams', 'v:0',
-      '-show_entries', 'stream=codec_type,duration:format=duration', '-of', 'json', path,
+      '-show_entries', 'stream=codec_type', '-of', 'json', path,
     ], limit);
-    ({ streams } = JSON.parse(stdout));
-    const [stream] = streams;
-    const seconds = Number(stream?.duration ?? JSON.parse(stdout).format?.duration);
-    if (stream?.codec_type !== 'video' || !(seconds > 0)) throw new Error('no picture');
-    return Math.round(seconds * FPS);
+    if (JSON.parse(stdout).streams?.[0]?.codec_type !== 'video') throw new Error('no picture');
+    const { stdout: progress } = await run('ffmpeg', [
+      '-nostdin', '-v', 'error', '-protocol_whitelist', 'file', '-i', path, '-an', '-sn',
+      '-vf', `fps=${FPS}`, '-f', 'null', '-progress', 'pipe:1', '-nostats', '-',
+    ], limit);
+    const count = Number([...progress.matchAll(/^frame=(\d+)$/gm)].pop()?.[1]);
+    if (!(count > 0)) throw new Error('no picture');
+    return count;
   } catch {
     throw new Error(`${label} footage "${asset}" cannot be decoded`);
   }

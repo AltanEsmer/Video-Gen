@@ -185,6 +185,19 @@ reject_edit '.beats[1].component.start = 4.5' \
 reject_edit '.beats[0].component.start = 4.5' \
     'Beat 1 (Recording) footage "demo" is too short'
 reject_edit '.beats[1].component.start = 4.5' 'Beat 2 (Second) footage "demo" is too short' master
+# A 60 fps recording of 239 frames decodes to 120 frames at 30 fps, so a beat
+# of four seconds that uses the last of them is long enough. A beat of 4.1
+# seconds needs one more and is refused.
+record "$film/footage/fast.mp4" 60 239 -c:v libx264 -g 10
+credit footage/fast.mp4 "$film/credits.json"
+jq -n '{ film: "kit-fixture", accent: "mint", assets: { fast: "footage/fast.mp4" },
+    beats: [{ title: "Fast", duration: 4, component: { name: "device-frame", footage: "fast" } }] }' > "$film/fast.json"
+[[ "$(./render-film "$film/fast.json" preview "$work/fast.png" --still 3.9)" == "$work/fast.png" ]] ||
+    fail 'A beat that uses the last frame of a 60 fps recording of 239 frames was refused.'
+jq '.beats[0].duration = 4.1' "$film/fast.json" > "$film/rejected.json"
+reject 'render-film: Beat 1 (Fast) footage "fast" is too short: the beat needs footage frames 0 to 122 at 30 fps and the recording has 120' \
+    ./render-film "$film/rejected.json" preview "$work/fast2.png" --still 0
+
 printf 'not a recording' > "$film/footage/broken.mp4"
 credit footage/broken.mp4 "$film/credits.json"
 reject_edit '.assets.demo = "footage/broken.mp4"' 'Beat 1 (Recording) footage "demo" cannot be decoded'
