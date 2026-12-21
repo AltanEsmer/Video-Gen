@@ -34,6 +34,15 @@
         "label": "tamamlanan proje",
         "size": 160
       }
+    },
+    {
+      "title": "Close",
+      "duration": 3,
+      "component": {
+        "name": "logo-end-card",
+        "callToAction": "Birlikte başlayalım",
+        "supporting": "Bugün yazın"
+      }
     }
   ]
 }

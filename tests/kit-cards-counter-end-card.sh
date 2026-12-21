@@ -261,7 +261,8 @@ differ() {
 # The same number set as a headline title: what the kit's type draws for
 # those characters, made without the counter.
 written() {
-    jq --arg copy "$1" '.beats |= [.[0] | .component = {name: "headline", title: $copy, titleSize: 160}]' \
+    jq --arg copy "$1" --argjson size "${2:-160}" --arg align "${3:-left}" \
+        '.beats |= [.[0] | .component = {name: "headline", title: $copy, titleSize: $size, align: $align}]' \
         "$fixture/headline.json" > "$film/written.json"
     still "$film/written.json" preview --beat 1 --still 1.9
 }
@@ -388,3 +389,50 @@ reject_edit '.beats[1].component.size = 400' 'Beat 2 (Result) component stat-cou
 reject_edit '.beats[1].component.suffix = ""' 'Beat 2 (Result) component stat-counter setting "suffix" must be a nonempty string'
 reject_edit '.beats[1].component.from = 100' 'Beat 2 (Result) component stat-counter has unknown setting "from"'
 reject_edit '.beats[1].component.value = 123456789' 'Beat 2 (Result) component stat-counter is '
+
+# The logo end card shows the logo file that the brand kit names. With a flat
+# magenta mark of two to one in its place, a logo 300 units wide covers
+# 300 × 150 pixels of the preview in that colour.
+cat > "$film/logo/mark.svg" <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200" viewBox="0 0 400 200">
+  <rect width="400" height="200" fill="#c81e8c"/>
+</svg>
+SVG
+jq '.beats[2].component.logoWidth = 300' "$timeline" > "$film/close.json"
+still "$film/close.json" preview --beat 3 --still 2.9
+close=$picture
+mark=$(measure count "$close" c81e8c)
+(( mark >= 43500 && mark <= 45500 )) || fail "The brand kit logo covers $mark pixels. Expected about 45000."
+wide=($(measure runs "$close" row "$(( $(measure runs "$close" column 360 c81e8c | cut -d- -f1) + 75 ))" c81e8c))
+[[ "${wide[*]}" == 210-509 ]] || fail "The logo spans columns ${wide[*]} and not the middle 300 of the frame."
+
+# Under the logo it writes the call to action in the text colour and the
+# supporting line in the muted text colour. Type of this size differs in a
+# tenth of its shapes when it only rests on other parts of a pixel.
+written 'Birlikte başlayalım' 56 center
+(( $(differ "$close" "$picture") <= 130 )) ||
+    fail "The end card differs from its call to action in $(differ "$close" "$picture") thousandths of its shapes."
+written 'Hemen başlayalım' 56 center
+(( $(differ "$close" "$picture") >= 400 )) || fail 'The call to action of the end card cannot be told from other copy.'
+(( $(measure count "$close" a8b3c2) > 500 )) || fail 'The supporting line of the end card is not drawn in the muted text colour.'
+jq 'del(.beats[2].component.supporting)' "$film/close.json" > "$film/bare.json"
+still "$film/bare.json" preview --beat 3 --still 2.9
+(( $(measure count "$picture" a8b3c2) == 0 )) || fail 'An end card without a supporting line draws muted text.'
+
+# It enters with the brand kit's motion and then holds still for reading.
+# The fixture's brand kit enters in 0.8 seconds.
+still "$film/close.json" preview --beat 3 --still 0.4
+same_picture "$picture" "$close" && fail 'The end card does not enter.'
+still "$film/close.json" preview --beat 3 --still 0.8
+same_picture "$picture" "$close" || fail 'The end card still moves after the brand kit motion has ended.'
+
+# A beat too short to leave a second of stillness is rejected, and so are
+# invalid settings.
+reject_edit '.beats[2].duration = 1.5' \
+    'Beat 3 (Close) component logo-end-card needs a beat of at least 1.8 seconds: 0.8 to enter and 1 to be read'
+reject_edit 'del(.beats[2].component.callToAction)' 'Beat 3 (Close) component logo-end-card requires setting "callToAction"'
+for width in 79 481; do
+    reject_edit ".beats[2].component.logoWidth = $width" \
+        'Beat 3 (Close) component logo-end-card setting "logoWidth" must be between 80 and 480'
+done
+reject_edit '.beats[2].component.logo = "other.svg"' 'Beat 3 (Close) component logo-end-card has unknown setting "logo"'
