@@ -80,3 +80,118 @@ inside 4 "$picture" "$frame" || fail "The image ($picture) is not inside the pho
 (( $(count "$work/phone.png" $yellow) > 1000 && $(count "$work/phone.png" $green) > 1000 )) ||
     fail 'Cover did not keep the top and bottom of the image on a tall screen.'
 (( $(count "$work/phone.png" $magenta $cyan) == 0 )) || fail 'Cover did not crop the sides of the image on a tall screen.'
+
+# Edits are made to a copy of the fixture folder, beside its assets and credits.
+film="$work/film"
+cp -R "$fixture" "$film"
+edit() {
+    jq "$2" "$timeline" > "$film/$1.json"
+}
+
+# Contain shows the whole square image and leaves the rest of the screen in
+# the surface colour.
+edit phone-contain '.beats[0].component.fit = "contain"'
+still phone-contain "$film/phone-contain.json" preview --beat 1 --still 1.2
+picture=$(measure "$work/phone-contain.png" $image)
+read -r found left top right bottom <<< "$picture"
+for colour in $image; do
+    (( $(count "$work/phone-contain.png" $colour) > 1000 )) || fail "Contain did not show the $colour field of the image."
+done
+(( right - left - (bottom - top) >= -2 && right - left - (bottom - top) <= 2 )) ||
+    fail "Contain drew the square image $((right - left)) by $((bottom - top))."
+inside 4 "$picture" "$(measure "$work/phone-contain.png" $surface)" || fail 'The contained image is not inside the phone.'
+
+# A browser window holds the image under its bar. The screen is wider than
+# the image, so cover crops the top and bottom bands.
+muted=a8b3c2
+still browser "$timeline" preview --beat 2 --still 1.2
+picture=$(measure "$work/browser.png" $image)
+frame=$(measure "$work/browser.png" $surface)
+read -r found left top right bottom <<< "$picture"
+read -r _ _ frame_top _ frame_bottom <<< "$frame"
+(( found > 100000 )) || fail "The browser window shows $found pixels of the image."
+(( (bottom - top) * 100 / (right - left) >= 60 && (bottom - top) * 100 / (right - left) <= 65 )) ||
+    fail "The browser screen is $((right - left)) by $((bottom - top)), not 16 to 10."
+(( top - frame_top >= 40 )) || fail "The browser window has $((top - frame_top)) rows of bar above its screen."
+(( $(count "$work/browser.png" $magenta) > 1000 && $(count "$work/browser.png" $cyan) > 1000 )) ||
+    fail 'Cover did not keep the sides of the image on a wide screen.'
+(( $(count "$work/browser.png" $yellow $green) == 0 )) || fail 'Cover did not crop the top and bottom of the image on a wide screen.'
+
+# The caption is drawn under the device in the muted text colour.
+read -r _ _ _ _ caption_bottom < <(measure "$work/browser.png" $muted)
+(( caption_bottom - bottom >= 30 )) || fail 'The browser window has no caption under it.'
+edit no-caption 'del(.beats[1].component.caption)'
+still no-caption "$film/no-caption.json" preview --beat 2 --still 1.2
+read -r _ _ _ _ caption_bottom < <(measure "$work/no-caption.png" $muted)
+read -r _ _ _ _ bottom < <(measure "$work/no-caption.png" $image)
+(( caption_bottom - bottom <= 4 )) || fail 'A device frame without a caption drew one.'
+
+# The colour of one pixel of a decoded still, as rrggbb.
+pixel() {
+    ffmpeg -nostdin -v error -xerror -i "$1" -vf "crop=1:1:$2:$3,format=rgb24" -f rawvideo - | od -An -tx1 | tr -d ' \n'
+}
+
+near() {
+    node -e '
+        const [a, b] = process.argv.slice(1).map(hex => hex.match(/../g).map(pair => parseInt(pair, 16)));
+        process.exit(a.every((level, channel) => Math.abs(level - b[channel]) <= 3) ? 0 : 1);
+    ' "$1" "$2"
+}
+
+# The rows or columns between each side of the image and the same side of
+# the surface around it, when all four are within one of a length.
+inset_by() {
+    local length=$1 il it ir ib ol ot or ob side
+    read -r _ il it ir ib <<< "$2"
+    read -r _ ol ot or ob <<< "$3"
+    for side in $((il - ol)) $((it - ot)) $((or - ir)) $((ob - ib)); do
+        (( side >= length - 1 && side <= length + 1 )) || return 1
+    done
+}
+
+# The image panel shows the image on a panel in the surface colour. The
+# fixture's panel is 4 to 5 and contains the square image whole.
+still panel "$timeline" preview --beat 3 --still 1.2
+picture=$(measure "$work/panel.png" $image)
+read -r found left top right bottom <<< "$picture"
+for colour in $image; do
+    (( $(count "$work/panel.png" $colour) > 1000 )) || fail "The panel did not show the $colour field of the image."
+done
+(( right - left - (bottom - top) >= -2 && right - left - (bottom - top) <= 2 )) ||
+    fail "The panel drew the contained square image $((right - left)) by $((bottom - top))."
+inside 20 "$picture" "$(measure "$work/panel.png" $surface)" || fail 'The contained image is not inside its panel.'
+read -r _ _ _ _ caption_bottom < <(measure "$work/panel.png" $muted)
+(( caption_bottom - bottom >= 30 )) || fail 'The panel has no caption under it.'
+
+# Cover fills the 4 to 5 panel. The image sits one spacing unit of 24 inside
+# the panel, and its corners are rounded by the brand kit's radius of 16: two
+# pixels in from a corner is still panel, and seven pixels in is image.
+edit panel-cover '.beats[2].component.fit = "cover"'
+still panel-cover "$film/panel-cover.json" preview --beat 3 --still 1.2
+picture=$(measure "$work/panel-cover.png" $image)
+read -r found left top right bottom <<< "$picture"
+(( (right - left) * 100 / (bottom - top) >= 78 && (right - left) * 100 / (bottom - top) <= 82 )) ||
+    fail "The covered panel image is $((right - left)) by $((bottom - top)), not 4 to 5."
+inset_by 24 "$picture" "$(measure "$work/panel-cover.png" $surface)" ||
+    fail "The image ($picture) is not one spacing unit inside its panel ($(measure "$work/panel-cover.png" $surface))."
+near "$(pixel "$work/panel-cover.png" $((left + 2)) $((top + 2)))" $surface || fail 'The image corner is not rounded.'
+near "$(pixel "$work/panel-cover.png" $((left + 7)) $((top + 7)))" $yellow || fail 'The image corner is rounded by more than the brand kit radius.'
+
+# A brand kit edit restyles the panel and the timeline stays as it was.
+saved=$(shasum "$film/panel-cover.json")
+jq '.cornerRadius = 0' "$fixture/brand.json" > "$film/brand.json"
+still panel-square "$film/panel-cover.json" preview --beat 3 --still 1.2
+near "$(pixel "$work/panel-square.png" $((left + 2)) $((top + 2)))" $yellow || fail 'A brand kit radius of 0 left the image corner rounded.'
+jq '.spacing = 36' "$fixture/brand.json" > "$film/brand.json"
+still panel-wide "$film/panel-cover.json" preview --beat 3 --still 1.2
+inset_by 36 "$(measure "$work/panel-wide.png" $image)" "$(measure "$work/panel-wide.png" $surface)" ||
+    fail 'A brand kit spacing of 36 did not move the image 36 inside its panel.'
+[[ "$(shasum "$film/panel-cover.json")" == "$saved" ]] || fail 'Restyling the panel changed the timeline.'
+cp "$fixture/brand.json" "$film/brand.json"
+
+# The panel takes the shape the beat states.
+edit panel-wide-shape '.beats[2].component.aspect = 1.6 | .beats[2].component.fit = "cover"'
+still panel-wide-shape "$film/panel-wide-shape.json" preview --beat 3 --still 1.2
+read -r _ left top right bottom < <(measure "$work/panel-wide-shape.png" $image)
+(( (right - left) * 100 / (bottom - top) >= 157 && (right - left) * 100 / (bottom - top) <= 163 )) ||
+    fail "A panel of 1.6 drew its image $((right - left)) by $((bottom - top))."

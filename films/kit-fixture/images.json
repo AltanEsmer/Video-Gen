@@ -12,6 +12,27 @@
         "name": "device-frame",
         "image": "screen"
       }
+    },
+    {
+      "title": "Browser",
+      "duration": 1.5,
+      "component": {
+        "name": "device-frame",
+        "device": "browser",
+        "image": "screen",
+        "caption": "Aynı ürün, tarayıcıda"
+      }
+    },
+    {
+      "title": "Panel",
+      "duration": 1.5,
+      "component": {
+        "name": "image-panel",
+        "image": "screen",
+        "aspect": 0.8,
+        "fit": "contain",
+        "caption": "Görselin tamamı, kırpılmadan"
+      }
     }
   ]
 }
