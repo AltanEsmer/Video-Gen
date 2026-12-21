@@ -54,6 +54,7 @@ Each film folder holds a film manifest named `film.json` beside its timelines. I
 | `scene` | Yes | The scene module that draws the film. |
 | `validation` | No | A module with the film's own timeline rules. |
 | `requiredAssets` | No | Asset names that every timeline of the film must list. The default is none. |
+| `maxDuration` | No | The longest a timeline of the film may run, in seconds. The default is 15 and the ceiling is 60. |
 | `loudness` | No | The [loudness target](sound-cues.md#loudness-target) of the full cut: `target` in LUFS and `tolerance` in LU. The default is no target. |
 
 Module paths are relative to the film folder and must resolve to files inside it, also when reached through a link. Before drawing, the command rejects a timeline that names an undeclared film, a module outside the folder and a setting it does not know. Each error names the film.
@@ -62,7 +63,9 @@ A validation module exports `validate(beats, { sampleMotion, validateMotion })`.
 
 The film folder is served to the browser from wherever it is on disk, so a copied folder renders with its own scene modules. A scene module imports the shared view code as `/harness/view/…` and three.js as `three`.
 
-Run `./tests/film-manifest.sh` for the manifest checks.
+A timeline that runs past its film's maximum is rejected before drawing. The error names the beat that crosses it, for example `Beat 6 (Rest) makes the timeline longer than 30 seconds`. A manifest that asks for more than 60 seconds is rejected too. The [long motion study](../films/motion-study/README.md#thirty-second-fixture) raises its maximum to 30 seconds.
+
+Run `./tests/film-manifest.sh` for the manifest checks and `./tests/film-duration.sh` for the maximum duration.
 
 ## First acceptance test
 

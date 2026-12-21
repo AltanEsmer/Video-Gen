@@ -56,6 +56,22 @@ To repeat, save a new one-beat copy of the end-card timeline beside its local
 assets with the duration set to 15 seconds. Run the same render command under
 `/usr/bin/time -p` for each profile, with a fresh destination each time.
 
+## 30-second preview
+
+The [long motion study](../films/motion-study/README.md#thirty-second-fixture)
+runs 30 seconds and 900 frames. On an Apple M4 Pro on 21 December 2026 at
+revision `e1c433f`, three preview renders took 11.97, 11.62 and 12.50 seconds,
+including verification by the render command. Other renders were running on
+the machine at the time. That is about a tenth of the 120-second preview
+budget. The fixture is flat geometry with no finishing effects, so a
+production film of this length still needs its own timed render. Its master
+was not timed.
+
+```sh
+mkdir -p renders/motion-study
+/usr/bin/time -p ./render-film films/motion-study/thirty-seconds.json preview renders/motion-study/thirty-seconds.mp4
+```
+
 Run `./tests/master-film.sh` for format, standalone verification and failed
 staged publication coverage and `./tests/verify-display.sh` for remux and cadence checks.
 `./tests/render-film.sh` covers offline preview

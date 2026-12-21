@@ -2,7 +2,10 @@
 
 Before drawing, `render-film` checks the saved timeline. Give each beat a
 nonempty title and at least one frame of duration at 30 fps. Durations round
-to whole frames and the combined cut can run up to 15 seconds. If present,
+to whole frames and the combined cut can run up to its film's maximum
+duration. That is 15 seconds unless the
+[film manifest](harness-design.md#film-manifest) sets `maxDuration`, which
+may be at most 60. The error names the beat that crosses the maximum. If present,
 on-screen text is an array of strings and motion must name a supported
 curve with settings within its documented ranges.
 
@@ -29,5 +32,5 @@ Choose a fresh output path in an existing directory. Invalid inputs
 produce an error on standard error and leave standard output empty. An
 existing cut is preserved.
 
-Run the command-level checks with `./tests/validate-film.sh` and
-`./tests/film-manifest.sh`.
+Run the command-level checks with `./tests/validate-film.sh`,
+`./tests/film-manifest.sh` and `./tests/film-duration.sh`.
