@@ -38,7 +38,7 @@ async function load(kit, asset) {
 // rounded corners. The radius is one length or four, clockwise from the top
 // left. Without an asset the box is drawn as an empty slot. Sizes are in
 // frame units and the plane's origin is the top left of the box.
-export async function createImage(kit, { asset, fit = 'cover', width, height, radius = 0 }) {
+export async function createImage(kit, { asset, fit = 'cover', width, height, radius = 0, clear = 0 }) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(width * kit.density);
   canvas.height = Math.ceil(height * kit.density);
@@ -66,11 +66,20 @@ export async function createImage(kit, { asset, fit = 'cover', width, height, ra
     const scale = (fit === 'cover' ? Math.max : Math.min)(width / sourceWidth, height / sourceHeight);
     context.fillStyle = kit.colours.surface;
     context.fillRect(0, 0, width, height);
-    context.drawImage(
-      source,
-      (width - sourceWidth * scale) / 2, (height - sourceHeight * scale) / 2,
-      sourceWidth * scale, sourceHeight * scale,
-    );
+    const drawn = { width: sourceWidth * scale, height: sourceHeight * scale };
+    const left = (width - drawn.width) / 2;
+    const top = (height - drawn.height) / 2;
+    // Contain leaves bands of the slot's surface around the image, so the
+    // image itself takes the brand kit's corner radius. Cover fills the slot
+    // and takes the slot's corners.
+    context.save();
+    if (fit === 'contain') {
+      context.beginPath();
+      context.roundRect(left, top, drawn.width, drawn.height, Math.min(kit.cornerRadius, drawn.width / 2, drawn.height / 2));
+      context.clip();
+    }
+    context.drawImage(source, left, top, drawn.width, drawn.height);
+    context.restore();
     texture.needsUpdate = true;
   }
 
@@ -84,13 +93,18 @@ export async function createImage(kit, { asset, fit = 'cover', width, height, ra
     context.lineWidth = line;
     context.setLineDash([line * 4, line * 4]);
     const inset = kit.spacing;
+    // A part of the device that lies over the top of the slot, such as a
+    // phone's speaker, is `clear` long from the top, and the outline stays
+    // below it.
+    const top = Math.max(inset, clear + kit.spacing / 2);
     // Where a diagonal meets the rounded corner of the outline.
     const corner = inset + kit.cornerRadius * (1 - Math.SQRT1_2);
+    const cornerTop = top + kit.cornerRadius * (1 - Math.SQRT1_2);
     context.beginPath();
-    context.roundRect(inset, inset, width - 2 * inset, height - 2 * inset, kit.cornerRadius);
-    context.moveTo(corner, corner);
+    context.roundRect(inset, top, width - 2 * inset, height - inset - top, kit.cornerRadius);
+    context.moveTo(corner, cornerTop);
     context.lineTo(width - corner, height - corner);
-    context.moveTo(width - corner, corner);
+    context.moveTo(width - corner, cornerTop);
     context.lineTo(corner, height - corner);
     context.stroke();
     texture.needsUpdate = true;

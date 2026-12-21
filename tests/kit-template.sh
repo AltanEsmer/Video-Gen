@@ -60,6 +60,28 @@ for beat in 2 3; do
     (( $(count "$work/empty-$beat.png" $image) == 0 )) || fail "Beat $beat shows an image in an empty slot."
 done
 
+# The phone's speaker pill sits over the top of the screen, and the empty
+# slot's dashed outline stays clear of it: the outline's top edge crosses the
+# middle of the screen as a line, so that rows of the middle 80 columns hold
+# many muted pixels below the pill.
+rows=$(ffmpeg -nostdin -v error -xerror -i "$work/empty-2.png" -vf crop=80:130:320:200,format=rgb24 -f rawvideo - | node -e '
+    const chunks = [];
+    process.stdin.on("data", chunk => chunks.push(chunk)).on("end", () => {
+        const pixels = Buffer.concat(chunks);
+        let rows = 0;
+        for (let row = 0; row < 130; row++) {
+            let muted = 0;
+            for (let column = 0; column < 80; column++) {
+                const at = (row * 80 + column) * 3;
+                if (Math.abs(pixels[at] - 0xa8) <= 3 && Math.abs(pixels[at + 1] - 0xb3) <= 3 && Math.abs(pixels[at + 2] - 0xc2) <= 3) muted++;
+            }
+            if (muted >= 20) rows++;
+        }
+        console.log(rows);
+    });
+')
+(( rows >= 2 )) || fail "The speaker pill covers the top edge of the empty phone's outline ($rows rows of it show)."
+
 # The master profile rejects the template before drawing and names the beat.
 reject() {
     local diagnostic=$1

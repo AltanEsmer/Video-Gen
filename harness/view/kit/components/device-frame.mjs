@@ -27,7 +27,8 @@ function phone(kit, box) {
     width,
     height,
     radius,
-    screen: { x: bezel, y: bezel, width: screenWidth, height: screenHeight, radius: radius - bezel },
+    // `clear` is how far the speaker reaches down into the screen.
+    screen: { x: bezel, y: bezel, width: screenWidth, height: screenHeight, radius: radius - bezel, clear: pill.height * 1.6 },
     parts: [{
       ...kit.rect({ ...pill, radius: pill.height / 2, colour: colours.surface }),
       x: (width - pill.width) / 2,

@@ -160,6 +160,10 @@ done
 (( right - left - (bottom - top) >= -2 && right - left - (bottom - top) <= 2 )) ||
     fail "The panel drew the contained square image $((right - left)) by $((bottom - top))."
 inside 20 "$picture" "$(measure "$work/panel.png" $surface)" || fail 'The contained image is not inside its panel.'
+# Contain rounds the visible image, not only the slot around it: two pixels
+# in from a corner of the contained image is still the panel.
+near "$(pixel "$work/panel.png" $((left + 2)) $((top + 2)))" $surface || fail 'The contained image corner is not rounded.'
+near "$(pixel "$work/panel.png" $((left + 7)) $((top + 7)))" $yellow || fail 'The contained image corner is rounded by more than the brand kit radius.'
 read -r _ _ _ _ caption_bottom < <(measure "$work/panel.png" $muted)
 (( caption_bottom - bottom >= 30 )) || fail 'The panel has no caption under it.'
 
