@@ -365,3 +365,12 @@ for name in 9x16 4x5 1x1 16x9; do
     [[ "$(./contact-sheet "$work/$name.mp4" "$sheet")" == "$sheet" ]] || fail "No contact sheet for the fixture's $name cut."
     ffmpeg -nostdin -v error -xerror -i "$sheet" -f null - || fail "The contact sheet of the fixture's $name cut does not decode."
 done
+
+# Every film in the repository that is drawn by its own scene module declares
+# the formats it was built for, and renders in no other.
+while read -r manifest; do
+    undeclared=$(jq -r '.films | to_entries[] | select((.value.scene | startswith("kit:") | not) and (.value | has("formats") | not)) | .key' "$manifest")
+    [[ -z "$undeclared" ]] || fail "$manifest: a film with its own scene module declares no formats: $undeclared"
+done < <(git ls-files 'films/*/film.json')
+reject_render 'Film "esmer-market-cut" does not support format 16:9. It supports 9:16' films/esmer-market/cut-v2.json --format 16:9
+reject_render 'Film "esmer-market" does not support format 1:1. It supports 9:16' films/esmer-market/end-card.json --format 1:1

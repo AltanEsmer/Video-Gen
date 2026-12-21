@@ -2,23 +2,28 @@
   "films": {
     "esmer-market": {
       "scene": "end-card.mjs",
+      "formats": ["9:16"],
       "requiredAssets": ["logo", "fontLatin", "fontLatinExtended"]
     },
     "esmer-market-lantern": {
       "scene": "style/lantern.mjs",
+      "formats": ["9:16"],
       "requiredAssets": ["logo", "fontLatin", "fontLatinExtended"]
     },
     "esmer-market-enamel": {
       "scene": "style/enamel.mjs",
+      "formats": ["9:16"],
       "requiredAssets": ["logo", "fontLatin", "fontLatinExtended"]
     },
     "esmer-market-animatic": {
       "scene": "animatic.mjs",
+      "formats": ["9:16"],
       "validation": "validate-animatic.mjs",
       "requiredAssets": ["logo", "fontLatin", "fontLatinExtended"]
     },
     "esmer-market-cut": {
       "scene": "cut.mjs",
+      "formats": ["9:16"],
       "validation": "validate-cut.mjs",
       "requiredAssets": ["logo", "fontLatin", "fontLatinExtended"]
     }
