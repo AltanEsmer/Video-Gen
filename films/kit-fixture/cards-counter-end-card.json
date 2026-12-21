@@ -1,0 +1,19 @@
+{
+  "film": "kit-fixture",
+  "accent": "ember",
+  "beats": [
+    {
+      "title": "Services",
+      "duration": 3,
+      "component": {
+        "name": "card-row",
+        "title": "Neler yapıyoruz",
+        "cards": [
+          { "title": "Tasarım", "body": "Marka ve arayüz" },
+          { "title": "Yazılım", "body": "Web ve mobil ürünler" },
+          { "title": "Büyüme", "body": "Ölçüm ve iyileştirme" }
+        ]
+      }
+    }
+  ]
+}
