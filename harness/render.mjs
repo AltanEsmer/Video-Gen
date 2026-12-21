@@ -3,6 +3,7 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { captureFrame, openFilm } from './browser.mjs';
 import { encode } from './encode.mjs';
+import { getPicture } from './formats.mjs';
 import { publishFresh } from './output.mjs';
 import { getProfile } from './profiles.mjs';
 import { verify } from './verify.mjs';
@@ -38,10 +39,11 @@ export async function main(args) {
       still: { type: 'string' },
       live: { type: 'boolean' },
       guides: { type: 'boolean' },
+      format: { type: 'string' },
     },
   });
   if (positionals.length !== (values.live ? 2 : 3) || (values.live && (values.still || values.beat))) {
-    throw new Error('Usage: render-film TIMELINE PROFILE OUTPUT [--beat N] [--still SECONDS [--guides]], or render-film TIMELINE PROFILE --live');
+    throw new Error('Usage: render-film TIMELINE PROFILE OUTPUT [--format FORMAT] [--beat N] [--still SECONDS [--guides]], or render-film TIMELINE PROFILE [--format FORMAT] --live');
   }
   if (values.guides && values.still === undefined) {
     throw new Error('Safe-area guides are drawn on stills only. Use --guides with --still');
@@ -50,6 +52,7 @@ export async function main(args) {
   const [input, profileName, destination] = positionals;
   const profile = getProfile(profileName);
   const timeline = await readTimeline(input);
+  const picture = getPicture(profile, timeline, values.format);
   const cues = prepareSound(timeline);
   const { startFrame, frameCount } = getFrameRange(timeline, values.beat);
   const isStill = values.still !== undefined;
@@ -64,7 +67,7 @@ export async function main(args) {
   }
 
   if (values.live) {
-    const { browser, page } = await openFilm(timeline, profile, true);
+    const { browser, page } = await openFilm(timeline, picture, true);
     try {
       await page.waitForEvent('close', { timeout: 0 });
     } finally {
@@ -80,7 +83,7 @@ export async function main(args) {
   const staging = await mkdtemp(join(dirname(output), '.video-gen-'));
   const staged = join(staging, `output${extension}`);
   try {
-    const { browser, page } = await openFilm(timeline, profile);
+    const { browser, page } = await openFilm(timeline, picture);
     try {
       if (isStill) {
         await writeFile(staged, await captureFrame(page, framePosition, 'png', values.guides));
@@ -88,7 +91,7 @@ export async function main(args) {
         const audio = join(staging, 'sound.f32');
         await writeFile(audio, mixSound(cues, startFrame, frameCount));
         await encode(staged, frameCount, getImages(page, startFrame, frameCount), audio);
-        verify(staged, profile, frameCount);
+        verify(staged, picture, frameCount);
         verifySound(staged, cues, startFrame, frameCount, values.beat === undefined ? timeline.loudness : undefined);
       }
     } finally {
