@@ -19,6 +19,12 @@ timeline's folder. The command rejects an undeclared film and a manifest whose
 scene or validation module is outside the film folder. A film's own
 validation module runs after the beat and cue checks.
 
+When the film loads and before the first frame, the kit fits every beat's
+copy. [Copy that cannot fit its place](component-reference.md#copy) at its
+minimum size, or that uses a character the brand kit's fonts have no glyph
+for, stops the command with the beat and the line or character. Run
+`./tests/kit-fit-copy.sh` for these checks.
+
 A beat may name a [kit component](component-reference.md). The command
 rejects an unknown component, an unknown setting and a value outside its
 range, and names the beat. The folder's [brand kit](harness-design.md#brand-kit),

@@ -251,3 +251,26 @@ same_picture() {
 edit combining '.beats[2].component.title = "ğ ş İ ı"'
 still combining "$film/combining.json" preview --beat 3 --still 1.5
 same_picture turkish combining || fail 'Letters typed with combining marks are not drawn as ğ, ş and İ.'
+
+# The master fits copy as the preview does and draws it with more pixels: the
+# long word keeps its place in the frame, one and a half times larger.
+read -r left top right bottom <<< "$(ink word "$title")"
+still word-master "$timeline" master --beat 2 --still 1.5
+read -r master_left master_top master_right master_bottom <<< "$(ink word-master "$title")"
+(( master_left > 72 && master_right < 1007 )) ||
+    fail "At master the long word spans columns $master_left to $master_right. Its box is columns 72 to 1007."
+for edge in left top right bottom; do
+    preview_edge=$edge
+    master_edge=master_$edge
+    (( ${!master_edge} * 2 - ${!preview_edge} * 3 >= -6 && ${!master_edge} * 2 - ${!preview_edge} * 3 <= 6 )) ||
+        fail "The long word's $edge edge is at ${!preview_edge} in the preview and ${!master_edge} in the master."
+done
+still turkish-master "$timeline" master --beat 3 --still 1.5
+check_letters turkish-master 1080
+
+# The whole fixture renders and verifies at preview.
+cut="$work/fit-copy.mp4"
+[[ "$(./render-film "$timeline" preview "$cut")" == "$cut" ]] || fail 'The fit-copy fixture did not render a preview.'
+[[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames -of csv=p=0 "$cut")" == h264,720,1280,30/1,180 ]] ||
+    fail 'The preview is not a six-second 720 × 1280 cut.'
+[[ "$(./verify-film "$timeline" preview "$cut" 2>/dev/null)" == "$cut" ]] || fail 'The preview did not verify.'

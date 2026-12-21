@@ -95,7 +95,7 @@ A film folder that uses the kit holds one brand kit named `brand.json` beside it
 | `colours.background`, `colours.surface` | The background roles, written as `#rrggbb`. |
 | `colours.text`, `colours.mutedText` | The text roles. Each must reach a contrast of 4.5 to 1 against both background roles. |
 | `colours.accents` | One or more named accents. A timeline picks one with `"accent": "ember"` and otherwise takes the first. |
-| `fonts` | One entry for each weight from 100 to 900, with its font files in order. The files of one weight act as one font. A glyph missing from the first file comes from the next. A component that asks for another weight gets the nearest one. |
+| `fonts` | One entry for each weight from 100 to 900, with its font files in order. The files of one weight act as one font. A glyph missing from the first file comes from the next. A component that asks for another weight gets the nearest one. TrueType, OpenType, WOFF and WOFF2 files are read. |
 | `logo` | The approved logo file. |
 | `spacing` | The spacing unit in frame units, from 1 to 200. |
 | `cornerRadius` | The corner radius in frame units, from 0 to 200. |
@@ -103,7 +103,7 @@ A film folder that uses the kit holds one brand kit named `brand.json` beside it
 | `motion.duration` | How long an entry takes, from 0.1 to 5 seconds. |
 | `motion.stagger` | The wait between the parts of a component, as a share of the duration from 0 to 0.45. |
 
-All settings are required. The command checks the brand kit before drawing whenever the folder holds one. It requires one when a film names the kit's standard scene, a beat names a component or a timeline names an accent. Font and logo paths are relative to the film folder and must resolve to files inside it. They are credited in `credits.json` like a timeline's assets, under [ADR 0006](adr/0006-use-original-and-freely-licensed-assets.md). Type is drawn from these font files alone. A font file that cannot be loaded stops the render.
+All settings are required. The command checks the brand kit before drawing whenever the folder holds one. It requires one when a film names the kit's standard scene, a beat names a component or a timeline names an accent. Font and logo paths are relative to the film folder and must resolve to files inside it. They are credited in `credits.json` like a timeline's assets, under [ADR 0006](adr/0006-use-original-and-freely-licensed-assets.md). Type is drawn from these font files alone. A font file that cannot be loaded stops the render. The command reads each font file's character map, and the kit refuses [copy with a character](component-reference.md#copy) that the fonts of its weight have no glyph for.
 
 A timeline carries no colour values. It names an accent, and its components take every colour from the brand kit.
 
@@ -136,6 +136,27 @@ export async function createFilm(settings) {
 **Adding a component.** A component is one module in `harness/view/kit/components/`, named as beats name it. It exports its `settings`, declared with the kinds in `harness/view/kit/settings.mjs`, and `create(kit, settings, beat)`, which returns `{ object, update(context) }`. `create` runs for every beat before the first frame, so it measures its copy there and throws when the content cannot be drawn. The kit adds the beat's label to the error. `update` receives the clock's draw context. The module is also loaded by the command to check settings, so it must not touch the page when it is imported. Add the component's entry to the component reference in the same change.
 
 Run `./tests/kit-headline.sh` for the standard scene and headline checks.
+
+**Fitting copy.** `kit.text` is the one place copy is measured and drawn, so a component gets wrapping, shrinking and both [copy errors](component-reference.md#copy) by stating the place of each piece of copy.
+
+```js
+const title = kit.text({
+  name: 'title', copy, size: 88, minSize: 53,
+  width: kit.content.width, maxLines: 3, height: 400,
+  colour: kit.colours.text, weight: 700, lineHeight: 1.08,
+});
+```
+
+| Option | Meaning |
+| --- | --- |
+| `width` | The width copy wraps to, in frame units. |
+| `maxLines`, `height` | The most lines the place holds and its height in frame units. Both are optional and both apply when given. |
+| `size`, `minSize` | The size to draw at and the smallest size the copy may come down to. Without `minSize` the copy keeps its size. |
+| `name` | What the error calls the copy, usually the setting's name. The default is `copy`. |
+
+The result carries the `object` to draw, the `lines`, the `height` of the block and the `size` the copy was drawn at. Copy is measured in frame units, so the preview and the master fit it the same way. `kit.text` throws when the copy cannot fit at `minSize` or uses a character without a glyph. Inside a component's `create` the kit adds the beat's label. A scene module that calls `kit.text` itself should add its own.
+
+Run `./tests/kit-fit-copy.sh` for the copy checks. Its fixture is `films/kit-fixture/fit-copy.json`.
 
 ## First acceptance test
 
