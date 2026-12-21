@@ -46,6 +46,10 @@ An `image` setting is a slot for one of the timeline's own assets. It names the 
 
 A template is a timeline that is not finished yet. It wraps placeholder copy in one pair of square brackets, such as `"title": "[Başlık]"`, and leaves out the `image` of a slot. The preview profile renders a template for review. It draws the copy with its brackets and draws an empty slot as a dashed outline with a cross through it. The master profile rejects a template before drawing and names the beat, for example `Beat 2 (Product) component device-frame slot "image" has no asset. The master profile needs one`. Copy that only contains brackets, such as `[Yeni] sürüm`, is final copy.
 
+## Safe area
+
+Every component places its type and logos inside the frame's [safe area](harness-design.md#safe-area), the part that a platform's controls do not cover, and keeps them at least two spacing units from each edge of the frame. In the 9:16 frame that box runs from 180 to 832 down. No setting moves a component outside it. A film changes the insets in its manifest.
+
 ## Card row
 
 Not built yet.
@@ -71,7 +75,7 @@ From the brand kit it reads the surface colour for the device and for the part o
 
 `"name": "headline"`
 
-A short accent rule with a label, a title and a supporting line, stacked in the middle of the frame. Copy wraps to the width of the frame inside its margins. The rule and label enter first, then the title, then the supporting line. Each part fades in while it rises two spacing units into place.
+A short accent rule with a label, a title and a supporting line, stacked in the middle of the safe area. Copy wraps to the width of the safe area inside the frame's margins. The rule and label enter first, then the title, then the supporting line. Each part fades in while it rises two spacing units into place.
 
 | Setting | Type | Range | Default |
 | --- | --- | --- | --- |

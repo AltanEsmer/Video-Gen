@@ -17,7 +17,9 @@ The timeline's `film` must be declared by the
 [film manifest](harness-design.md#film-manifest), `film.json`, in the
 timeline's folder. The command rejects an undeclared film and a manifest whose
 scene or validation module is outside the film folder. A film's own
-validation module runs after the beat and cue checks.
+validation module runs after the beat and cue checks. A manifest's
+[`safeArea`](harness-design.md#safe-area) must name known formats and give
+insets that leave room in the frame.
 
 A beat may name a [kit component](component-reference.md). The command
 rejects an unknown component, an unknown setting and a value outside its
@@ -48,4 +50,5 @@ existing cut is preserved.
 
 Run the command-level checks with `./tests/validate-film.sh`,
 `./tests/film-manifest.sh`, `./tests/film-duration.sh`,
-`./tests/kit-headline.sh` and `./tests/brand-kit.sh`.
+`./tests/kit-headline.sh`, `./tests/brand-kit.sh` and
+`./tests/kit-safe-area.sh`.

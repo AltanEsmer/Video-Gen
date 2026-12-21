@@ -56,6 +56,7 @@ Each film folder holds a film manifest named `film.json` beside its timelines. I
 | `requiredAssets` | No | Asset names that every timeline of the film must list. The default is none. |
 | `maxDuration` | No | The longest a timeline of the film may run, in seconds. The default is 15 and the ceiling is 60. |
 | `loudness` | No | The [loudness target](sound-cues.md#loudness-target) of the full cut: `target` in LUFS and `tolerance` in LU. The default is no target. |
+| `safeArea` | No | The film's own [safe-area](#safe-area) insets for a format. The default is the format's safe area. |
 
 Module paths are relative to the film folder and must resolve to files inside it, also when reached through a link. Before drawing, the command rejects a timeline that names an undeclared film, a module outside the folder and a setting it does not know. Each error names the film.
 
@@ -66,6 +67,39 @@ The film folder is served to the browser from wherever it is on disk, so a copie
 A timeline that runs past its film's maximum is rejected before drawing. The error names the beat that crosses it, for example `Beat 6 (Rest) makes the timeline longer than 30 seconds`. A manifest that asks for more than 60 seconds is rejected too. The [long motion study](../films/motion-study/README.md#thirty-second-fixture) raises its maximum to 30 seconds.
 
 Run `./tests/film-manifest.sh` for the manifest checks and `./tests/film-duration.sh` for the maximum duration.
+
+## Safe area
+
+Each format carries a safe area as data: how far a platform's controls reach in from each edge of the frame, in frame units. The table of formats is in `harness/formats.mjs`, and a new format is added there with its frame and its insets.
+
+| Format | Frame | Top | Right | Bottom | Left |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 9:16 | 720 × 1280 | 180 | 44 | 448 | 44 |
+
+These insets are provisional. They follow Meta's guidance for Reels, which keeps the top 14 %, the bottom 35 % and 6 % at each side free of text and logos. The guidance was quoted from memory and not re-read when the values were entered on 21 December 2026. Platforms also change their controls. Confirm the values against the source and date recorded on the series reference board before a film relies on them.
+
+A film overrides any inset of a format in its manifest, and the insets it leaves out keep the format's values.
+
+```json
+{
+  "films": {
+    "sample-film": {
+      "scene": "kit:standard",
+      "safeArea": { "9:16": { "top": 120, "bottom": 320 } }
+    }
+  }
+}
+```
+
+Before drawing, the command rejects an unknown format, an unknown inset, an inset below 0 and insets that leave no room in the frame. Each error names the film.
+
+Every scene module receives the insets as `safeArea` in its settings, with `top`, `right`, `bottom` and `left`. Kit components place type and logos inside the safe area. `--guides` draws it over a still for the [look review](look-review.md#guided-stills):
+
+```sh
+./render-film films/kit-fixture/safe-area.json preview renders/beat-1-guides.png --beat 1 --still 1.5 --guides
+```
+
+The option is refused without `--still`, so an MP4 never carries guides. Run `./tests/kit-safe-area.sh` for the safe-area checks.
 
 ## Brand kit
 
@@ -115,7 +149,7 @@ The kit is the shared view code in `harness/view/kit/`. The [component reference
 
 **Standard scene.** A manifest names it with `"scene": "kit:standard"`, and the film folder then needs no scene module. The scene draws each beat's component on the brand kit's background colour. `films/kit-fixture` is the fixture film for it.
 
-**Scene settings.** `createFilm(settings)` receives the profile's `name`, `width` and `height` in pixels, the `assets`, the checked `beats` and the `frame` that scenes lay out in, which is 720 × 1280 at both profiles. In a folder with a brand kit it also receives the `brand` kit and the name of the timeline's `accent`.
+**Scene settings.** `createFilm(settings)` receives the profile's `name`, `width` and `height` in pixels, the `assets`, the checked `beats`, the `frame` that scenes lay out in, which is 720 × 1280 at both profiles, and the format's [`safeArea`](#safe-area) insets in the same units. In a folder with a brand kit it also receives the `brand` kit and the name of the timeline's `accent`.
 
 **Components in a film's own scene.** A scene module builds the kit from its settings and adds a beat's component beside its own objects.
 
@@ -131,13 +165,15 @@ export async function createFilm(settings) {
 }
 ```
 
-`createKit` loads the brand kit's fonts and logo. The kit works in frame units from the top left of the frame. `kit.camera()` is a camera for that frame and `kit.place(object, x, y)` puts an object in it. The kit also carries the brand kit's `colours` with the chosen `accent`, the `spacing`, `cornerRadius` and `logo`, the `content` box that type stays inside, `kit.text` and `kit.rect` for drawing, and `kit.entry(context, index)` for the entry motion.
+`createKit` loads the brand kit's fonts and logo. The kit works in frame units from the top left of the frame. `kit.camera()` is a camera for that frame and `kit.place(object, x, y)` puts an object in it. The kit also carries the brand kit's `colours` with the chosen `accent`, the `spacing`, `cornerRadius` and `logo`, the `safeArea` box that controls do not cover, the `content` box that type and logos stay inside, `kit.text` and `kit.rect` for drawing, and `kit.entry(context, index)` for the entry motion.
 
 **Images.** `harness/view/kit/image.mjs` holds what the device frame and the image panel share. Its `image()` setting kind is a slot that names one of the timeline's image assets, and `createImage(kit, { asset, fit, width, height, radius })` returns a box that holds the image, fitted by cover or contain and clipped to rounded corners. The box's `show(source)` is the one place its content is drawn. The kit carries the timeline's `assets` by name, as addresses the page can load.
 
 **Templates.** The command reads a timeline for the profile it renders or verifies. At the master profile it rejects copy still wrapped in one pair of square brackets and a slot with no asset, before drawing and with the beat's label. This covers a beat's `text` lines and every setting of its component. The preview profile renders the same timeline and draws an empty slot as a dashed outline with a cross. `films/kit-fixture/template.json` is the fixture for it. Run `./tests/kit-images.sh` for the device frame and image panel checks and `./tests/kit-template.sh` for the template checks.
 
 **Adding a component.** A component is one module in `harness/view/kit/components/`, named as beats name it. It exports its `settings`, declared with the kinds in `harness/view/kit/settings.mjs`, and `create(kit, settings, beat)`, which returns `{ object, update(context) }` or a promise of it when the component loads an image. A kind's `check(value, context)` receives the timeline's `assets` by name and whether the render is for `delivery`, and a kind marked `slot: true` may be left out of a template. `create` runs for every beat before the first frame, so it measures its copy there and throws when the content cannot be drawn. The kit adds the beat's label to the error. `update` receives the clock's draw context. The module is also loaded by the command to check settings, so it must not touch the page when it is imported. Add the component's entry to the component reference in the same change.
+
+**Content box.** `kit.content` is the box, as `x`, `y`, `width` and `height`, that a component lays type and logos out in. It lies inside the safe area and is never nearer an edge of the frame than two spacing units. A component that reads its positions from `kit.content` follows every format and every film's own insets. Pictures and backgrounds may fill `kit.frame`.
 
 Run `./tests/kit-headline.sh` for the standard scene and headline checks.
 
