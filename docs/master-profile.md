@@ -1,9 +1,21 @@
 # Preview and master profiles
 
 Use the preview for iteration and the master for delivery. Both profiles use the
-same composition, 30 fps timeline and 48 kHz stereo mix. Preview is 720 × 1280.
-Master is 1080 × 1920. Both write progressive, square-pixel, SDR BT.709 H.264
-with AAC in MP4.
+same composition, 30 fps timeline and 48 kHz stereo mix. Both write progressive,
+square-pixel, SDR BT.709 H.264 with AAC in MP4. The size of the picture depends
+on the [format](harness-design.md#formats) of the cut.
+
+| Format | Preview | Master |
+| --- | --- | --- |
+| 9:16 | 720 × 1280 | 1080 × 1920 |
+| 4:5 | 720 × 900 | 1080 × 1350 |
+| 1:1 | 720 × 720 | 1080 × 1080 |
+| 16:9 | 1280 × 720 | 1920 × 1080 |
+
+A film renders in the first format its manifest declares, and a film that
+declares none renders at 9:16. Add `--format` to `render-film` and to
+`verify-film` for another format the film supports. In every format the master
+draws the preview's frame one and a half times larger.
 
 ```sh
 mkdir -p renders
@@ -13,8 +25,9 @@ mkdir -p renders
 ```
 
 The renderer writes to a staging directory beside the requested destination.
-It checks the stream formats and lengths, the display orientation and each
-picture frame's presentation timestamp. It fully decodes both streams before
+It checks the stream formats and lengths, the picture size for the format and
+profile, the display orientation and each picture frame's presentation
+timestamp. It fully decodes both streams before
 publishing the verified file. The standalone command repeats the same checks
 against the timeline and profile. Add `--beat N` to verify a cut exported with
 the same beat selection. It reports cue frames from the start of that cut.
@@ -72,7 +85,8 @@ mkdir -p renders/motion-study
 /usr/bin/time -p ./render-film films/motion-study/thirty-seconds.json preview renders/motion-study/thirty-seconds.mp4
 ```
 
-Run `./tests/master-film.sh` for format, standalone verification and failed
+Run `./tests/film-formats.sh` for the picture size of every format at both
+profiles. Run `./tests/master-film.sh` for format, standalone verification and failed
 staged publication coverage and `./tests/verify-display.sh` for remux and cadence checks.
 `./tests/render-film.sh` covers offline preview
 and repeatability.
