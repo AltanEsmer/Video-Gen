@@ -16,6 +16,15 @@ The harness is the tools, stages and review gates in which the agent works as de
 
 Keep the brief, reference board, film manifest, timelines, scene modules, assets, credits and review records in the film folder. Track one issue per stage and keep any fixes in their stage's issue.
 
+## Series
+
+A series is several films in one look, kept in one film folder. It shares one brief, one reference board and one brand kit. Each film adds its own promise, copy, timeline, assets, credits and review records.
+
+1. **First film** — Use Director mode. The creator chooses the direction after the style-frame review and approves the animatic timing. The chosen direction is saved as the series brand kit.
+2. **Later films in the approved look** — Use Autonomous mode under [ADR 0004](adr/0004-choose-how-to-review-a-film.md). The creator first sees the finished cut.
+
+Every film passes its own look review under [ADR 0007](adr/0007-require-an-independent-look-review.md) and its own file verification, whichever mode it uses. The stages and gates stay the same. Only the mode changes.
+
 ## Timeline and render
 
 A saved JSON timeline holds ordered beats, durations, on-screen text, motion choices and relative cue times. Picture and audio cues use the same fixed clock. Save a timing-only revision as new JSON and render it to a separate path so both cuts remain available.

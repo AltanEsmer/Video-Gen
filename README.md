@@ -42,6 +42,7 @@ mkdir -p renders && ./render-film films/esmer-market/cut-v1.json master renders/
 5. [Render new films with three.js](docs/adr/0005-render-new-films-with-three-js.md)
 6. [Use original and freely licensed assets](docs/adr/0006-use-original-and-freely-licensed-assets.md)
 7. [Require an independent look review](docs/adr/0007-require-an-independent-look-review.md)
+8. [Build films from a manifest, a kit and a brand kit](docs/adr/0008-build-films-from-a-manifest-a-kit-and-a-brand-kit.md)
 
 ## Render the Esmer Market end card
 
