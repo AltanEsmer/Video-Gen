@@ -1,0 +1,35 @@
+{
+  "film": "motion-study-long",
+  "beats": [
+    {
+      "title": "Arrive",
+      "duration": 5,
+      "motion": { "name": "ease-out-cubic" }
+    },
+    {
+      "title": "Settle",
+      "duration": 5,
+      "motion": { "name": "spring-underdamped", "frequency": 2.5, "dampingRatio": 0.35 }
+    },
+    {
+      "title": "Follow",
+      "duration": 5,
+      "motion": { "name": "stagger", "delay": 0.18 }
+    },
+    {
+      "title": "Return",
+      "duration": 5,
+      "motion": { "name": "ease-in-out-cubic" }
+    },
+    {
+      "title": "Swing",
+      "duration": 5,
+      "motion": { "name": "follow-through" }
+    },
+    {
+      "title": "Rest",
+      "duration": 5,
+      "motion": { "name": "spring-critical" }
+    }
+  ]
+}
