@@ -318,3 +318,50 @@ for name in 16x9 guided; do
     ffmpeg -nostdin -v error -xerror -y -i "$work/$name.png" -vf 'crop=1152:540:64:72,format=rgb24' -f rawvideo "$work/$name-inside.rgb"
 done
 cmp -s "$work/16x9-inside.rgb" "$work/guided-inside.rgb" || fail 'The guides changed the 16:9 picture inside the safe area.'
+
+# Contact sheets scale to the shape of the cut. A one-frame white cut gives a
+# sheet with one thumbnail, the only part of the sheet that is pure white.
+# The thumbnail keeps the cut's shape and its longer side is always 456.
+while read -r format width height master_width master_height _; do
+    name=${format/:/x}
+    for picture in "$width $height preview" "$master_width $master_height master"; do
+        read -r cut_width cut_height profile <<< "$picture"
+        white="$work/white-$name-$profile.mp4"
+        ffmpeg -nostdin -v error -f lavfi -i "color=c=white:s=${cut_width}x${cut_height}:r=30" -frames:v 1 -c:v libx264 -pix_fmt yuv420p "$white"
+        sheet="$work/white-$name-$profile.png"
+        [[ "$(./contact-sheet "$white" "$sheet")" == "$sheet" ]] || fail "No contact sheet for a $format $profile cut."
+        sheet_width=$(size "$sheet" | cut -d, -f1)
+        read -r box_left box_top box_right box_bottom <<< "$(bright_box "$sheet" "$sheet_width" 250)"
+        thumb_width=$((box_right - box_left))
+        thumb_height=$((box_bottom - box_top))
+        if (( width > height )); then long=$thumb_width short=$thumb_height; else long=$thumb_height short=$thumb_width; fi
+        want=$(( 456 * (width < height ? width : height) / (width > height ? width : height) ))
+        (( long == 456 && short >= want && short <= want + 1 )) ||
+            fail "The thumbnail of a $format $profile cut is $thumb_width × $thumb_height. Expected the cut's shape with a longer side of 456."
+        (( box_left >= 20 && box_right <= sheet_width - 20 )) ||
+            fail "The thumbnail of a $format $profile cut runs from $box_left to $box_right on a sheet $sheet_width wide."
+    done
+done <<< "$formats"
+
+# An overview of a landscape cut has four thumbnails in a row, 12 apart, and
+# the sheet is wide enough to hold them. A motion sheet has three.
+ffmpeg -nostdin -v error -f lavfi -i 'color=c=white:s=1280x720:r=30:d=1' -c:v libx264 -pix_fmt yuv420p "$work/white-wide.mp4"
+[[ "$(./contact-sheet "$work/white-wide.mp4" "$work/white-wide.png")" == "$work/white-wide.png" ]] ||
+    fail 'No overview sheet for a landscape cut.'
+sheet_width=$(size "$work/white-wide.png" | cut -d, -f1)
+read -r box_left _ box_right _ <<< "$(bright_box "$work/white-wide.png" "$sheet_width" 250)"
+(( box_right - box_left == 4 * 456 + 3 * 12 && box_left >= 20 && box_right <= sheet_width - 20 )) ||
+    fail "The thumbnails of a landscape overview run from $box_left to $box_right on a sheet $sheet_width wide."
+[[ "$(./contact-sheet "$work/white-wide.mp4" "$work/white-wide-cue.png" --cue 15)" == "$work/white-wide-cue.png" ]] ||
+    fail 'No motion sheet for a landscape cut.'
+sheet_width=$(size "$work/white-wide-cue.png" | cut -d, -f1)
+read -r box_left _ box_right _ <<< "$(bright_box "$work/white-wide-cue.png" "$sheet_width" 250)"
+(( box_right - box_left == 3 * 456 + 2 * 12 && box_left >= 20 && box_right <= sheet_width - 20 )) ||
+    fail "The thumbnails of a landscape motion sheet run from $box_left to $box_right on a sheet $sheet_width wide."
+
+# The fixture's own cuts give a sheet in every format.
+for name in 9x16 4x5 1x1 16x9; do
+    sheet="$work/$name-sheet.png"
+    [[ "$(./contact-sheet "$work/$name.mp4" "$sheet")" == "$sheet" ]] || fail "No contact sheet for the fixture's $name cut."
+    ffmpeg -nostdin -v error -xerror -i "$sheet" -f null - || fail "The contact sheet of the fixture's $name cut does not decode."
+done
