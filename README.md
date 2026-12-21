@@ -70,7 +70,9 @@ beat's start. Beat numbers start at 1.
 
 The end card is a harness test. Its timeline names the film and lists the
 beats in order with a `title`, `duration` in seconds and optional on-screen
-`text`. Beat durations round to whole frames. Asset paths are relative to the
+`text`. The [film manifest](docs/harness-design.md#film-manifest) in the same
+folder declares that film with its scene module, so a new film needs no change
+to the shared harness. Beat durations round to whole frames. Asset paths are relative to the
 timeline. The scene module reads the frame clock supplied by the harness. It
 keeps all artwork and drawing choices in the film folder.
 
@@ -80,7 +82,7 @@ The command stages the MP4, verifies its format and fully decodes it before
 printing its absolute path. Existing outputs are preserved.
 
 Run `./tests/render-film.sh` for the end-card checks. Install `jq` for the
-validation, master profile and sound cue tests. The
+validation, film manifest, master profile and sound cue tests. The
 [timeline validation guide](docs/timeline-validation.md),
 [motion study](films/motion-study/README.md),
 [master profile guide](docs/master-profile.md) and

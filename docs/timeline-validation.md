@@ -10,6 +10,12 @@ Each cue's `time` is measured in seconds from the start of its beat. Time
 zero is valid. The timestamp must precede the end of the beat, and its
 rounded frame must belong to that beat.
 
+The timeline's `film` must be declared by the
+[film manifest](harness-design.md#film-manifest), `film.json`, in the
+timeline's folder. The command rejects an undeclared film and a manifest whose
+scene or validation module is outside the film folder. A film's own
+validation module runs after the beat and cue checks.
+
 Store `credits.json` beside the timeline with an `assets` array. Use an empty
 array for a film without assets. Each credit records a relative `path`,
 `author`, `source`, and `licence`. Use `Original`, `CC0-1.0`, or a supported
@@ -23,4 +29,5 @@ Choose a fresh output path in an existing directory. Invalid inputs
 produce an error on standard error and leave standard output empty. An
 existing cut is preserved.
 
-Run the command-level checks with `./tests/validate-film.sh`.
+Run the command-level checks with `./tests/validate-film.sh` and
+`./tests/film-manifest.sh`.
