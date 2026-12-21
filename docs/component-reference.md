@@ -31,13 +31,41 @@ A component enters from the start of its beat with the brand kit's entry motion,
 
 A beat's own `motion` replaces the brand kit's entry motion for that beat and keeps the brand kit's duration. When the beat's motion is `stagger`, its own `delay` sets the wait between parts.
 
+## Images and templates
+
+An `image` setting is a slot for one of the timeline's own assets. It names the asset as the timeline's `assets` name it, and the file must be a PNG, JPEG, WebP or SVG image that is listed in `credits.json` like every other asset. `fit` states how the image fills a slot of another shape. `cover` fills the slot and crops what does not fit. `contain` shows the whole image and leaves the rest of the slot in the surface colour.
+
+```json
+{
+  "assets": { "screen": "images/screen.png" },
+  "beats": [
+    { "title": "Phone", "duration": 1.5, "component": { "name": "device-frame", "image": "screen" } }
+  ]
+}
+```
+
+A template is a timeline that is not finished yet. It wraps placeholder copy in one pair of square brackets, such as `"title": "[Başlık]"`, and leaves out the `image` of a slot. The preview profile renders a template for review. It draws the copy with its brackets and draws an empty slot as a dashed outline with a cross through it. The master profile rejects a template before drawing and names the beat, for example `Beat 2 (Product) component device-frame slot "image" has no asset. The master profile needs one`. Copy that only contains brackets, such as `[Yeni] sürüm`, is final copy.
+
 ## Card row
 
 Not built yet.
 
 ## Device frame
 
-Not built yet.
+`"name": "device-frame"`
+
+A phone or a browser window that holds an image, with an optional caption under it. The device is as large as the frame allows inside its margins and is centred with its caption. It fades in while it rises two spacing units into place, and the caption follows.
+
+| Setting | Type | Range | Default |
+| --- | --- | --- | --- |
+| `device` | Choice | `phone`, `browser` | `phone` |
+| `image` | Image slot | The name of an image asset | Empty slot, rejected at master |
+| `fit` | Choice | `cover`, `contain` | `cover` |
+| `caption` | Text | Nonempty | No caption |
+
+The phone's screen is 9 to 19.5 inside a bezel of half a spacing unit, with a speaker pill over its top edge. The browser window's screen is 16 to 10 under a bar two spacing units high, which carries three dots and an address field. The caption is 34 units high and centred.
+
+From the brand kit it reads the surface colour for the device and for the part of the screen a contained image leaves free, the muted text colour for the outline, the dots and the caption, the background colour for the address field, the spacing unit, the corner radius for the browser window, the fonts and the motion style. The phone's corners follow its width.
 
 ## Headline
 
@@ -59,7 +87,20 @@ From the brand kit it reads the text colour for the title, the muted text colour
 
 ## Image panel
 
-Not built yet.
+`"name": "image-panel"`
+
+An image on a panel in the surface colour, with an optional caption under it. The image sits one spacing unit inside the panel, and both have the brand kit's corner radius. The panel is as wide as the frame allows inside its margins, or as tall when the shape is narrow, and is centred with its caption. It fades in while it rises two spacing units into place, and the caption follows.
+
+| Setting | Type | Range | Default |
+| --- | --- | --- | --- |
+| `image` | Image slot | The name of an image asset | Empty slot, rejected at master |
+| `fit` | Choice | `cover`, `contain` | `cover` |
+| `aspect` | Number | 0.5–2 | 1 |
+| `caption` | Text | Nonempty | No caption |
+
+`aspect` is the width of the image area divided by its height, so 0.8 is a 4 to 5 panel and 1.6 is a 16 to 10 panel. The caption is 34 units high and centred.
+
+From the brand kit it reads the surface colour for the panel, the muted text colour for the caption, the spacing unit, the corner radius, the fonts and the motion style.
 
 ## Logo end card
 

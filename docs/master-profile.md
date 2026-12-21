@@ -21,6 +21,16 @@ the same beat selection. It reports cue frames from the start of that cut.
 The MP4 movie timescale is 48 kHz, so a one-frame cut has exactly 1,600 audio
 samples in its presentation interval.
 
+## Templates stay out of the master
+
+The master profile is for delivery, so it rejects a
+[template](component-reference.md#images-and-templates) before drawing. A
+beat's on-screen text or component copy that is still wrapped in one pair of
+square brackets fails the command, and so does a component's image slot with
+no asset. The error names the beat. `verify-film` applies the same rule at
+the master profile. The preview profile renders the same timeline so that a
+template can be reviewed, with each empty slot drawn as a dashed outline.
+
 ## Finishing in scene modules
 
 Master capture averages three samples in a centred half-frame exposure.
