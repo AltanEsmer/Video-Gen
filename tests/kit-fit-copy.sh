@@ -67,3 +67,55 @@ read -r left top right bottom <<< "$(ink word "$title")"
 read -r left top right bottom <<< "$(ink word)"
 (( left >= 48 && right <= 671 && top >= 48 && bottom <= 1231 )) ||
     fail "The long word's beat draws in columns $left to $right and rows $top to $bottom, outside its box."
+
+# A long title wraps, then comes down in size until it takes no more than
+# three lines. Three lines of the 88-unit title are 2 × 1.08 × 88 rows apart
+# plus one line of type, about 310 rows. At full size this title took five.
+still title "$timeline" preview --beat 1 --still 1.5
+read -r left top right bottom <<< "$(ink title "$title")"
+(( bottom - top <= 310 )) || fail "The long title is $((bottom - top)) rows high, which is more than three lines."
+(( bottom - top >= 160 )) || fail "The long title is $((bottom - top)) rows high. It was reduced below its minimum size."
+(( left >= 48 && right <= 671 )) || fail "The long title spans columns $left to $right. Its box is columns 48 to 671."
+read -r left top right bottom <<< "$(ink title)"
+(( left >= 48 && right <= 671 && top >= 48 && bottom <= 1231 )) ||
+    fail "The long title's beat draws in columns $left to $right and rows $top to $bottom, outside its box."
+
+# Edited copies of the fixture render from a copied film folder.
+film="$work/film"
+cp -R "$fixture" "$film"
+edit() {
+    jq "$2" "$timeline" > "$film/$1.json"
+}
+
+# A label keeps to one line and a supporting line to three, each by coming
+# down in size. At full size this label took two lines and this supporting
+# line four. One 28-unit line of capitals is under 40 rows high, and three
+# 38-unit lines are 2 × 1.3 × 38 rows apart plus one line of type, about 150.
+edit label '.beats[0].component |= (del(.supporting) | .label = "ÜRÜN TASARIMI VE YAZILIM GELİŞTİRME")'
+still label "$film/label.json" preview --beat 1 --still 1.5
+read -r left top right bottom <<< "$(ink label "$muted")"
+(( bottom - top <= 40 )) || fail "The long label is $((bottom - top)) rows high, which is more than one line."
+(( left >= 48 && right <= 671 && right - left >= 560 )) ||
+    fail "The long label spans columns $left to $right. Its box is columns 48 to 671."
+edit supporting '.beats[0].component |= (del(.label) |
+    .supporting = "Destek satırı da kendi kutusunda kalır: önce satırlara bölünür, üç satırı aşarsa harfleri küçülür ve yine okunur.")'
+still supporting "$film/supporting.json" preview --beat 1 --still 1.5
+read -r left top right bottom <<< "$(ink supporting "$muted")"
+(( bottom - top <= 150 && bottom - top >= 100 )) ||
+    fail "The long supporting line is $((bottom - top)) rows high. Three lines are between 100 and 150."
+(( left >= 48 && right <= 671 )) || fail "The long supporting line spans columns $left to $right. Its box is columns 48 to 671."
+
+# The title gives way when the stack is taller than the box. With a spacing
+# unit of 120 the box is columns 240 to 479 and rows 240 to 1039, and this
+# headline at full size is more than 800 rows high.
+jq '.spacing = 120' "$fixture/brand.json" > "$film/brand.json"
+edit short '.beats |= [.[0] | .component = {name: "headline", label: "KISA", title: "Ya ya ya", titleSize: 160, supporting: "Kısa ve net bir söz yeter."}]'
+still short "$film/short.json" preview --beat 1 --still 1.5
+for colour in "$title" "$muted" 4fd1a5; do
+    read -r left top right bottom <<< "$(ink short "$colour")"
+    (( top >= 240 && bottom <= 1039 )) || fail "In a short box the headline draws $colour in rows $top to $bottom, outside rows 240 to 1039."
+done
+read -r left top right bottom <<< "$(ink short "$title")"
+(( left >= 240 && right <= 479 )) || fail "In a short box the title spans columns $left to $right, outside columns 240 to 479."
+(( bottom - top >= 300 )) || fail "In a short box the title is $((bottom - top)) rows high. It was reduced more than the box needs."
+cp "$fixture/brand.json" "$film/brand.json"
