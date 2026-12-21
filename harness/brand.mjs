@@ -54,7 +54,7 @@ function checkColours(colours) {
     for (const background of backgroundRoles) {
       const ratio = contrast(colours[text], colours[background]);
       if (ratio < minimumContrast) {
-        fail(`colour "${text}" has a contrast of ${ratio.toFixed(1)} to 1 against "${background}". Text needs at least ${minimumContrast} to 1`);
+        fail(`colour "${text}" has a contrast of ${ratio.toFixed(2)} to 1 against "${background}". Text needs at least ${minimumContrast} to 1`);
       }
     }
   }
