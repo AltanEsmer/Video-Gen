@@ -3,8 +3,6 @@ import { realpath, stat } from 'node:fs/promises';
 import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isInside } from './files.mjs';
-import { defaultFormat } from './formats.mjs';
-import { frame } from './profiles.mjs';
 import { FPS } from './timeline.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -50,6 +48,8 @@ async function serve(route, configuration, assets, mounts) {
   return route.fulfill({ path, contentType: types[extname(path)] ?? 'application/octet-stream' });
 }
 
+// Opens the page that draws a timeline. The profile is the picture to draw:
+// a profile in the timeline's chosen format.
 export async function openFilm(timeline, profile, live = false) {
   const browser = await chromium.launch({ headless: !live });
   try {
@@ -73,8 +73,7 @@ export async function openFilm(timeline, profile, live = false) {
       assets: assetUrls,
       frames: timeline.frames,
       live,
-      frame,
-      safeArea: timeline.safeAreas[defaultFormat],
+      safeArea: timeline.safeAreas[profile.format],
       brand: timeline.brand,
       accent: timeline.accent,
     };

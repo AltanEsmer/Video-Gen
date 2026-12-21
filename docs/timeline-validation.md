@@ -21,6 +21,12 @@ validation module runs after the beat and cue checks. A manifest's
 [`safeArea`](harness-design.md#safe-area) must name known formats and give
 insets that leave room in the frame.
 
+A manifest's [`formats`](harness-design.md#formats) must be a list of known
+formats, each named once. The command renders in the first of them unless
+`--format` names another, and it rejects a format the film does not support.
+A film that declares none supports 9:16 only. Run `./tests/film-formats.sh`
+for these checks.
+
 When the film loads and before the first frame, the kit fits every beat's
 copy. [Copy that cannot fit its place](component-reference.md#copy) at its
 minimum size, or that uses a character the brand kit's fonts have no glyph

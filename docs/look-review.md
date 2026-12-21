@@ -7,7 +7,7 @@ Use the kit at the style-frame and cut gates. Set up the harness dependencies on
 ./contact-sheet renders/cut.mp4 renders/motion.png --cue 90 --step 3
 ```
 
-The first command samples up to twelve frames evenly from the start to the end of the cut. The motion sheet shows up to nine frames around the exact cue, shifting the window when the cue is near a boundary. Frame numbers are zero-based in decoded order. At 30 fps, frame 90 occurs at 3 seconds, and a step of three frames spans a tenth of a second. Choose cues at motion starts, overlaps, landings or transitions. For style frames that have no cut yet, supply the rendered stills with stable identifiers.
+The first command samples up to twelve frames evenly from the start to the end of the cut. The motion sheet shows up to nine frames around the exact cue, shifting the window when the cue is near a boundary. Frame numbers are zero-based in decoded order. At 30 fps, frame 90 occurs at 3 seconds, and a step of three frames spans a tenth of a second. Choose cues at motion starts, overlaps, landings or transitions. For style frames that have no cut yet, supply the rendered stills with stable identifiers. A sheet follows the shape of its cut: each frame is scaled to fit a 456 × 456 box, so a 4:5, square or landscape cut gives thumbnails of its own shape.
 
 ## Guided stills
 

@@ -1,0 +1,27 @@
+{
+  "film": "kit-fixture",
+  "accent": "mint",
+  "beats": [
+    {
+      "title": "Shapes",
+      "duration": 1,
+      "component": {
+        "name": "headline",
+        "label": "DÖRT BİÇİM",
+        "title": "Aynı çizelge her biçime yeniden dizilir",
+        "supporting": "Dikey, 4:5, kare ve yatay kesim tek zaman çizelgesinden çıkar."
+      }
+    },
+    {
+      "title": "Centred",
+      "duration": 1,
+      "component": {
+        "name": "headline",
+        "label": "DÖRT BİÇİM",
+        "title": "Yazı güvenli alanın içinde kalır",
+        "supporting": "Her biçimin kendi güvenli alanı vardır.",
+        "align": "center"
+      }
+    }
+  ]
+}
