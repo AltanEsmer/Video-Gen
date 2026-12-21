@@ -34,26 +34,28 @@ function rejectPlaceholders(beat, label) {
   for (const [index, line] of (beat.text ?? []).entries()) {
     if (findPlaceholder(line)) report(`text line ${index + 1}`, findPlaceholder(line));
   }
-  for (const [name, value] of Object.entries(isRecord(beat.component) ? beat.component : {})) {
+  for (const [name, value] of Object.entries(beat.component ?? {})) {
     if (name !== 'name' && findPlaceholder(value)) {
       report(`component ${beat.component.name} setting "${name}"`, findPlaceholder(value));
     }
   }
 }
 
+async function validateComponent(component, label, context) {
+  if (!isRecord(component) || typeof component.name !== 'string' || !component.name) {
+    throw new Error(`${label} component must be an object with a name`);
+  }
+  const module = await loadComponent(component.name);
+  if (!module) throw new Error(`${label} has unknown component "${component.name}"`);
+  const problem = validateSettings(module.settings, component, context);
+  if (problem) throw new Error(`${label} component ${component.name} ${problem}`);
+}
+
 async function validateComponents(beats, context) {
   for (const [index, beat] of beats.entries()) {
-    const { component } = beat;
     const label = `Beat ${index + 1} (${beat.title})`;
+    if (beat.component !== undefined) await validateComponent(beat.component, label, context);
     if (context.delivery) rejectPlaceholders(beat, label);
-    if (component === undefined) continue;
-    if (!isRecord(component) || typeof component.name !== 'string' || !component.name) {
-      throw new Error(`${label} component must be an object with a name`);
-    }
-    const module = await loadComponent(component.name);
-    if (!module) throw new Error(`${label} has unknown component "${component.name}"`);
-    const problem = validateSettings(module.settings, component, context);
-    if (problem) throw new Error(`${label} component ${component.name} ${problem}`);
   }
 }
 
