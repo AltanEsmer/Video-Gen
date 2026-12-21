@@ -195,3 +195,66 @@ still panel-wide-shape "$film/panel-wide-shape.json" preview --beat 3 --still 1.
 read -r _ left top right bottom < <(measure "$work/panel-wide-shape.png" $image)
 (( (right - left) * 100 / (bottom - top) >= 157 && (right - left) * 100 / (bottom - top) <= 163 )) ||
     fail "A panel of 1.6 drew its image $((right - left)) by $((bottom - top))."
+
+# Settings that cannot be drawn are rejected before drawing with the beat's label.
+reject() {
+    local diagnostic=$1
+    shift
+    if "$@" > "$work/stdout" 2> "$work/stderr"; then
+        fail "Accepted invalid input. Expected '$diagnostic'."
+    fi
+    if [[ -s "$work/stdout" ]] || ! grep -Fq -- "$diagnostic" "$work/stderr"; then
+        cat "$work/stderr" >&2
+        fail "Expected empty stdout and diagnostic '$diagnostic'."
+    fi
+}
+
+rejected="$work/rejected.png"
+reject_edit() {
+    edit rejected "$1"
+    reject "render-film: $2" ./render-film "$film/rejected.json" preview "$rejected" --still 0
+    [[ ! -e "$rejected" ]] || fail "A rejected render published $rejected."
+}
+
+reject_edit '.beats[0].component.device = "tablet"' \
+    'Beat 1 (Phone) component device-frame setting "device" must be one of phone, browser'
+reject_edit '.beats[1].component.fit = "stretch"' \
+    'Beat 2 (Browser) component device-frame setting "fit" must be one of cover, contain'
+reject_edit '.beats[2].component.fit = "fill"' \
+    'Beat 3 (Panel) component image-panel setting "fit" must be one of cover, contain'
+for aspect in 0.49 2.01 '"wide"'; do
+    reject_edit ".beats[2].component.aspect = $aspect" \
+        'Beat 3 (Panel) component image-panel setting "aspect" must be between 0.5 and 2'
+done
+reject_edit '.beats[2].component.caption = ""' \
+    'Beat 3 (Panel) component image-panel setting "caption" must be a nonempty string'
+reject_edit '.beats[0].component.colour = "#000000"' 'Beat 1 (Phone) component device-frame has unknown setting "colour"'
+
+# An image setting names one of the timeline's own image assets.
+reject_edit '.beats[0].component.image = "screenshot"' \
+    'Beat 1 (Phone) component device-frame setting "image" must name one of the timeline'"'"'s assets'
+reject_edit '.beats[2].component.image = "images/screen.png"' \
+    'Beat 3 (Panel) component image-panel setting "image" must name one of the timeline'"'"'s assets'
+reject_edit '.beats[1].component.image = 7' \
+    'Beat 2 (Browser) component device-frame setting "image" must name one of the timeline'"'"'s assets'
+reject_edit '.beats[1].component.image = "brand.logo"' \
+    'Beat 2 (Browser) component device-frame setting "image" must name one of the timeline'"'"'s assets'
+reject_edit '.assets.type = "fonts/noto-sans-latin.woff2" | .beats[1].component.image = "type"' \
+    'Beat 2 (Browser) component device-frame setting "image" must name a PNG, JPEG, WebP or SVG image'
+printf 'not a picture' > "$film/images/broken.png"
+jq '.assets += [{path: "images/broken.png", author: "Video-Gen", source: "Test file", licence: "Original"}]' \
+    "$fixture/credits.json" > "$film/credits.json"
+reject_edit '.assets.broken = "images/broken.png" | .beats[2].component.image = "broken"' \
+    'Beat 3 (Panel) image asset "broken" cannot be decoded'
+cp "$fixture/credits.json" "$film/credits.json"
+
+# Image assets pass the same credits check as every other asset.
+reject_edit '.assets.screen = "images/missing.png"' \
+    'Beat 1 (Phone), Beat 2 (Browser), Beat 3 (Panel): missing asset screen at images/missing.png'
+jq 'del(.assets[] | select(.path == "images/screen.png"))' "$fixture/credits.json" > "$film/credits.json"
+reject_edit . 'Asset screen is missing from credits.json'
+jq '(.assets[] | select(.path == "images/screen.png")).licence = "All rights reserved"' "$fixture/credits.json" > "$film/credits.json"
+reject_edit . 'Unsupported licence for images/screen.png: All rights reserved'
+jq '(.assets[] | select(.path == "images/screen.png")).licence = "CC-BY-4.0"' "$fixture/credits.json" > "$film/credits.json"
+still credited "$film/rejected.json" preview --beat 1 --still 1.2
+cp "$fixture/credits.json" "$film/credits.json"
