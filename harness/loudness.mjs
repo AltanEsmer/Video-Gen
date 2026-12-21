@@ -1,11 +1,11 @@
-import { isRecord } from './files.mjs';
+import { findUnknown, isRecord } from './files.mjs';
 
 // The loudness target a film may declare in its manifest: the integrated
 // loudness of the full cut in LUFS and the tolerance around it in LU.
 export function readLoudness(loudness, label) {
   if (loudness === undefined) return undefined;
   if (!isRecord(loudness)) throw new Error(`${label} loudness must be an object with a target and a tolerance`);
-  const unknown = Object.keys(loudness).find(setting => setting !== 'target' && setting !== 'tolerance');
+  const unknown = findUnknown(loudness, ['target', 'tolerance']);
   if (unknown) throw new Error(`${label} loudness has unknown setting "${unknown}"`);
   const { target, tolerance } = loudness;
   if (!Number.isFinite(target) || target < -40 || target > -5) {

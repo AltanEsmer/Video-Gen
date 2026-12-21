@@ -1,5 +1,4 @@
-import { readFile } from 'node:fs/promises';
-import { isRecord, resolveLocalFile } from './files.mjs';
+import { findUnknown, isRecord, readJson, resolveLocalFile } from './files.mjs';
 import { readGlyphRanges } from './glyphs.mjs';
 import { validateMotion } from './view/motion.mjs';
 
@@ -14,7 +13,7 @@ function fail(problem) {
 }
 
 function rejectUnknown(label, record, known) {
-  const unknown = Object.keys(record).find(setting => !known.includes(setting));
+  const unknown = findUnknown(record, known);
   if (unknown) fail(`${label}has unknown setting "${unknown}"`);
 }
 
@@ -78,12 +77,7 @@ function checkMotion(motion) {
 export async function readBrandKit(directory) {
   const path = await resolveLocalFile(directory, brandName);
   if (!path) return null;
-  let brand;
-  try {
-    brand = JSON.parse(await readFile(path, 'utf8'));
-  } catch (error) {
-    throw new Error(`Cannot read ${brandName}. ${error.message}`);
-  }
+  const brand = await readJson(path, brandName);
   if (!isRecord(brand)) fail('must be an object');
   rejectUnknown('', brand, settings);
   checkColours(brand.colours);

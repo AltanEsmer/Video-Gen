@@ -1,13 +1,12 @@
-import { readFile } from 'node:fs/promises';
 import { relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { isRecord, resolveLocalFile } from './files.mjs';
+import { findUnknown, isRecord, readJson, resolveLocalFile } from './files.mjs';
 import { readFormats, readSafeAreas } from './formats.mjs';
 import { readLoudness } from './loudness.mjs';
 import { sampleMotion, validateMotion } from './view/motion.mjs';
 
 const manifestName = 'film.json';
-const settings = new Set(['scene', 'validation', 'requiredAssets', 'maxDuration', 'loudness', 'safeArea', 'formats']);
+const allowedSettings = new Set(['scene', 'validation', 'requiredAssets', 'maxDuration', 'loudness', 'safeArea', 'formats']);
 // Seconds a film may run when its manifest states no maximum, and the most a manifest may ask for.
 const defaultMaxDuration = 15;
 const maxDurationCeiling = 60;
@@ -15,12 +14,7 @@ const maxDurationCeiling = 60;
 async function readManifest(directory) {
   const path = await resolveLocalFile(directory, manifestName);
   if (!path) throw new Error(`Missing ${manifestName} next to the timeline`);
-  let manifest;
-  try {
-    manifest = JSON.parse(await readFile(path, 'utf8'));
-  } catch (error) {
-    throw new Error(`Cannot read ${manifestName}. ${error.message}`);
-  }
+  const manifest = await readJson(path, manifestName);
   if (!isRecord(manifest?.films)) throw new Error(`${manifestName} films must map film names to their declarations`);
   return manifest.films;
 }
@@ -39,7 +33,7 @@ export async function readFilm(directory, name) {
   const film = films[name];
   const label = `${manifestName} film "${name}"`;
   if (!isRecord(film)) throw new Error(`${label} must be an object`);
-  const unknown = Object.keys(film).find(setting => !settings.has(setting));
+  const unknown = findUnknown(film, allowedSettings);
   if (unknown) throw new Error(`${label} has unknown setting "${unknown}"`);
 
   const kitScene = kitScenes.get(film.scene);

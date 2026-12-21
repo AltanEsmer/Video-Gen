@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { beatLabel } from './files.mjs';
 import { FPS } from './timeline.mjs';
 import { firstFootageFrame } from './view/kit/footage.mjs';
 
@@ -27,7 +28,7 @@ export async function findFootage(timeline) {
       const first = firstFootageFrame(beat.component[kind.footage.start], FPS);
       found.push({
         index, beat, asset, path: timeline.assets[asset], first, last: first + beat.frameCount - 1,
-        label: `Beat ${index + 1} (${beat.title})`,
+        label: beatLabel(beat, index),
       });
     }
   }

@@ -1,6 +1,5 @@
-import { readFile } from 'node:fs/promises';
 import { extname, isAbsolute } from 'node:path';
-import { isRecord, resolveLocalFile } from './files.mjs';
+import { isRecord, readJson, resolveLocalFile } from './files.mjs';
 
 export async function resolveAssets(directory, assets, required, label) {
   if (!isRecord(assets)) throw new Error('Timeline assets must map names to relative file paths');
@@ -27,12 +26,7 @@ const fontExtensions = new Set(['.woff', '.woff2', '.otf', '.ttf']);
 export async function validateCredits(directory, assets) {
   const path = await resolveLocalFile(directory, 'credits.json');
   if (!path) throw new Error('Missing credits.json next to the timeline');
-  let credits;
-  try {
-    credits = JSON.parse(await readFile(path, 'utf8'));
-  } catch (error) {
-    throw new Error(`Cannot read credits.json. ${error.message}`);
-  }
+  const credits = await readJson(path, 'credits.json');
   if (!Array.isArray(credits?.assets)) throw new Error('credits.json assets must be an array');
 
   const credited = new Set();

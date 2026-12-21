@@ -1,4 +1,4 @@
-import { isRecord } from './files.mjs';
+import { findUnknown, isRecord } from './files.mjs';
 
 const size = (width, height) => ({ width, height });
 
@@ -84,7 +84,7 @@ export function readSafeAreas(overrides, label) {
   if (overrides !== undefined && !isRecord(overrides)) {
     throw new Error(`${label} safeArea must map formats to their insets`);
   }
-  const unknown = Object.keys(overrides ?? {}).find(name => !formats.has(name));
+  const unknown = findUnknown(overrides ?? {}, formats.keys());
   if (unknown !== undefined) {
     throw new Error(`${label} safeArea names unknown format "${unknown}". Formats: ${names}`);
   }
@@ -98,7 +98,7 @@ export function readSafeAreas(overrides, label) {
     if (!isRecord(insets)) {
       throw new Error(`${place} must be an object with top, right, bottom or left insets`);
     }
-    const stray = Object.keys(insets).find(side => !sides.includes(side));
+    const stray = findUnknown(insets, sides);
     if (stray !== undefined) throw new Error(`${place} has unknown inset "${stray}"`);
     const wrong = Object.keys(insets).find(side => !Number.isFinite(insets[side]) || insets[side] < 0);
     if (wrong !== undefined) throw new Error(`${place} inset "${wrong}" must be a number of frame units, 0 or more`);

@@ -1,7 +1,8 @@
-import { readFile, realpath } from 'node:fs/promises';
+import { realpath } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
 import { resolveAssets, validateCredits } from './assets.mjs';
+import { beatLabel, readJson } from './files.mjs';
 import { readKit } from './kit.mjs';
 import { readFilm } from './manifest.mjs';
 import { validateMotion } from './view/motion.mjs';
@@ -28,12 +29,7 @@ function resolveCues(beat, label, startFrame, frameCount) {
 // The profile is the one the timeline is read for. A template may be read
 // for the preview, and the master profile is for delivery.
 export async function readTimeline(path, profile) {
-  let timeline;
-  try {
-    timeline = JSON.parse(await readFile(path, 'utf8'));
-  } catch (error) {
-    throw new Error(`Cannot read timeline ${path}. ${error.message}`);
-  }
+  const timeline = await readJson(path, `timeline ${path}`);
   const directory = await realpath(dirname(resolve(path)));
   const film = await readFilm(directory, timeline?.film);
   if (!Array.isArray(timeline.beats) || timeline.beats.length === 0) {
@@ -42,11 +38,10 @@ export async function readTimeline(path, profile) {
 
   let frames = 0;
   const beats = timeline.beats.map((beat, index) => {
-    const number = `Beat ${index + 1}`;
     if (typeof beat?.title !== 'string' || !beat.title.trim()) {
-      throw new Error(`${number} title must be a nonempty string`);
+      throw new Error(`Beat ${index + 1} title must be a nonempty string`);
     }
-    const label = `${number} (${beat.title})`;
+    const label = beatLabel(beat, index);
     if (!Number.isFinite(beat.duration) || beat.duration <= 0) {
       throw new Error(`${label} duration must be positive`);
     }
@@ -68,7 +63,7 @@ export async function readTimeline(path, profile) {
     return { ...beat, startFrame, frameCount, cues };
   });
   film.validate(beats);
-  const label = beats.map((beat, index) => `Beat ${index + 1} (${beat.title})`).join(', ');
+  const label = beats.map(beatLabel).join(', ');
   const named = await resolveAssets(directory, timeline.assets === undefined ? {} : timeline.assets, film.requiredAssets, label);
   const kit = await readKit(directory, timeline, film, beats, { assets: named, delivery: profile?.name === 'master' });
   const assets = { ...named, ...kit.assets };

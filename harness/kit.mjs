@@ -1,6 +1,6 @@
 import { stat } from 'node:fs/promises';
 import { readBrandKit } from './brand.mjs';
-import { isRecord } from './files.mjs';
+import { beatLabel, isRecord } from './files.mjs';
 import { FPS } from './timeline.mjs';
 import { validateSettings } from './view/kit/settings.mjs';
 import { validateTransition } from './view/kit/transitions.mjs';
@@ -56,7 +56,7 @@ async function validateComponent(component, label, context) {
 
 async function validateComponents(beats, context) {
   for (const [index, beat] of beats.entries()) {
-    const label = `Beat ${index + 1} (${beat.title})`;
+    const label = beatLabel(beat, index);
     if (beat.component !== undefined) await validateComponent(beat.component, label, context);
     if (context.delivery) rejectPlaceholders(beat, label);
   }
@@ -76,7 +76,7 @@ async function validateTransitions(beats, film) {
   for (const [index, beat] of beats.entries()) {
     const { transition } = beat;
     if (transition === undefined) continue;
-    const label = `Beat ${index + 1} (${beat.title})`;
+    const label = beatLabel(beat, index);
     if (!isRecord(transition) || typeof transition.name !== 'string' || !transition.name) {
       throw new Error(`${label} transition must be an object with a name`);
     }
