@@ -45,6 +45,8 @@ export function createText(kit, {
     context.font = kit.font(weight, size);
     context.letterSpacing = `${tracking * size}px`;
   };
+  // A letter typed with a combining mark is drawn as the one letter it spells.
+  copy = copy.normalize('NFC');
   const drawn = copy.split(/\s+/).filter(Boolean).join(' ');
   const missing = [...drawn].find(character => !kit.hasGlyph(weight, character));
   if (missing) {

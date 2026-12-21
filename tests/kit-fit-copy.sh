@@ -171,3 +171,83 @@ edit rejected '.beats[2].component.title = "A → B"'
 reject 'render-film: Beat 3 (Turkish letters) title "A → B" uses "→" (U+2192)' \
     ./render-film "$film/rejected.json" preview "$work/cut/cut.mp4"
 [[ -z "$(ls -A "$work/cut")" ]] || fail "A rejected cut left files behind: $(ls -A "$work/cut")"
+
+# ğ, ş, İ and ı are drawn as four letters with the marks that tell them apart.
+# For each run of columns that holds title pixels, the letter's top and bottom
+# rows and whether a gap of empty rows separates a mark from its body.
+letters() {
+    ffmpeg -nostdin -v error -xerror -i "$work/$1.png" -pix_fmt rgb24 -f rawvideo - | node -e '
+        const width = Number(process.argv[1]);
+        const want = process.argv[2].match(/[0-9a-f]{2}/g).map(pair => parseInt(pair, 16));
+        const chunks = [];
+        process.stdin.on("data", chunk => chunks.push(chunk)).on("end", () => {
+            const pixels = Buffer.concat(chunks);
+            const height = pixels.length / 3 / width;
+            const inked = (x, y) => want.every((level, channel) => Math.abs(pixels[(y * width + x) * 3 + channel] - level) <= 3);
+            const rowsOf = x => [...Array(height).keys()].filter(y => inked(x, y));
+            let run = null;
+            for (let x = 0; x <= width; x++) {
+                const rows = x < width ? rowsOf(x) : [];
+                if (rows.length) {
+                    run ??= new Set();
+                    rows.forEach(y => run.add(y));
+                } else if (run) {
+                    const sorted = [...run].sort((a, b) => a - b);
+                    const gap = sorted.some((y, at) => at > 0 && y - sorted[at - 1] > 2);
+                    console.log(sorted[0], sorted.at(-1), gap ? "gap" : "solid");
+                    run = null;
+                }
+            }
+        });
+    ' "$2" "$title"
+}
+
+check_letters() {
+    local shapes
+    shapes=$(letters "$1" "$2")
+    [[ "$(wc -l <<< "$shapes" | tr -d ' ')" == 4 ]] || fail "Expected four letters in $1, measured: $shapes"
+    {
+        read -r g_top g_bottom g_mark
+        read -r s_top s_bottom s_mark
+        read -r I_top I_bottom I_mark
+        read -r i_top i_bottom i_mark
+    } <<< "$shapes"
+    local unit=$(( i_bottom - i_top ))
+    [[ "$i_mark" == solid ]] || fail "ı is drawn with a dot in $1."
+    [[ "$I_mark" == gap ]] && (( I_top < i_top - unit / 3 && I_bottom - i_bottom >= -2 && I_bottom - i_bottom <= 2 )) ||
+        fail "İ is not a capital with a dot standing on the baseline in $1: rows $I_top to $I_bottom ($I_mark), ı rows $i_top to $i_bottom."
+    [[ "$g_mark" == gap ]] && (( g_top < i_top - unit / 8 && g_bottom > i_bottom + unit / 8 )) ||
+        fail "ğ is not a g with a breve in $1: rows $g_top to $g_bottom ($g_mark), ı rows $i_top to $i_bottom."
+    (( s_top - i_top >= -unit / 8 && s_top - i_top <= unit / 8 && s_bottom > i_bottom + unit / 8 )) ||
+        fail "ş is not an s with a cedilla in $1: rows $s_top to $s_bottom, ı rows $i_top to $i_bottom."
+}
+
+still turkish "$timeline" preview --beat 3 --still 1.5
+check_letters turkish 720
+
+# Each of them comes from a font file of the brand kit. Without the file that
+# holds it, the same copy is refused instead of being drawn from another font.
+edit letters '.beats |= [.[2]]'
+jq '.fonts[0].files = ["fonts/noto-sans-latin.woff2"]' "$fixture/brand.json" > "$film/brand.json"
+for letter in 'ğ U+011F' 'ş U+015F' 'İ U+0130'; do
+    edit one ".beats |= [.[2] | .component.title = \"${letter% *}\"]"
+    reject "render-film: Beat 1 (Turkish letters) title \"${letter% *}\" uses \"${letter% *}\" (${letter#* }), which has no glyph in the brand kit's fonts" \
+        ./render-film "$film/one.json" preview "$rejected" --still 0
+done
+jq '.fonts[0].files = ["fonts/noto-sans-latin-ext.woff2"]' "$fixture/brand.json" > "$film/brand.json"
+reject 'render-film: Beat 1 (Turkish letters) title "ğ ş İ ı" uses "ı" (U+0131), which has no glyph in the brand kit'"'"'s fonts' \
+    ./render-film "$film/letters.json" preview "$rejected" --still 0
+[[ ! -e "$rejected" ]] || fail "A rejected render published $rejected."
+cp "$fixture/brand.json" "$film/brand.json"
+
+# Copy typed as a letter followed by its combining mark is the same copy.
+same_picture() {
+    local name
+    for name in "$1" "$2"; do
+        ffmpeg -nostdin -v error -xerror -y -i "$work/$name.png" -pix_fmt rgb24 -f rawvideo "$work/$name.rgb"
+    done
+    cmp -s "$work/$1.rgb" "$work/$2.rgb"
+}
+edit combining '.beats[2].component.title = "ğ ş İ ı"'
+still combining "$film/combining.json" preview --beat 3 --still 1.5
+same_picture turkish combining || fail 'Letters typed with combining marks are not drawn as ğ, ş and İ.'
