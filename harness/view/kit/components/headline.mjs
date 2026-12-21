@@ -12,8 +12,6 @@ export const settings = {
 // A title too long for its place comes down to this share of its size.
 const minTitleShare = 0.6;
 
-const clamp = value => Math.min(1, Math.max(0, value));
-
 // An accent rule and a label, a title and a supporting line, stacked in the
 // middle of the content box. The three enter in turn and rise into place.
 // The label keeps to one line and the title and supporting line to three
@@ -67,14 +65,9 @@ export function create(kit, { label, title, supporting, align, titleSize }) {
   }
 
   const top = content.y + (content.height - bottom) / 2;
-  const rise = spacing * 2;
 
   function update(context) {
-    for (const { part, order, x, y } of rows) {
-      const arrived = kit.entry(context, order);
-      kit.place(part.object, content.x + x, top + y + (1 - arrived) * rise);
-      part.object.material.opacity = clamp(arrived);
-    }
+    for (const { part, order, x, y } of rows) kit.enter(part.object, content.x + x, top + y, context, order);
   }
 
   return { object: group, update };

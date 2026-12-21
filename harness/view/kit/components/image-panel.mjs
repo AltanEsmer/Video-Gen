@@ -9,8 +9,6 @@ export const settings = {
   caption: text({ optional: true }),
 };
 
-const clamp = value => Math.min(1, Math.max(0, value));
-
 // An image on a panel in the surface colour, as large as the content box
 // allows, with an optional caption under it. The image sits one spacing unit
 // inside the panel, and both take the brand kit's corner radius. The panel
@@ -35,18 +33,10 @@ export async function create(kit, { image: asset, fit, aspect, caption }) {
   if (line) group.add(line.object);
   const left = content.x + (content.width - panel.width) / 2;
   const top = content.y + (room.height - panel.height) / 2;
-  const rise = spacing * 2;
 
   function update(context) {
-    const arrived = kit.entry(context, 0);
-    kit.place(body, left, top + (1 - arrived) * rise);
-    panel.object.material.opacity = clamp(arrived);
-    picture.object.material.opacity = clamp(arrived);
-    if (line) {
-      const followed = kit.entry(context, 1);
-      kit.place(line.object, content.x, top + panel.height + spacing + (1 - followed) * rise);
-      line.object.material.opacity = clamp(followed);
-    }
+    kit.enter(body, left, top, context, 0);
+    if (line) kit.enter(line.object, content.x, top + panel.height + spacing, context, 1);
   }
 
   return { object: group, update };
