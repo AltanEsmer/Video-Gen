@@ -35,7 +35,7 @@ Render and inspect one beat before expanding the film. Measure a full preview ag
 
 ## Film manifest
 
-Each film folder holds a film manifest named `film.json` beside its timelines. It declares the films in that folder by name. A timeline names one of them in its `film` field, and the command reads the manifest from the timeline's own folder. Adding a film means adding files to its folder. The shared harness names no film.
+Each film folder holds a film manifest named `film.json` beside its timelines. It declares the films in that folder by name. A timeline names one of them in its `film` field, and the command reads the manifest from the timeline's own folder. Adding a film means adding files to its folder. The shared harness names no film. [ADR 0008](adr/0008-build-films-from-a-manifest-a-kit-and-a-brand-kit.md) records the decision.
 
 ```json
 {
