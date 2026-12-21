@@ -79,7 +79,8 @@ timeline. The scene module reads the frame clock supplied by the harness. It
 keeps all artwork and drawing choices in the film folder.
 
 The preview is 720 × 1280 at 30 fps with H.264 video and a 48 kHz stereo AAC
-track. The end-card fixture has no sound cues, so the stereo track is silent.
+track. A film that declares other [formats](docs/harness-design.md#formats)
+also renders at 4:5, 1:1 or 16:9 with `--format`. The end-card fixture has no sound cues, so the stereo track is silent.
 The command stages the MP4, verifies its format and fully decodes it before
 printing its absolute path. Existing outputs are preserved.
 

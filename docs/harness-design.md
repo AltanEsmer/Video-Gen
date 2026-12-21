@@ -29,7 +29,7 @@ Every film passes its own look review under [ADR 0007](adr/0007-require-an-indep
 
 A saved JSON timeline holds ordered beats, durations, on-screen text, motion choices and relative cue times. Picture and audio cues use the same fixed clock. Save a timing-only revision as new JSON and render it to a separate path so both cuts remain available.
 
-One local command validates the timeline and checks assets before drawing. Headless Chromium captures three.js frames against the fixed clock. The preview is 720 × 1280 and the master is 1080 × 1920. They share framing and timing and use 30 fps SDR H.264 with 48 kHz stereo AAC. Use original, CC0 or CC BY assets and credit third-party files. Blender may prepare assets for local use.
+One local command validates the timeline and checks assets before drawing. Headless Chromium captures three.js frames against the fixed clock. In the 9:16 format the preview is 720 × 1280 and the master is 1080 × 1920, and each other [format](#formats) has its own two sizes. The profiles share framing and timing and use 30 fps SDR H.264 with 48 kHz stereo AAC. Use original, CC0 or CC BY assets and credit third-party files. Blender may prepare assets for local use.
 
 Render and inspect one beat before expanding the film. Measure a full preview against the two-minute budget and the master against twenty minutes. Confirm a timing edit with a second render. Keep visual quality and the creator's verdict as separate acceptance checks.
 
@@ -56,6 +56,7 @@ Each film folder holds a film manifest named `film.json` beside its timelines. I
 | `requiredAssets` | No | Asset names that every timeline of the film must list. The default is none. |
 | `maxDuration` | No | The longest a timeline of the film may run, in seconds. The default is 15 and the ceiling is 60. |
 | `loudness` | No | The [loudness target](sound-cues.md#loudness-target) of the full cut: `target` in LUFS and `tolerance` in LU. The default is no target. |
+| `formats` | No | The [formats](#formats) the film supports, in the film's own order. The first is the one it renders in when the command names none. The default is 9:16 alone. |
 | `safeArea` | No | The film's own [safe-area](#safe-area) insets for a format. The default is the format's safe area. |
 
 Module paths are relative to the film folder and must resolve to files inside it, also when reached through a link. Before drawing, the command rejects a timeline that names an undeclared film, a module outside the folder and a setting it does not know. Each error names the film.
@@ -68,15 +69,69 @@ A timeline that runs past its film's maximum is rejected before drawing. The err
 
 Run `./tests/film-manifest.sh` for the manifest checks and `./tests/film-duration.sh` for the maximum duration.
 
+## Formats
+
+A format is the shape of a cut, named by its aspect ratio. One timeline renders in every format its film supports. The formats are data in `harness/formats.mjs`: each has the picture that each profile draws and a [safe area](#safe-area). A new format is added there.
+
+| Format | Preview | Master |
+| --- | --- | --- |
+| 9:16 | 720 × 1280 | 1080 × 1920 |
+| 4:5 | 720 × 900 | 1080 × 1350 |
+| 1:1 | 720 × 720 | 1080 × 1080 |
+| 16:9 | 1280 × 720 | 1920 × 1080 |
+
+The frame that scenes lay out in is the format's preview size, in frame units. Both profiles draw that frame, and the master draws it one and a half times larger.
+
+A film declares the formats it supports in its manifest. A film that declares none supports 9:16 only, so a film made before formats renders as it did. A film drawn by the kit's standard scene can declare any of them, because kit components lay out against the frame and its safe area. A film with its own scene module declares the formats that scene was built for, and no others.
+
+```json
+{
+  "films": {
+    "sample-film": {
+      "scene": "kit:standard",
+      "formats": ["9:16", "4:5", "1:1", "16:9"]
+    }
+  }
+}
+```
+
+`render-film` and `verify-film` take `--format`. Without it they use the first format the film declares.
+
+```sh
+./render-film films/kit-fixture/formats.json preview renders/formats-4x5.mp4 --format 4:5
+./verify-film films/kit-fixture/formats.json preview renders/formats-4x5.mp4 --format 4:5
+./render-film films/kit-fixture/formats.json master renders/formats-16x9.png --format 16:9 --still 0.9 --guides
+```
+
+Before drawing, the command rejects a format that does not exist and a format the film does not support, for example `Film "motion-study" does not support format 16:9. It supports 9:16`. It also rejects a manifest whose `formats` is not a list of known formats, each named once. Verification checks the stream size for the chosen format and profile, so a cut of the wrong shape fails with `Expected 720 × 720 preview picture, got 720 × 1280`. Verify a cut with the same `--format` it was rendered with.
+
+A [contact sheet](look-review.md) follows the shape of the cut it is given. Every frame is scaled to fit a 456 × 456 box, so the longer side of a thumbnail is 456 in every format.
+
+**Laying out for every format.** A scene or component that supports more than one format follows these rules.
+
+- Take every position and size from the frame and the safe area it is given: `kit.content` for type and logos and `kit.frame` for pictures and backgrounds. Never write 720 or 1280 into a layout.
+- Size the canvas from the `width` and `height` in the settings and build the camera with `kit.camera()`, which covers the frame of the chosen format.
+- Expect the content box to change shape. With the fixture's brand kit it is 624 × 652 at 9:16, 624 × 772 at 4:5, 624 × 624 at 1:1 and 1152 × 540 at 16:9. Height is the short side at 16:9, so a stack that fits a vertical frame can be too tall there. Measure the stack against `kit.content.height` in `create` and throw when it does not fit.
+- Choose the arrangement from the box, not from the format's name. A component that can sit side by side does so when `kit.content.width` is greater than `kit.content.height`.
+- Type sizes are frame units and are not scaled by the format. The short side of every frame is 720 units, so a size reads the same in each.
+- Render a settled still with `--guides` in every format the film declares before a look review.
+
+Run `./tests/film-formats.sh` for the format checks. Its fixture is `films/kit-fixture/formats.json`.
+
 ## Safe area
 
-Each format carries a safe area as data: how far a platform's controls reach in from each edge of the frame, in frame units. The table of formats is in `harness/formats.mjs`, and a new format is added there with its frame and its insets.
+Each format carries a safe area as data: how far a platform's controls reach in from each edge of the frame, in frame units. The insets are in the table of [formats](#formats) in `harness/formats.mjs`.
 
-| Format | Frame | Top | Right | Bottom | Left |
-| --- | --- | ---: | ---: | ---: | ---: |
-| 9:16 | 720 × 1280 | 180 | 44 | 448 | 44 |
+| Format | Frame | Top | Right | Bottom | Left | Source |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| 9:16 | 720 × 1280 | 180 | 44 | 448 | 44 | Meta's guidance for Reels, from memory |
+| 4:5 | 720 × 900 | 64 | 44 | 64 | 44 | None. Placeholder |
+| 1:1 | 720 × 720 | 44 | 44 | 44 | 44 | None. Placeholder |
+| 16:9 | 1280 × 720 | 72 | 64 | 108 | 64 | None. Placeholder |
 
-These insets are provisional. They follow Meta's guidance for Reels, which keeps the top 14 %, the bottom 35 % and 6 % at each side free of text and logos. The guidance was quoted from memory and not re-read when the values were entered on 21 December 2026. Platforms also change their controls. Confirm the values against the source and date recorded on the series reference board before a film relies on them.
+All of these insets are provisional. The insets for 4:5, 1:1 and 16:9 have no source at all. They are placeholder margins entered on 21 December 2026 so that the formats can be drawn and checked: about 7 % at the top and bottom of 4:5, 6 % all round 1:1, and for 16:9 a tenth at the top, 15 % at the bottom for a player's controls and 5 % at each side. Replace them with insets from a cited platform guide, recorded with its date on the series reference board, before a film is delivered in one of these formats.
+
+The 9:16 insets follow Meta's guidance for Reels, which keeps the top 14 %, the bottom 35 % and 6 % at each side free of text and logos. The guidance was quoted from memory and not re-read when the values were entered on 21 December 2026. Platforms also change their controls. Confirm the 9:16 values against the source and date recorded on the series reference board before a film relies on them.
 
 A film overrides any inset of a format in its manifest, and the insets it leaves out keep the format's values.
 
@@ -129,7 +184,7 @@ A film folder that uses the kit holds one brand kit named `brand.json` beside it
 | `colours.background`, `colours.surface` | The background roles, written as `#rrggbb`. |
 | `colours.text`, `colours.mutedText` | The text roles. Each must reach a contrast of 4.5 to 1 against both background roles. |
 | `colours.accents` | One or more named accents. A timeline picks one with `"accent": "ember"` and otherwise takes the first. |
-| `fonts` | One entry for each weight from 100 to 900, with its font files in order. The files of one weight act as one font. A glyph missing from the first file comes from the next. A component that asks for another weight gets the nearest one. |
+| `fonts` | One entry for each weight from 100 to 900, with its font files in order. The files of one weight act as one font. A glyph missing from the first file comes from the next. A component that asks for another weight gets the nearest one. TrueType, OpenType, WOFF and WOFF2 files are read. |
 | `logo` | The approved logo file. |
 | `spacing` | The spacing unit in frame units, from 1 to 200. |
 | `cornerRadius` | The corner radius in frame units, from 0 to 200. |
@@ -137,7 +192,7 @@ A film folder that uses the kit holds one brand kit named `brand.json` beside it
 | `motion.duration` | How long an entry takes, from 0.1 to 5 seconds. |
 | `motion.stagger` | The wait between the parts of a component, as a share of the duration from 0 to 0.45. |
 
-All settings are required. The command checks the brand kit before drawing whenever the folder holds one. It requires one when a film names the kit's standard scene, a beat names a component or a timeline names an accent. Font and logo paths are relative to the film folder and must resolve to files inside it. They are credited in `credits.json` like a timeline's assets, under [ADR 0006](adr/0006-use-original-and-freely-licensed-assets.md). Type is drawn from these font files alone. A font file that cannot be loaded stops the render.
+All settings are required. The command checks the brand kit before drawing whenever the folder holds one. It requires one when a film names the kit's standard scene, a beat names a component or a timeline names an accent. Font and logo paths are relative to the film folder and must resolve to files inside it. They are credited in `credits.json` like a timeline's assets, under [ADR 0006](adr/0006-use-original-and-freely-licensed-assets.md). Type is drawn from these font files alone. A font file that cannot be loaded stops the render. The command reads each font file's character map, and the kit refuses [copy with a character](component-reference.md#copy) that the fonts of its weight have no glyph for.
 
 A timeline carries no colour values. It names an accent, and its components take every colour from the brand kit.
 
@@ -149,7 +204,7 @@ The kit is the shared view code in `harness/view/kit/`. The [component reference
 
 **Standard scene.** A manifest names it with `"scene": "kit:standard"`, and the film folder then needs no scene module. The scene draws each beat's component on the brand kit's background colour. When the timeline turns the [progress marker](component-reference.md#progress-marker) on, the scene draws it over every beat. `films/kit-fixture` is the fixture film for it.
 
-**Scene settings.** `createFilm(settings)` receives the profile's `name`, `width` and `height` in pixels, the `assets`, the checked `beats`, the `frame` that scenes lay out in, which is 720 × 1280 at both profiles, and the format's [`safeArea`](#safe-area) insets in the same units. In a folder with a brand kit it also receives the `brand` kit, the name of the timeline's `accent` and the timeline's `progressMarker` settings, if it has any.
+**Scene settings.** `createFilm(settings)` receives the profile's `name`, `width` and `height` in pixels, the `assets`, the checked `beats`, the name of the [`format`](#formats), the `frame` that scenes lay out in, which is the format's preview size at both profiles, and the format's [`safeArea`](#safe-area) insets in the same units. In a folder with a brand kit it also receives the `brand` kit the name of the timeline's `accent` and the timeline's `progressMarker` settings, if it has any.
 
 **Components in a film's own scene.** A scene module builds the kit from its settings and adds a beat's component beside its own objects.
 
@@ -188,6 +243,27 @@ transitions.draw(context, drawBeat);
 **Adding a transition.** A transition is one module in `harness/view/kit/transitions/`, named as beats name it. It exports its own `settings`, its default `motion` and a `fragment` of GLSL that defines `vec4 transition(vec2 uv, float progress)`. The function returns the colour at a point of the frame from `outgoing(uv)` and `incoming(uv)`. `uv` runs from the bottom left of the frame to the top right, and `progress` from 0 for the outgoing beat alone to 1 for the incoming beat alone. A module may export `uniforms(settings)` for the values its fragment declares. The duration and the motion belong to every transition and are checked for it. A module without a `fragment`, like `cut`, draws nothing. Add the transition to the component reference in the same change.
 
 Run `./tests/kit-headline.sh` for the standard scene and headline checks, `./tests/kit-cards-counter-end-card.sh` for the card row, the stat counter, the logo end card and the progress marker, and `./tests/kit-transitions.sh` for the transitions.
+
+**Fitting copy.** `kit.text` is the one place copy is measured and drawn, so a component gets wrapping, shrinking and both [copy errors](component-reference.md#copy) by stating the place of each piece of copy.
+
+```js
+const title = kit.text({
+  name: 'title', copy, size: 88, minSize: 53,
+  width: kit.content.width, maxLines: 3, height: 400,
+  colour: kit.colours.text, weight: 700, lineHeight: 1.08,
+});
+```
+
+| Option | Meaning |
+| --- | --- |
+| `width` | The width copy wraps to, in frame units. |
+| `maxLines`, `height` | The most lines the place holds and its height in frame units. Both are optional and both apply when given. |
+| `size`, `minSize` | The size to draw at and the smallest size the copy may come down to. Without `minSize` the copy keeps its size. |
+| `name` | What the error calls the copy, usually the setting's name. The default is `copy`. |
+
+The result carries the `object` to draw, the `lines`, the `height` of the block and the `size` the copy was drawn at. Copy is measured in frame units, so the preview and the master fit it the same way. `kit.text` throws when the copy cannot fit at `minSize` or uses a character without a glyph. Inside a component's `create` the kit adds the beat's label. A scene module that calls `kit.text` itself should add its own.
+
+Run `./tests/kit-fit-copy.sh` for the copy checks. Its fixture is `films/kit-fixture/fit-copy.json`.
 
 ## First acceptance test
 

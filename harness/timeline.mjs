@@ -76,6 +76,8 @@ export async function readTimeline(path) {
   return {
     directory, scene: film.scene, kitScene: film.kitScene, beats, assets, frames,
     loudness: film.loudness,
+    film: timeline.film,
+    formats: film.formats,
     safeAreas: film.safeAreas,
     ...kit.settings,
   };
