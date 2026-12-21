@@ -82,6 +82,14 @@ track. The end-card fixture has no sound cues, so the stereo track is silent.
 The command stages the MP4, verifies its format and fully decodes it before
 printing its absolute path. Existing outputs are preserved.
 
+A film in an established look needs no scene module. Its manifest names the
+[kit's standard scene](docs/harness-design.md#kit), its beats name
+[components](docs/component-reference.md) and its
+[brand kit](docs/harness-design.md#brand-kit) supplies the colours, fonts and
+motion. Render the fixture with
+`./render-film films/kit-fixture/headline.json preview renders/headline.mp4`
+and run `./tests/kit-headline.sh` and `./tests/brand-kit.sh` for its checks.
+
 Run `./tests/render-film.sh` for the end-card checks. Install `jq` for the
 validation, film manifest, master profile and sound cue tests. The
 [timeline validation guide](docs/timeline-validation.md),

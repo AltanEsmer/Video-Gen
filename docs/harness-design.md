@@ -14,7 +14,7 @@ The harness is the tools, stages and review gates in which the agent works as de
 8. **Look review** — Repeat the independent review with stills and motion contact sheets.
 9. **File verification** — Verify the staged output and fully decode it before publication to its local path. Report automated checks separately from viewing and listening checks.
 
-Keep the brief, reference board, film manifest, timelines, scene modules, assets, credits and review records in the film folder. Track one issue per stage and keep any fixes in their stage's issue.
+Keep the brief, reference board, film manifest, brand kit, timelines, scene modules, assets, credits and review records in the film folder. Track one issue per stage and keep any fixes in their stage's issue.
 
 ## Series
 
@@ -51,7 +51,7 @@ Each film folder holds a film manifest named `film.json` beside its timelines. I
 
 | Setting | Required | Meaning |
 | --- | --- | --- |
-| `scene` | Yes | The scene module that draws the film. |
+| `scene` | Yes | The scene module that draws the film, or `kit:standard` for the [kit's standard scene](#kit). |
 | `validation` | No | A module with the film's own timeline rules. |
 | `requiredAssets` | No | Asset names that every timeline of the film must list. The default is none. |
 | `maxDuration` | No | The longest a timeline of the film may run, in seconds. The default is 15 and the ceiling is 60. |
@@ -66,6 +66,76 @@ The film folder is served to the browser from wherever it is on disk, so a copie
 A timeline that runs past its film's maximum is rejected before drawing. The error names the beat that crosses it, for example `Beat 6 (Rest) makes the timeline longer than 30 seconds`. A manifest that asks for more than 60 seconds is rejected too. The [long motion study](../films/motion-study/README.md#thirty-second-fixture) raises its maximum to 30 seconds.
 
 Run `./tests/film-manifest.sh` for the manifest checks and `./tests/film-duration.sh` for the maximum duration.
+
+## Brand kit
+
+A film folder that uses the kit holds one brand kit named `brand.json` beside its timelines. Every timeline in the folder shares it, so a brand kit edit restyles each of them on its next render and no timeline changes.
+
+```json
+{
+  "colours": {
+    "background": "#10151c",
+    "surface": "#1b2430",
+    "text": "#f5f1e8",
+    "mutedText": "#a8b3c2",
+    "accents": { "ember": "#ff7a4d", "mint": "#4fd1a5" }
+  },
+  "fonts": [
+    { "weight": 700, "files": ["fonts/noto-sans-latin.woff2", "fonts/noto-sans-latin-ext.woff2"] }
+  ],
+  "logo": "logo/mark.svg",
+  "spacing": 24,
+  "cornerRadius": 16,
+  "motion": { "entry": { "name": "ease-out-cubic" }, "duration": 0.8, "stagger": 0.15 }
+}
+```
+
+| Setting | Meaning |
+| --- | --- |
+| `colours.background`, `colours.surface` | The background roles, written as `#rrggbb`. |
+| `colours.text`, `colours.mutedText` | The text roles. Each must reach a contrast of 4.5 to 1 against both background roles. |
+| `colours.accents` | One or more named accents. A timeline picks one with `"accent": "ember"` and otherwise takes the first. |
+| `fonts` | One entry for each weight from 100 to 900, with its font files in order. The files of one weight act as one font. A glyph missing from the first file comes from the next. A component that asks for another weight gets the nearest one. |
+| `logo` | The approved logo file. |
+| `spacing` | The spacing unit in frame units, from 1 to 200. |
+| `cornerRadius` | The corner radius in frame units, from 0 to 200. |
+| `motion.entry` | The motion from the shared vocabulary that components enter with. |
+| `motion.duration` | How long an entry takes, from 0.1 to 5 seconds. |
+| `motion.stagger` | The wait between the parts of a component, as a share of the duration from 0 to 0.45. |
+
+All settings are required. The command checks the brand kit before drawing whenever the folder holds one. It requires one when a film names the kit's standard scene, a beat names a component or a timeline names an accent. Font and logo paths are relative to the film folder and must resolve to files inside it. They are credited in `credits.json` like a timeline's assets, under [ADR 0006](adr/0006-use-original-and-freely-licensed-assets.md). Type is drawn from these font files alone. A font file that cannot be loaded stops the render.
+
+A timeline carries no colour values. It names an accent, and its components take every colour from the brand kit.
+
+Run `./tests/brand-kit.sh` for the brand kit checks.
+
+## Kit
+
+The kit is the shared view code in `harness/view/kit/`. The [component reference](component-reference.md) lists what a timeline can ask of it.
+
+**Standard scene.** A manifest names it with `"scene": "kit:standard"`, and the film folder then needs no scene module. The scene draws each beat's component on the brand kit's background colour. `films/kit-fixture` is the fixture film for it.
+
+**Scene settings.** `createFilm(settings)` receives the profile's `name`, `width` and `height` in pixels, the `assets`, the checked `beats` and the `frame` that scenes lay out in, which is 720 × 1280 at both profiles. In a folder with a brand kit it also receives the `brand` kit and the name of the timeline's `accent`.
+
+**Components in a film's own scene.** A scene module builds the kit from its settings and adds a beat's component beside its own objects.
+
+```js
+import { createKit } from '/harness/view/kit/kit.mjs';
+
+export async function createFilm(settings) {
+  const kit = await createKit(settings);
+  const headline = await kit.component(settings.beats[0], 0);
+  scene.add(headline.object);
+  const camera = kit.camera();
+  // In draw(context): headline.update(context), then render.
+}
+```
+
+`createKit` loads the brand kit's fonts and logo. The kit works in frame units from the top left of the frame. `kit.camera()` is a camera for that frame and `kit.place(object, x, y)` puts an object in it. The kit also carries the brand kit's `colours` with the chosen `accent`, the `spacing`, `cornerRadius` and `logo`, the `content` box that type stays inside, `kit.text` and `kit.rect` for drawing, and `kit.entry(context, index)` for the entry motion.
+
+**Adding a component.** A component is one module in `harness/view/kit/components/`, named as beats name it. It exports its `settings`, declared with the kinds in `harness/view/kit/settings.mjs`, and `create(kit, settings, beat)`, which returns `{ object, update(context) }`. `create` runs for every beat before the first frame, so it measures its copy there and throws when the content cannot be drawn. The kit adds the beat's label to the error. `update` receives the clock's draw context. The module is also loaded by the command to check settings, so it must not touch the page when it is imported. Add the component's entry to the component reference in the same change.
+
+Run `./tests/kit-headline.sh` for the standard scene and headline checks.
 
 ## First acceptance test
 

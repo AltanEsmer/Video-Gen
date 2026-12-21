@@ -1,12 +1,81 @@
 # Component reference
 
-This is the one place that lists each kit component with its settings and their ranges, so a timeline can be authored without reading a component's code. [ADR 0008](adr/0008-build-films-from-a-manifest-a-kit-and-a-brand-kit.md) records the kit and the brand kit that styles it.
+This is the one place that lists each kit component with its settings and their ranges, so a timeline can be authored without reading a component's code. [ADR 0008](adr/0008-build-films-from-a-manifest-a-kit-and-a-brand-kit.md) records the kit and the brand kit that styles it. The [harness design](harness-design.md#kit) describes the standard scene and how a component is added.
 
-No component is built yet. Each one adds its entry here in the change that adds it.
+## Name a component in a beat
 
-## Planned components
+A beat names one component in a `component` object, with the component's `name` and its settings.
 
-Headline, device frame (phone and browser window), image panel, card row, stat counter, logo end card and progress marker.
+```json
+{
+  "title": "Promise",
+  "duration": 2,
+  "component": {
+    "name": "headline",
+    "label": "KİT ÖRNEĞİ",
+    "title": "Fikirden yayına",
+    "supporting": "Her karede aynı marka, aynı ışık."
+  }
+}
+```
+
+Before drawing, the command rejects an unknown component, an unknown setting, a value outside its range and a missing required setting. Each error starts with the beat's label, such as `Beat 2 (Proof) component headline setting "titleSize" must be between 40 and 160`.
+
+Lengths are in frame units. The frame is 720 × 1280 at both profiles, and the master draws it one and a half times larger.
+
+No setting takes a colour or a font. Colours, fonts, spacing and motion come from the [brand kit](harness-design.md#brand-kit). A timeline may name one of the brand kit's accents for all its beats with a top-level `"accent": "ember"`. Without one it takes the brand kit's first accent.
+
+## Entry motion
+
+A component enters from the start of its beat with the brand kit's entry motion, over the brand kit's motion duration. Its parts start in turn. Each part waits one more stagger delay than the part before it, measured as a share of the duration.
+
+A beat's own `motion` replaces the brand kit's entry motion for that beat and keeps the brand kit's duration. When the beat's motion is `stagger`, its own `delay` sets the wait between parts.
+
+## Card row
+
+Not built yet.
+
+## Device frame
+
+Not built yet.
+
+## Headline
+
+`"name": "headline"`
+
+A short accent rule with a label, a title and a supporting line, stacked in the middle of the frame. Copy wraps to the width of the frame inside its margins. The rule and label enter first, then the title, then the supporting line. Each part fades in while it rises two spacing units into place.
+
+| Setting | Type | Range | Default |
+| --- | --- | --- | --- |
+| `title` | Text | Nonempty | Required |
+| `label` | Text | Nonempty | No label |
+| `supporting` | Text | Nonempty | No supporting line |
+| `align` | Choice | `left`, `center` | `left` |
+| `titleSize` | Number | 40–160 | 88 |
+
+The label is 28 units high and the supporting line is 38.
+
+From the brand kit it reads the text colour for the title, the muted text colour for the label and supporting line, the timeline's accent for the rule, the spacing unit for margins, gaps and the rise, the fonts and the motion style.
+
+## Image panel
+
+Not built yet.
+
+## Logo end card
+
+Not built yet.
+
+## Progress marker
+
+Not built yet.
+
+## Stat counter
+
+Not built yet.
+
+## Transitions
+
+Not built yet. Beats cut from one to the next.
 
 ## What each entry records
 

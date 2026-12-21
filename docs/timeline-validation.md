@@ -19,6 +19,13 @@ timeline's folder. The command rejects an undeclared film and a manifest whose
 scene or validation module is outside the film folder. A film's own
 validation module runs after the beat and cue checks.
 
+A beat may name a [kit component](component-reference.md). The command
+rejects an unknown component, an unknown setting and a value outside its
+range, and names the beat. The folder's [brand kit](harness-design.md#brand-kit),
+`brand.json`, is checked whenever it is present, including the contrast of its
+text colours and the presence of its font and logo files. A timeline's
+`accent` must name one of the brand kit's accents.
+
 Store `credits.json` beside the timeline with an `assets` array. Use an empty
 array for a film without assets. Each credit records a relative `path`,
 `author`, `source`, and `licence`. Use `Original`, `CC0-1.0`, or a supported
@@ -33,4 +40,5 @@ produce an error on standard error and leave standard output empty. An
 existing cut is preserved.
 
 Run the command-level checks with `./tests/validate-film.sh`,
-`./tests/film-manifest.sh` and `./tests/film-duration.sh`.
+`./tests/film-manifest.sh`, `./tests/film-duration.sh`,
+`./tests/kit-headline.sh` and `./tests/brand-kit.sh`.

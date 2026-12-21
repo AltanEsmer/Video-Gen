@@ -1,0 +1,24 @@
+{
+  "assets": [
+    {
+      "path": "fonts/noto-sans-latin.woff2",
+      "author": "The Noto Project Authors",
+      "source": "https://github.com/notofonts/latin-greek-cyrillic",
+      "licence": "OFL-1.1",
+      "licenceFile": "fonts/OFL.txt"
+    },
+    {
+      "path": "fonts/noto-sans-latin-ext.woff2",
+      "author": "The Noto Project Authors",
+      "source": "https://github.com/notofonts/latin-greek-cyrillic",
+      "licence": "OFL-1.1",
+      "licenceFile": "fonts/OFL.txt"
+    },
+    {
+      "path": "logo/mark.svg",
+      "author": "Video-Gen",
+      "source": "Original fixture mark drawn by hand as SVG",
+      "licence": "Original"
+    }
+  ]
+}

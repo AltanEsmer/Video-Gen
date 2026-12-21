@@ -1,0 +1,28 @@
+{
+  "film": "kit-fixture",
+  "accent": "ember",
+  "beats": [
+    {
+      "title": "Promise",
+      "duration": 2,
+      "component": {
+        "name": "headline",
+        "label": "KİT ÖRNEĞİ",
+        "title": "Fikirden yayına",
+        "supporting": "Her karede aynı marka, aynı ışık."
+      }
+    },
+    {
+      "title": "Proof",
+      "duration": 2,
+      "motion": { "name": "overshoot", "amount": 1.2 },
+      "component": {
+        "name": "headline",
+        "title": "Tek kit, dört film",
+        "supporting": "Zaman çizelgesi yalnızca metni ve süreyi taşır.",
+        "align": "center",
+        "titleSize": 104
+      }
+    }
+  ]
+}
