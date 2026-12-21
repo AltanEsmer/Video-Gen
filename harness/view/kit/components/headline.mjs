@@ -22,35 +22,27 @@ export function create(kit, { label, title, supporting, align, titleSize }) {
   const { content, colours, spacing } = kit;
   const copy = { width: content.width, align };
   const gap = spacing / 2;
-  const stack = [];
-  let left = content.height;
 
-  function add(part, order, gapAbove = 0) {
-    if (!part) return;
-    stack.push({ part, order, gapAbove });
-    left -= part.height + gapAbove;
-  }
-
-  add(kit.rect({ width: spacing * 3, height: spacing / 3, radius: spacing / 6, colour: colours.accent }), 0);
-  add(label && kit.text({
+  const rule = kit.rect({ width: spacing * 3, height: spacing / 3, radius: spacing / 6, colour: colours.accent });
+  const labelPart = label && kit.text({
     ...copy, name: 'label', copy: label, size: 28, minSize: 22, maxLines: 1,
     colour: colours.mutedText, weight: 600, tracking: 0.08,
-  }), 0, gap);
-  const below = supporting && kit.text({
+  });
+  const supportingPart = supporting && kit.text({
     ...copy, name: 'supporting', copy: supporting, size: 38, minSize: 30, maxLines: 3,
     colour: colours.mutedText, weight: 400, lineHeight: 1.3,
   });
-  if (below) left -= below.height + gap;
-  add(kit.text({
+  const taken = rule.height + (labelPart ? gap + labelPart.height : 0) + (supportingPart ? gap + supportingPart.height : 0);
+  const titlePart = kit.text({
     ...copy, name: 'title', copy: title, size: titleSize, minSize: Math.round(titleSize * minTitleShare),
-    maxLines: 3, height: left, colour: colours.text, weight: 700, lineHeight: 1.08,
-  }), 1);
-  if (below) stack.push({ part: below, order: 2, gapAbove: gap });
+    maxLines: 3, height: content.height - taken, colour: colours.text, weight: 700, lineHeight: 1.08,
+  });
 
   const group = new THREE.Group();
   const rows = [];
   let bottom = 0;
-  for (const { part, order, gapAbove } of stack) {
+  for (const [part, order, gapAbove] of [[rule, 0, 0], [labelPart, 0, gap], [titlePart, 1, 0], [supportingPart, 2, gap]]) {
+    if (!part) continue;
     const x = align === 'center' ? (content.width - part.width) / 2 : 0;
     rows.push({ part, order, x, y: bottom + gapAbove });
     group.add(part.object);
