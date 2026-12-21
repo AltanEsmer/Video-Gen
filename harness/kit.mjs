@@ -1,14 +1,17 @@
 import { stat } from 'node:fs/promises';
 import { readBrandKit } from './brand.mjs';
 import { isRecord } from './files.mjs';
+import { FPS } from './timeline.mjs';
 import { validateSettings } from './view/kit/settings.mjs';
+import { validateTransition } from './view/kit/transitions.mjs';
 
-// A component is a module in this folder, named as beats name it.
+// A component or a transition is a module in its folder, named as beats name it.
 const componentFolder = new URL('./view/kit/components/', import.meta.url);
+const transitionFolder = new URL('./view/kit/transitions/', import.meta.url);
 
-async function loadComponent(name) {
+async function loadModule(folder, name) {
   if (!/^[a-z][a-z0-9-]*$/.test(name)) return null;
-  const module = new URL(`${name}.mjs`, componentFolder);
+  const module = new URL(`${name}.mjs`, folder);
   if (!(await stat(module).catch(() => null))?.isFile()) return null;
   return import(module);
 }
@@ -45,7 +48,7 @@ async function validateComponent(component, label, context) {
   if (!isRecord(component) || typeof component.name !== 'string' || !component.name) {
     throw new Error(`${label} component must be an object with a name`);
   }
-  const module = await loadComponent(component.name);
+  const module = await loadModule(componentFolder, component.name);
   if (!module) throw new Error(`${label} has unknown component "${component.name}"`);
   const problem = validateSettings(module.settings, component, context);
   if (problem) throw new Error(`${label} component ${component.name} ${problem}`);
@@ -59,6 +62,21 @@ async function validateComponents(beats, context) {
   }
 }
 
+async function validateTransitions(beats) {
+  for (const [index, beat] of beats.entries()) {
+    const { transition } = beat;
+    if (transition === undefined) continue;
+    const label = `Beat ${index + 1} (${beat.title})`;
+    if (!isRecord(transition) || typeof transition.name !== 'string' || !transition.name) {
+      throw new Error(`${label} transition must be an object with a name`);
+    }
+    const module = await loadModule(transitionFolder, transition.name);
+    if (!module) throw new Error(`${label} has unknown transition "${transition.name}"`);
+    const problem = validateTransition(module, transition, beat, FPS);
+    if (problem) throw new Error(`${label} ${problem}`);
+  }
+}
+
 // What a timeline takes from the kit: checked components, the film folder's
 // brand kit with its assets, and the accent the timeline names. A film
 // without a brand kit, components or the kit's scene takes nothing. The
@@ -66,6 +84,7 @@ async function validateComponents(beats, context) {
 // own assets by name, and whether the render is for delivery.
 export async function readKit(directory, timeline, film, beats, context) {
   await validateComponents(beats, context);
+  await validateTransitions(beats);
   const kit = await readBrandKit(directory);
   if (!kit) {
     const user = film.kitScene ? 'The kit\'s standard scene needs'
