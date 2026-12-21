@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { FPS } from './timeline.mjs';
+import { FPS } from './profiles.mjs';
 
 function durationMatches(stream, samples, rate) {
   const [numerator, denominator] = (stream.time_base ?? '').split('/').map(Number);

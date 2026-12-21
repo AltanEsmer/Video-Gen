@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { fade } from '../fade.mjs';
 import { number, text } from '../settings.mjs';
 
 // The shortest time the card must stand still after it has entered.
@@ -84,14 +83,9 @@ export function create(kit, { callToAction, supporting, logoWidth }, beat) {
     row.x = snap(row.x);
     row.y = snap(row.y);
   }
-  const rise = spacing * 2;
 
   function update(context) {
-    for (const { part, order, x, y } of rows) {
-      const arrived = kit.entry(context, order, 3);
-      kit.place(part.object, content.x + x, top + y + (1 - arrived) * rise);
-      fade(part.object, arrived);
-    }
+    for (const { part, order, x, y } of rows) kit.enter(part.object, content.x + x, top + y, context, order, 3);
   }
 
   return { object: group, update };

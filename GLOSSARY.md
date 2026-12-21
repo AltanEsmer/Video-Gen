@@ -60,6 +60,10 @@ The shared components and transitions that films draw from, so a film in an esta
 
 A reusable on-screen element from the kit, such as a headline or a device frame. A beat names a component and gives it content.
 
+### Progress marker
+
+A line of one segment for each beat that shows which beat is playing. It is a timeline setting, not a component: a timeline turns it on for all its beats and the scene draws it once over the finished picture.
+
 ### Brand kit
 
 The colour roles, fonts, logo, spacing and motion style saved once for a film folder. Every component takes its look from it.

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { sampleMotion } from '../motion.mjs';
+import { fade } from './fade.mjs';
 import { resolveSettings } from './settings.mjs';
 import { createText } from './text.mjs';
 
@@ -139,6 +140,14 @@ export async function createKit({ brand, accent, frame, safeArea, width, assets,
       }
       const delay = Math.min(index * reach(brand.motion.stagger), 0.9);
       return sampleMotion(motion, (progress - delay) / (1 - delay));
+    },
+
+    // Brings an object in with the entry of the element at an index: it
+    // rises from two spacing units below its place at (x, y) while it fades in.
+    enter(object, x, y, context, index = 0, count = index + 1) {
+      const arrived = kit.entry(context, index, count);
+      kit.place(object, x, y + (1 - arrived) * brand.spacing * 2);
+      fade(object, arrived);
     },
 
     // The component a beat names, built and measured before the first frame,

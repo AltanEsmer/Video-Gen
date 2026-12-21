@@ -10,32 +10,7 @@ fail() {
     exit 1
 }
 
-still() {
-    local output="$work/$1.png"
-    shift
-    rm -f "$output"
-    [[ "$(./render-film "$@" "$output")" == "$output" ]] || fail "No still for: $*"
-}
-
-# The box round every pixel of a decoded still that is brighter than a gray
-# level, as "left top right bottom" with the right and bottom edges exclusive.
-bright_box() {
-    ffmpeg -nostdin -v error -xerror -i "$1" -pix_fmt gray -f rawvideo - | node -e '
-        const [width, level] = process.argv.slice(1).map(Number);
-        const chunks = [];
-        process.stdin.on("data", chunk => chunks.push(chunk)).on("end", () => {
-            const pixels = Buffer.concat(chunks);
-            let left = Infinity, top = Infinity, right = -1, bottom = -1;
-            for (let at = 0; at < pixels.length; at++) {
-                if (pixels[at] <= level) continue;
-                const x = at % width, y = Math.floor(at / width);
-                left = Math.min(left, x); right = Math.max(right, x);
-                top = Math.min(top, y); bottom = Math.max(bottom, y);
-            }
-            console.log(left, top, right + 1, bottom + 1);
-        });
-    ' "$2" "${3:-128}"
-}
+source "$(dirname "$0")/lib/kit.sh"
 
 inside() {
     local left top right bottom
@@ -133,19 +108,17 @@ reject 'is too long for its place' ./render-film "$film/toolong.json" preview "$
 jq '.beats[0].component = {"name": "progress-marker"}' "$timeline" > "$film/named.json"
 reject 'Beat 1 (Services) has unknown component "progress-marker"' ./render-film "$film/named.json" preview "$work/named.png" --still 0
 
-# Whether copy fits is decided in frame units, so the profiles agree: the
-# widest logo that the end card accepts at the preview is the widest that it
-# accepts at the master.
-accepts() {
-    jq ".beats[2].component.logoWidth = $2" "$timeline" > "$film/logo.json"
-    ./render-film "$film/logo.json" "$1" "$work/logo-$1-$2.png" --beat 3 --still 0 > /dev/null 2>&1
+# Whether copy fits is decided in frame units, so the profiles agree. A card
+# row too tall for its box is refused with the same overflow figure at the
+# preview and at the master, which differ in pixels but not in frame units.
+# Four cards in a column at 16:9 are a few units too tall at 60 % of full size.
+jq '.beats[0].component.layout = "column" | .beats[0].component.cards = [range(4) | {title: "Tasarım ve yazılım hizmetleri ile büyüme", body: "Marka ve arayüz tasarımı, web ve mobil ürünler, ölçüm ve iyileştirme çalışmaları"}]' "$timeline" > "$film/tall.json"
+overflow() {
+    local message
+    message=$(./render-film "$film/tall.json" "$1" "$work/tall-$1.png" --format 16:9 --beat 1 --still 0 2>&1 || true)
+    [[ "$message" == *' units taller than the frame allows' ]] ||
+        fail "A card row too tall for its box was not refused at $1 with its overflow figure: $message"
+    echo "$message"
 }
-widest() {
-    local low=80 high=480 middle
-    while (( low < high )); do
-        middle=$(( (low + high + 1) / 2 ))
-        if accepts "$1" "$middle"; then low=$middle; else high=$((middle - 1)); fi
-    done
-    echo "$low"
-}
-(( $(widest preview) == $(widest master) )) || fail "The widest logo is $(widest preview) at the preview and $(widest master) at the master."
+[[ "$(overflow preview)" == "$(overflow master)" ]] ||
+    fail "The card row overflows by $(overflow preview) at the preview and $(overflow master) at the master."

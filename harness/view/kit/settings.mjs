@@ -50,7 +50,10 @@ export function validateSettings(declaration, values, context = {}) {
   if (missing) return `requires setting "${missing}"`;
   const filled = group => group && Object.keys(values).some(name => declaration[name]?.group === group);
   const empty = context.delivery && names.find(name => declaration[name].slot && !filled(declaration[name].group));
-  return empty ? `slot "${empty}" has no asset. The master profile needs one` : null;
+  // Slots of one group fill one place, so the message names all of them.
+  const places = empty && Object.keys(declaration).filter(name => name === empty
+    || (declaration[empty].group && declaration[name].slot && declaration[name].group === declaration[empty].group));
+  return empty ? `slot "${places.join(' or ')}" has no asset. The master profile needs one` : null;
 }
 
 export function resolveSettings(declaration, values) {

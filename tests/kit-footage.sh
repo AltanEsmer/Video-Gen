@@ -185,6 +185,60 @@ reject_edit '.beats[1].component.start = 4.5' \
 reject_edit '.beats[0].component.start = 4.5' \
     'Beat 1 (Recording) footage "demo" is too short'
 reject_edit '.beats[1].component.start = 4.5' 'Beat 2 (Second) footage "demo" is too short' master
+# A 60 fps recording of 239 frames decodes to 120 frames at 30 fps, so a beat
+# of four seconds that uses the last of them is long enough. A beat of 4.1
+# seconds needs one more and is refused.
+record "$film/footage/fast.mp4" 60 239 -c:v libx264 -g 10
+credit footage/fast.mp4 "$film/credits.json"
+jq -n '{ film: "kit-fixture", accent: "mint", assets: { fast: "footage/fast.mp4" },
+    beats: [{ title: "Fast", duration: 4, component: { name: "device-frame", footage: "fast" } }] }' > "$film/fast.json"
+[[ "$(./render-film "$film/fast.json" preview "$work/fast.png" --still 3.9)" == "$work/fast.png" ]] ||
+    fail 'A beat that uses the last frame of a 60 fps recording of 239 frames was refused.'
+jq '.beats[0].duration = 4.1' "$film/fast.json" > "$film/rejected.json"
+reject 'render-film: Beat 1 (Fast) footage "fast" is too short: the beat needs footage frames 0 to 122 at 30 fps and the recording has 120' \
+    ./render-film "$film/rejected.json" preview "$work/fast2.png" --still 0
+
+# Stopping a render with SIGINT or SIGTERM removes its staging area and the
+# decoded footage frames in it, and leaves nothing beside the output path.
+for signal in INT TERM; do
+    mkdir "$work/stopped-$signal"
+    ./render-film "$film/footage.json" preview "$work/stopped-$signal/cut.mp4" > /dev/null 2>&1 &
+    pid=$!
+    for _ in $(seq 1 200); do
+        [[ -n "$(ls -A "$work/stopped-$signal")" ]] && break
+        sleep 0.05
+    done
+    [[ -n "$(ls -A "$work/stopped-$signal")" ]] || fail "The render never made a staging area for $signal."
+    sleep 0.5
+    kill -s "$signal" "$pid"
+    if wait "$pid"; then fail "A render stopped with $signal reported success."; fi
+    [[ -z "$(ls -A "$work/stopped-$signal")" ]] || fail "A render stopped with $signal left $(ls -A "$work/stopped-$signal")."
+done
+
+# A decoded frame that is missing from the staging area surfaces as the
+# page's own "cannot be loaded" error, not as a crash with a stack trace.
+mkdir "$work/empty"
+if node --input-type=module -e '
+    import { openFilm } from "./harness/browser.mjs";
+    import { getPicture } from "./harness/formats.mjs";
+    import { getProfile } from "./harness/profiles.mjs";
+    import { readTimeline } from "./harness/timeline.mjs";
+    const profile = getProfile("preview");
+    const timeline = await readTimeline(process.argv[1], profile);
+    try {
+      const { browser } = await openFilm(timeline, getPicture(profile, timeline), false, process.argv[2]);
+      await browser.close();
+      console.log("opened");
+    } catch (error) {
+      console.log(`render-film: ${error.message}`);
+    }
+' "$film/footage.json" "$work/empty" > "$work/missing.out" 2> "$work/missing.err"; then
+    grep -Fq 'render-film: footage "demo" frame 15 cannot be loaded' "$work/missing.out" ||
+        fail "A missing footage frame did not surface as a render-film error: $(cat "$work/missing.out" "$work/missing.err")"
+else
+    fail "A missing footage frame crashed the command: $(cat "$work/missing.err")"
+fi
+
 printf 'not a recording' > "$film/footage/broken.mp4"
 credit footage/broken.mp4 "$film/credits.json"
 reject_edit '.assets.demo = "footage/broken.mp4"' 'Beat 1 (Recording) footage "demo" cannot be decoded'
@@ -197,7 +251,7 @@ reject_edit '.assets.screen = "images/screen.png" | .beats[0].component.image = 
 reject_edit '.beats[0].component.start = -1' \
     'Beat 1 (Recording) component device-frame setting "start" must be between 0 and 36000'
 reject_edit '.assets.screen = "images/screen.png" | del(.beats[0].component.footage)' \
-    'Beat 1 (Recording) component device-frame slot "image" has no asset. The master profile needs one' master
+    'Beat 1 (Recording) component device-frame slot "image or footage" has no asset. The master profile needs one' master
 
 # A recording is an asset like any other: it needs a credit.
 jq 'del(.assets[] | select(.path == "footage/demo.mp4"))' "$film/credits.json" > "$film/credits.next"

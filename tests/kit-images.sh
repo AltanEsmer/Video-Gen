@@ -10,6 +10,8 @@ fail() {
     exit 1
 }
 
+source "$(dirname "$0")/lib/kit.sh"
+
 fixture=films/kit-fixture
 timeline="$fixture/images.json"
 
@@ -49,12 +51,6 @@ count() {
     local found
     read -r found _ < <(measure "$@")
     echo "$found"
-}
-
-still() {
-    local output="$work/$1.png"
-    shift
-    [[ "$(./render-film "$@" "$output")" == "$output" ]] || fail "No still for: $*"
 }
 
 # Whether the box that holds one set of colours lies inside the box that
@@ -125,18 +121,6 @@ still no-caption "$film/no-caption.json" preview --beat 2 --still 1.2
 read -r _ _ _ _ caption_bottom < <(measure "$work/no-caption.png" $muted)
 read -r _ _ _ _ bottom < <(measure "$work/no-caption.png" $image)
 (( caption_bottom - bottom <= 4 )) || fail 'A device frame without a caption drew one.'
-
-# The colour of one pixel of a decoded still, as rrggbb.
-pixel() {
-    ffmpeg -nostdin -v error -xerror -i "$1" -vf "crop=1:1:$2:$3,format=rgb24" -f rawvideo - | od -An -tx1 | tr -d ' \n'
-}
-
-near() {
-    node -e '
-        const [a, b] = process.argv.slice(1).map(hex => hex.match(/../g).map(pair => parseInt(pair, 16)));
-        process.exit(a.every((level, channel) => Math.abs(level - b[channel]) <= 3) ? 0 : 1);
-    ' "$1" "$2"
-}
 
 # The rows or columns between each side of the image and the same side of
 # the surface around it, when all four are within one of a length.
@@ -305,10 +289,6 @@ cut="$work/images.mp4"
     fail 'The preview is not 135 frames of 720 × 1280.'
 [[ "$(./verify-film "$timeline" preview "$cut" 2>/dev/null)" == "$cut" ]] || fail 'The preview did not verify.'
 
-# Two renders decode to the same frames, also with outbound network denied.
-frames() {
-    ffmpeg -nostdin -v error -xerror -i "$1" -map 0:v:0 -f framemd5 "$1.md5"
-}
 frames "$cut"
 repeat="$work/repeat.mp4"
 [[ "$(./render-film "$timeline" preview "$repeat")" == "$repeat" ]] || fail 'The image fixture did not render twice.'

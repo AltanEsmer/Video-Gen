@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { fade } from '../fade.mjs';
 import { choice, text } from '../settings.mjs';
 
 const fewest = 2;
@@ -162,16 +161,12 @@ export function create(kit, values, beat) {
     return { object, x: snap(x), y: snap(y) };
   });
   const top = snap(content.y + (content.height - height) / 2);
-  const rise = spacing * 2;
   // The vocabulary's stagger at the brand kit's delay, unless the beat names a motion.
   const motion = beat.motion ?? { name: 'stagger', delay: kit.motion.stagger };
 
   function update(context) {
-    entries.forEach(({ object, x, y }, order) => {
-      const arrived = kit.entry({ ...context, beat: { ...context.beat, motion } }, order, entries.length);
-      kit.place(object, content.x + x, top + y + (1 - arrived) * rise);
-      fade(object, arrived);
-    });
+    const entering = { ...context, beat: { ...context.beat, motion } };
+    entries.forEach(({ object, x, y }, order) => kit.enter(object, content.x + x, top + y, entering, order, entries.length));
   }
 
   return { object: group, update };

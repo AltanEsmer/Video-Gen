@@ -3,7 +3,7 @@ import { realpath, stat } from 'node:fs/promises';
 import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isInside } from './files.mjs';
-import { FPS } from './timeline.mjs';
+import { FPS } from './profiles.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const origin = 'http://film.test';
@@ -46,7 +46,11 @@ async function serve(route, configuration, assets, mounts, footage) {
   // in the render's staging area.
   if (name.startsWith('footage/')) {
     if (!footage || !/^footage\/\d+\/\d+\.png$/.test(name)) return route.abort();
-    return route.fulfill({ path: resolve(footage, name.slice(8)), contentType: 'image/png' });
+    const frame = resolve(footage, name.slice(8));
+    // A frame that was never decoded fails the page's load, which the page
+    // reports by name, instead of failing here.
+    if (!(await stat(frame).catch(() => null))?.isFile()) return route.abort();
+    return route.fulfill({ path: frame, contentType: 'image/png' });
   }
   const path = name.startsWith('assets/') && Object.hasOwn(assets, name.slice(7))
     ? assets[name.slice(7)]

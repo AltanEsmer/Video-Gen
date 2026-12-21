@@ -10,6 +10,8 @@ fail() {
     exit 1
 }
 
+source "$(dirname "$0")/lib/kit.sh"
+
 # The fixture film is drawn by the kit's standard scene. Its folder holds a
 # manifest, a brand kit, timelines and assets, and no scene module.
 fixture=films/kit-fixture
@@ -39,13 +41,6 @@ corner() {
     ffmpeg -nostdin -v error -xerror -i "$1" -vf 'crop=8:8:0:0,scale=1:1,format=rgb24' -f rawvideo - | od -An -tx1 | tr -d ' \n'
 }
 
-near() {
-    node -e '
-        const [a, b] = process.argv.slice(1).map(hex => hex.match(/../g).map(pair => parseInt(pair, 16)));
-        process.exit(a.every((level, channel) => Math.abs(level - b[channel]) <= 3) ? 0 : 1);
-    ' "$1" "$2"
-}
-
 # A settled headline shows the brand kit's background, text, muted text and
 # the accent the timeline names.
 settled="$work/settled.png"
@@ -70,20 +65,6 @@ top_row() {
             console.log(Math.floor(pixels.findIndex(level => level > 40) / width));
         });
     ' "$2"
-}
-
-still() {
-    local output="$work/$1.png"
-    shift
-    [[ "$(./render-film "$@" "$output")" == "$output" ]] || fail "No still for: $*"
-}
-
-same_picture() {
-    local name
-    for name in "$1" "$2"; do
-        ffmpeg -nostdin -v error -xerror -y -i "$work/$name.png" -pix_fmt rgb24 -f rawvideo "$work/$name.rgb"
-    done
-    cmp -s "$work/$1.rgb" "$work/$2.rgb"
 }
 
 # The headline enters with the brand kit's motion. The fixture's brand kit
@@ -175,10 +156,6 @@ cut="$work/headline.mp4"
 jq '.beats[0].component.name = "headlin"' "$timeline" > "$film/edit.json"
 reject 'verify-film: Beat 1 (Promise) has unknown component "headlin"' ./verify-film "$film/edit.json" preview "$cut"
 
-# Two renders decode to the same frames, also with outbound network denied.
-frames() {
-    ffmpeg -nostdin -v error -xerror -i "$1" -map 0:v:0 -f framemd5 "$1.md5"
-}
 frames "$cut"
 repeat="$work/repeat.mp4"
 [[ "$(./render-film "$timeline" preview "$repeat")" == "$repeat" ]] || fail 'The kit fixture did not render twice.'

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createImage, fit, image } from '../image.mjs';
+import { captionRoom, createImage, fit, image } from '../image.mjs';
 import { createFootage, footage } from '../footage.mjs';
 import { choice, number, text } from '../settings.mjs';
 
@@ -11,8 +11,6 @@ export const settings = {
   fit: fit(),
   caption: text({ optional: true }),
 };
-
-const clamp = value => Math.min(1, Math.max(0, value));
 
 // A phone: a body with a screen of 9 to 19.5 inside an even bezel, and a
 // speaker pill over the top of the screen.
@@ -77,21 +75,16 @@ const devices = { phone, browser };
 // rises into place, and the caption follows.
 export async function create(kit, { device, image: asset, footage: recording, start, fit, caption }, beat) {
   const { content, colours, spacing } = kit;
-  const line = caption && kit.text({
-    copy: caption, size: 34, colour: colours.mutedText, width: content.width, weight: 600, align: 'center', lineHeight: 1.3,
-  });
-  const room = { width: content.width, height: content.height - (line ? line.height + spacing : 0) };
+  const { line, room } = captionRoom(kit, caption);
   const outline = spacing / 12;
   const shape = devices[device](kit, { width: room.width - 2 * outline, height: room.height - 2 * outline });
 
   // The body sits on a thin outline in the muted text colour, which keeps
   // its edge readable on a background close to the surface colour.
   const body = new THREE.Group();
-  const materials = [];
   function add({ object }, x, y, z) {
     kit.place(object, x, y, z);
     body.add(object);
-    materials.push(object.material);
   }
   add(kit.rect({
     width: shape.width + 2 * outline, height: shape.height + 2 * outline, radius: shape.radius + outline, colour: colours.mutedText,
@@ -114,7 +107,6 @@ export async function create(kit, { device, image: asset, footage: recording, st
   const size = { width: shape.width + 2 * outline, height: shape.height + 2 * outline };
   const left = content.x + (content.width - size.width) / 2;
   const top = content.y + (room.height - size.height) / 2;
-  const rise = spacing * 2;
 
   function update(context) {
     if (playing) {
@@ -122,14 +114,8 @@ export async function create(kit, { device, image: asset, footage: recording, st
       if (index !== shown) screen.show(source);
       shown = index;
     }
-    const arrived = kit.entry(context, 0);
-    kit.place(body, left, top + (1 - arrived) * rise);
-    for (const material of materials) material.opacity = clamp(arrived);
-    if (line) {
-      const followed = kit.entry(context, 1);
-      kit.place(line.object, content.x, top + size.height + spacing + (1 - followed) * rise);
-      line.object.material.opacity = clamp(followed);
-    }
+    kit.enter(body, left, top, context, 0);
+    if (line) kit.enter(line.object, content.x, top + size.height + spacing, context, 1);
   }
 
   return { object: group, update, prepare: playing && (context => playing.prepare(context)) };

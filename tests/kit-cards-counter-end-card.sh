@@ -10,6 +10,8 @@ fail() {
     exit 1
 }
 
+source "$(dirname "$0")/lib/kit.sh"
+
 # Measurements of a decoded picture. Each reads a PNG still, or with a frame
 # number one frame of a cut.
 #   runs PICTURE column|row AT RRGGBB [FRAME]   the stretches of a column or row within
@@ -491,14 +493,16 @@ still "$film/bottom.json" preview --beat 2 --still 2
 [[ -z "$(lit)" ]] || fail 'A progress marker at the bottom is drawn at the top.'
 about "$(lit 828)" '48-250 259-461' || fail "At the bottom the lit segments are $(lit 828)."
 
-# The marker is part of each beat's picture, so a transition carries it with
-# the beat. A tenth of a second into a push that takes the
-# incoming beat in from the right, the outgoing beat's marker, which was last
-# seen with its first segment lit, has moved left of the content box.
+# The marker is drawn once, over the finished picture, so a transition does
+# not move or wipe it and it shows the incoming beat as the one playing. A
+# tenth of a second into a push that takes beat 2 in from the right, the
+# first segment is still in its place and one fill is under way.
 jq '.beats[1].transition = {"name": "push", "duration": 0.5}' "$timeline" > "$film/pushed.json"
 still "$film/pushed.json" preview --beat 2 --still 0.1
-first=$(lit | cut -d- -f1)
-[[ -n "$first" ]] && (( first < 30 )) || fail "The marker did not travel with the beat in a push transition: lit segments are '$(lit)'."
+pushed=$(lit)
+about "$(echo "$pushed" | cut -d' ' -f1)" '48-250' || fail "A push moved the marker: lit segments are '$pushed'."
+(( $(echo "$pushed" | wc -w) <= 2 )) || fail "A push drew the marker twice or split it: lit segments are '$pushed'."
+(( $(echo "$pushed" | wc -w) == 2 )) || fail "During a push the incoming beat's segment is not filling: lit segments are '$pushed'."
 
 # Invalid marker settings are rejected before drawing, and so is a marker in
 # a film folder without a brand kit.
@@ -554,10 +558,6 @@ moved() {
 (( $(moved 24 89 65) == 0 )) || fail "$(moved 24 89 65) pixels drift between the first and last frame of the end card's hold."
 (( $(moved 1 23) > 1000 )) || fail 'The end card does not move while it enters.'
 
-# Two renders decode to the same frames.
-frames() {
-    ffmpeg -nostdin -v error -xerror -i "$1" -map 0:v:0 -f framemd5 "$1.md5"
-}
 repeat="$work/repeat.mp4"
 [[ "$(./render-film "$timeline" preview "$repeat")" == "$repeat" ]] || fail 'The fixture did not render twice.'
 frames "$cut"

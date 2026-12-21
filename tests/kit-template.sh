@@ -10,6 +10,8 @@ fail() {
     exit 1
 }
 
+source "$(dirname "$0")/lib/kit.sh"
+
 # The template is a timeline of the kit fixture whose copy is still wrapped
 # in placeholder brackets and whose image slots name no asset.
 fixture=films/kit-fixture
@@ -33,12 +35,6 @@ count() {
             console.log(count);
         });
     ' "$@"
-}
-
-still() {
-    local output="$work/$1.png"
-    shift
-    [[ "$(./render-film "$@" "$output")" == "$output" ]] || fail "No still for: $*"
 }
 
 # The preview profile renders the template so that it can be reviewed.
@@ -123,7 +119,7 @@ fault '.beats[1].component.caption = "[Altyazı]"' \
 fault '.beats[2].component.caption = "  [Görsel açıklaması]\n"' \
     'Beat 3 (Panel) component image-panel setting "caption" is still the placeholder copy "[Görsel açıklaması]"'
 fault 'del(.beats[0].component.image)' \
-    'Beat 1 (Phone) component device-frame slot "image" has no asset. The master profile needs one'
+    'Beat 1 (Phone) component device-frame slot "image or footage" has no asset. The master profile needs one'
 fault 'del(.beats[2].component.image)' \
     'Beat 3 (Panel) component image-panel slot "image" has no asset. The master profile needs one'
 complete="$fixture/headline.json"

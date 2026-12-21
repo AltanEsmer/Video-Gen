@@ -2,7 +2,8 @@ import { execFile } from 'node:child_process';
 import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { FPS } from './timeline.mjs';
+import { beatLabel } from './files.mjs';
+import { FPS } from './profiles.mjs';
 import { firstFootageFrame } from './view/kit/footage.mjs';
 
 const run = promisify(execFile);
@@ -27,25 +28,29 @@ export async function findFootage(timeline) {
       const first = firstFootageFrame(beat.component[kind.footage.start], FPS);
       found.push({
         index, beat, asset, path: timeline.assets[asset], first, last: first + beat.frameCount - 1,
-        label: `Beat ${index + 1} (${beat.title})`,
+        label: beatLabel(beat, index),
       });
     }
   }
   return found;
 }
 
+// The frames that decoding a recording at 30 fps produces. The count is what
+// the fps filter delivers, which a duration times 30 can miss by one.
 async function probe({ path, asset, label }) {
-  let streams;
   try {
     const { stdout } = await run('ffprobe', [
       '-v', 'error', '-protocol_whitelist', 'file', '-select_streams', 'v:0',
-      '-show_entries', 'stream=codec_type,duration:format=duration', '-of', 'json', path,
+      '-show_entries', 'stream=codec_type', '-of', 'json', path,
     ], limit);
-    ({ streams } = JSON.parse(stdout));
-    const [stream] = streams;
-    const seconds = Number(stream?.duration ?? JSON.parse(stdout).format?.duration);
-    if (stream?.codec_type !== 'video' || !(seconds > 0)) throw new Error('no picture');
-    return Math.round(seconds * FPS);
+    if (JSON.parse(stdout).streams?.[0]?.codec_type !== 'video') throw new Error('no picture');
+    const { stdout: progress } = await run('ffmpeg', [
+      '-nostdin', '-v', 'error', '-protocol_whitelist', 'file', '-i', path, '-an', '-sn',
+      '-vf', `fps=${FPS}`, '-f', 'null', '-progress', 'pipe:1', '-nostats', '-',
+    ], limit);
+    const count = Number([...progress.matchAll(/^frame=(\d+)$/gm)].pop()?.[1]);
+    if (!(count > 0)) throw new Error('no picture');
+    return count;
   } catch {
     throw new Error(`${label} footage "${asset}" cannot be decoded`);
   }
