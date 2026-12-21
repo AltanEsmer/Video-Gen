@@ -1,0 +1,26 @@
+{
+  "films": {
+    "esmer-market": {
+      "scene": "end-card.mjs",
+      "requiredAssets": ["logo", "fontLatin", "fontLatinExtended"]
+    },
+    "esmer-market-lantern": {
+      "scene": "style/lantern.mjs",
+      "requiredAssets": ["logo", "fontLatin", "fontLatinExtended"]
+    },
+    "esmer-market-enamel": {
+      "scene": "style/enamel.mjs",
+      "requiredAssets": ["logo", "fontLatin", "fontLatinExtended"]
+    },
+    "esmer-market-animatic": {
+      "scene": "animatic.mjs",
+      "validation": "validate-animatic.mjs",
+      "requiredAssets": ["logo", "fontLatin", "fontLatinExtended"]
+    },
+    "esmer-market-cut": {
+      "scene": "cut.mjs",
+      "validation": "validate-cut.mjs",
+      "requiredAssets": ["logo", "fontLatin", "fontLatinExtended"]
+    }
+  }
+}

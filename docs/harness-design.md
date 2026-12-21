@@ -14,7 +14,7 @@ The harness is the tools, stages and review gates in which the agent works as de
 8. **Look review** — Repeat the independent review with stills and motion contact sheets.
 9. **File verification** — Verify the staged output and fully decode it before publication to its local path. Report automated checks separately from viewing and listening checks.
 
-Keep the brief, reference board, timelines, scene modules, assets, credits and review records in the film folder. Track one issue per stage and keep any fixes in their stage's issue.
+Keep the brief, reference board, film manifest, timelines, scene modules, assets, credits and review records in the film folder. Track one issue per stage and keep any fixes in their stage's issue.
 
 ## Series
 
@@ -32,6 +32,36 @@ A saved JSON timeline holds ordered beats, durations, on-screen text, motion cho
 One local command validates the timeline and checks assets before drawing. Headless Chromium captures three.js frames against the fixed clock. The preview is 720 × 1280 and the master is 1080 × 1920. They share framing and timing and use 30 fps SDR H.264 with 48 kHz stereo AAC. Use original, CC0 or CC BY assets and credit third-party files. Blender may prepare assets for local use.
 
 Render and inspect one beat before expanding the film. Measure a full preview against the two-minute budget and the master against twenty minutes. Confirm a timing edit with a second render. Keep visual quality and the creator's verdict as separate acceptance checks.
+
+## Film manifest
+
+Each film folder holds a film manifest named `film.json` beside its timelines. It declares the films in that folder by name. A timeline names one of them in its `film` field, and the command reads the manifest from the timeline's own folder. Adding a film means adding files to its folder. The shared harness names no film. [ADR 0008](adr/0008-build-films-from-a-manifest-a-kit-and-a-brand-kit.md) records the decision.
+
+```json
+{
+  "films": {
+    "esmer-market-cut": {
+      "scene": "cut.mjs",
+      "validation": "validate-cut.mjs",
+      "requiredAssets": ["logo", "fontLatin", "fontLatinExtended"]
+    }
+  }
+}
+```
+
+| Setting | Required | Meaning |
+| --- | --- | --- |
+| `scene` | Yes | The scene module that draws the film. |
+| `validation` | No | A module with the film's own timeline rules. |
+| `requiredAssets` | No | Asset names that every timeline of the film must list. The default is none. |
+
+Module paths are relative to the film folder and must resolve to files inside it, also when reached through a link. Before drawing, the command rejects a timeline that names an undeclared film, a module outside the folder and a setting it does not know. Each error names the film.
+
+A validation module exports `validate(beats, { sampleMotion, validateMotion })`. It receives the checked beats with their resolved cue frames and throws an error that names the beat. The harness passes in the two functions of its motion vocabulary, so the module imports nothing from outside the film folder.
+
+The film folder is served to the browser from wherever it is on disk, so a copied folder renders with its own scene modules. A scene module imports the shared view code as `/harness/view/…` and three.js as `three`.
+
+Run `./tests/film-manifest.sh` for the manifest checks.
 
 ## First acceptance test
 
