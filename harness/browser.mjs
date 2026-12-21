@@ -3,6 +3,7 @@ import { realpath, stat } from 'node:fs/promises';
 import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isInside } from './files.mjs';
+import { defaultFormat } from './formats.mjs';
 import { frame } from './profiles.mjs';
 import { FPS } from './timeline.mjs';
 
@@ -73,6 +74,7 @@ export async function openFilm(timeline, profile, live = false) {
       frames: timeline.frames,
       live,
       frame,
+      safeArea: timeline.safeAreas[defaultFormat],
       brand: timeline.brand,
       accent: timeline.accent,
     };
@@ -89,11 +91,15 @@ export async function openFilm(timeline, profile, live = false) {
   }
 }
 
-export async function captureFrame(page, framePosition, format) {
-  const data = await page.evaluate(({ framePosition, format }) => {
+// One frame as PNG or JPEG data. A still for a look review can carry the
+// safe-area guides, which are drawn over a copy and never into the film.
+export async function captureFrame(page, framePosition, format, guides = false) {
+  const data = await page.evaluate(async ({ framePosition, format, guides }) => {
+    const mark = guides && await (await import('/harness/view/guides.mjs')).createGuides();
     window.drawFilmFrame(framePosition);
     const mime = format === 'png' ? 'image/png' : 'image/jpeg';
-    return window.filmCanvas.toDataURL(mime, 0.97).split(',')[1];
-  }, { framePosition, format });
+    const canvas = mark ? mark(window.filmCanvas) : window.filmCanvas;
+    return canvas.toDataURL(mime, 0.97).split(',')[1];
+  }, { framePosition, format, guides });
   return Buffer.from(data, 'base64');
 }

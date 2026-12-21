@@ -55,16 +55,24 @@ function roundedRect(width, height, radius) {
 // What a scene draws kit components with: the brand kit's loaded fonts and
 // logo, its colours with the timeline's accent, and the frame to lay out in.
 // Lengths are in frame units with the origin at the top left of the frame.
-export async function createKit({ brand, accent, frame, width, assets }) {
+export async function createKit({ brand, accent, frame, safeArea, width, assets }) {
   if (!brand) throw new Error('The kit needs a brand kit. Save brand.json in the film folder');
   const fonts = await loadFonts(brand.fonts, assets);
   const logo = await loadLogo(brand.logo, assets);
   const margin = brand.spacing * 2;
+  // The frame without the given insets.
+  const within = ({ top, right, bottom, left }) => ({
+    x: left, y: top, width: frame.width - left - right, height: frame.height - top - bottom,
+  });
+  const reach = side => Math.max(margin, safeArea[side]);
 
   const kit = {
     frame,
-    // The box that components place type and logos in.
-    content: { x: margin, y: margin, width: frame.width - 2 * margin, height: frame.height - 2 * margin },
+    // The part of the frame that the platform's controls do not cover.
+    safeArea: within(safeArea),
+    // The box that components place type and logos in: inside the safe area
+    // and never nearer an edge of the frame than two spacing units.
+    content: within({ top: reach('top'), right: reach('right'), bottom: reach('bottom'), left: reach('left') }),
     // Output pixels per frame unit: 1 at preview, more at master.
     density: width / frame.width,
     colours: { ...brand.colours, accent: brand.colours.accents[accent] },
