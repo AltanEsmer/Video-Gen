@@ -86,6 +86,8 @@ export async function createKit({ brand, accent, frame, safeArea, width, assets 
     cornerRadius: brand.cornerRadius,
     motion: brand.motion,
     logo,
+    // The timeline's assets by name, as addresses the page can load.
+    assets,
 
     // The CSS font for a size, at the brand kit's weight nearest the one asked for.
     font(weight, size) {
@@ -137,7 +139,7 @@ export async function createKit({ brand, accent, frame, safeArea, width, assets 
       if (!beat.component) return null;
       const { settings, create } = await import(`./components/${beat.component.name}.mjs`);
       try {
-        return create(kit, resolveSettings(settings, beat.component), beat);
+        return await create(kit, resolveSettings(settings, beat.component), beat);
       } catch (error) {
         throw new Error(`Beat ${index + 1} (${beat.title}) ${error.message}`);
       }

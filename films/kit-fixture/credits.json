@@ -19,6 +19,12 @@
       "author": "Video-Gen",
       "source": "Original fixture mark drawn by hand as SVG",
       "licence": "Original"
+    },
+    {
+      "path": "images/screen.png",
+      "author": "Video-Gen",
+      "source": "Original fixture image of five flat colour fields generated with FFmpeg",
+      "licence": "Original"
     }
   ]
 }

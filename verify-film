@@ -17,7 +17,7 @@ try {
     throw new Error('Usage: verify-film TIMELINE PROFILE MP4 [--format FORMAT] [--beat N]');
   }
   const settings = getProfile(profile);
-  const timeline = await readTimeline(input);
+  const timeline = await readTimeline(input, settings);
   const picture = getPicture(settings, timeline, values.format);
   const { startFrame, frameCount } = getFrameRange(timeline, values.beat);
   const cues = prepareSound(timeline);

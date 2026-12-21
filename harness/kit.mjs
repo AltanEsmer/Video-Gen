@@ -16,18 +16,49 @@ async function loadModule(folder, name) {
   return import(module);
 }
 
-async function validateComponents(beats) {
-  for (const [index, beat] of beats.entries()) {
-    const { component } = beat;
-    if (component === undefined) continue;
-    const label = `Beat ${index + 1} (${beat.title})`;
-    if (!isRecord(component) || typeof component.name !== 'string' || !component.name) {
-      throw new Error(`${label} component must be an object with a name`);
+// The placeholder copy in a value, or null: copy a template still wraps in
+// one pair of square brackets, also inside a list or an object of settings.
+function findPlaceholder(value) {
+  if (typeof value === 'string') return /^\[[^[\]]*\]$/.test(value.trim()) ? value.trim() : null;
+  if (value === null || typeof value !== 'object') return null;
+  for (const inner of Object.values(value)) {
+    const found = findPlaceholder(inner);
+    if (found) return found;
+  }
+  return null;
+}
+
+// A template may be previewed and is never delivered: for delivery, a
+// beat's on-screen text and its component's copy must be final.
+function rejectPlaceholders(beat, label) {
+  const report = (where, copy) => {
+    throw new Error(`${label} ${where} is still the placeholder copy "${copy}". The master profile needs the final copy`);
+  };
+  for (const [index, line] of (beat.text ?? []).entries()) {
+    if (findPlaceholder(line)) report(`text line ${index + 1}`, findPlaceholder(line));
+  }
+  for (const [name, value] of Object.entries(beat.component ?? {})) {
+    if (name !== 'name' && findPlaceholder(value)) {
+      report(`component ${beat.component.name} setting "${name}"`, findPlaceholder(value));
     }
-    const module = await loadModule(componentFolder, component.name);
-    if (!module) throw new Error(`${label} has unknown component "${component.name}"`);
-    const problem = validateSettings(module.settings, component);
-    if (problem) throw new Error(`${label} component ${component.name} ${problem}`);
+  }
+}
+
+async function validateComponent(component, label, context) {
+  if (!isRecord(component) || typeof component.name !== 'string' || !component.name) {
+    throw new Error(`${label} component must be an object with a name`);
+  }
+  const module = await loadModule(componentFolder, component.name);
+  if (!module) throw new Error(`${label} has unknown component "${component.name}"`);
+  const problem = validateSettings(module.settings, component, context);
+  if (problem) throw new Error(`${label} component ${component.name} ${problem}`);
+}
+
+async function validateComponents(beats, context) {
+  for (const [index, beat] of beats.entries()) {
+    const label = `Beat ${index + 1} (${beat.title})`;
+    if (beat.component !== undefined) await validateComponent(beat.component, label, context);
+    if (context.delivery) rejectPlaceholders(beat, label);
   }
 }
 
@@ -48,9 +79,11 @@ async function validateTransitions(beats) {
 
 // What a timeline takes from the kit: checked components, the film folder's
 // brand kit with its assets, and the accent the timeline names. A film
-// without a brand kit, components or the kit's scene takes nothing.
-export async function readKit(directory, timeline, film, beats) {
-  await validateComponents(beats);
+// without a brand kit, components or the kit's scene takes nothing. The
+// context is what a component's settings are checked against: the timeline's
+// own assets by name, and whether the render is for delivery.
+export async function readKit(directory, timeline, film, beats, context) {
+  await validateComponents(beats, context);
   await validateTransitions(beats);
   const kit = await readBrandKit(directory);
   if (!kit) {

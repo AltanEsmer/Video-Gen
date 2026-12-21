@@ -40,6 +40,13 @@ range, and names the beat. The folder's [brand kit](harness-design.md#brand-kit)
 text colours and the presence of its font and logo files. A timeline's
 `accent` must name one of the brand kit's accents.
 
+A component's `image` setting must name one of the timeline's assets, and the
+file must be a PNG, JPEG, WebP or SVG image. The master profile also rejects a
+[template](component-reference.md#images-and-templates): on-screen text or
+component copy still wrapped in one pair of square brackets, and an image
+slot with no asset. The preview profile renders the same timeline. Run
+`./tests/kit-images.sh` and `./tests/kit-template.sh` for these checks.
+
 Store `credits.json` beside the timeline with an `assets` array. Use an empty
 array for a film without assets. Each credit records a relative `path`,
 `author`, `source`, and `licence`. Use `Original`, `CC0-1.0`, or a supported

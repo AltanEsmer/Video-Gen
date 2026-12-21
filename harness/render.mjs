@@ -51,7 +51,7 @@ export async function main(args) {
 
   const [input, profileName, destination] = positionals;
   const profile = getProfile(profileName);
-  const timeline = await readTimeline(input);
+  const timeline = await readTimeline(input, profile);
   const picture = getPicture(profile, timeline, values.format);
   const cues = prepareSound(timeline);
   const { startFrame, frameCount } = getFrameRange(timeline, values.beat);
