@@ -56,8 +56,9 @@ function createCard(kit, { title, body }, width, snap) {
   return { group, height: bottom + spacing };
 }
 
-// A title and a row of cards in the middle of the content box. In a content
-// box that is taller than it is wide the cards stand one below the other.
+// A title and a row of cards in the middle of the content box. Unless the
+// content box is clearly wider than it is tall, which a progress marker taking
+// a line from a square box must not decide, the cards stand one below the other.
 // The title enters first and the cards follow in the order they are listed.
 export function create(kit, { title, cards, layout }, beat) {
   const { content, colours, spacing, cornerRadius } = kit;
@@ -65,7 +66,7 @@ export function create(kit, { title, cards, layout }, beat) {
   const parts = [];
   // Parts rest on whole output pixels, so their type is drawn sharp.
   const snap = length => Math.round(length * kit.density) / kit.density;
-  const sideBySide = layout === 'row' || (layout === 'auto' && content.width > content.height);
+  const sideBySide = layout === 'row' || (layout === 'auto' && content.width > content.height * 1.25);
   const cardWidth = sideBySide ? (content.width - (cards.length - 1) * spacing) / cards.length : content.width;
   let bottom = 0;
 

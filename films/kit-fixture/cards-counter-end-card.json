@@ -11,16 +11,13 @@
         "title": "Neler yapıyoruz",
         "cards": [
           {
-            "title": "Tasarım",
-            "body": "Marka ve arayüz"
+            "title": "Tasarım"
           },
           {
-            "title": "Yazılım",
-            "body": "Web ve mobil ürünler"
+            "title": "Yazılım"
           },
           {
-            "title": "Büyüme",
-            "body": "Ölçüm ve iyileştirme"
+            "title": "Büyüme"
           }
         ]
       }

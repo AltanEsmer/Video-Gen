@@ -107,7 +107,7 @@ still() {
 
 # The card row draws its cards on the brand kit's surface colour, one below
 # the other, in the order the beat lists them.
-jq 'del(.beats[0].component.title)' "$timeline" > "$film/cards.json"
+jq 'del(.beats[0].component.title) | .beats[0].component.cards |= map(.body = "Kısa açıklama")' "$timeline" > "$film/cards.json"
 still "$film/cards.json" preview --beat 1 --still 2
 cards=($(measure runs "$picture" column 660 606060))
 (( ${#cards[@]} == 3 )) || fail "The card row shows ${#cards[@]} cards down its right edge, not 3: ${cards[*]}"
@@ -174,8 +174,8 @@ expect_levels '30 0 0' 'The cards did not wait for the title.'
 # In a row the cards stand side by side at one height.
 jq '.beats[0].component.layout = "row" | .beats[0].component.cards |= .[0:2]' "$film/cards.json" > "$film/row.json"
 still "$film/row.json" preview --beat 1 --still 2
-side=($(measure runs "$picture" row 640 606060))
-(( ${#side[@]} == 2 )) || fail "A row of two cards shows ${#side[@]} cards across the middle of the frame: ${side[*]}"
+side=($(measure runs "$picture" row 442 606060))
+(( ${#side[@]} == 2 )) || fail "A row of two cards shows ${#side[@]} cards across the middle of the content box: ${side[*]}"
 
 # Invalid card rows are rejected before drawing with the beat's label.
 reject() {
@@ -439,16 +439,16 @@ reject_edit '.beats[2].component.logo = "other.svg"' 'Beat 3 (Close) component l
 
 # The fixture turns the progress marker on for all its beats. It is a line of
 # one segment for each beat across the top of the content box, which is the
-# frame inside margins of 48 here. Three segments with gaps of 8 are 202.67
+# safe area here, which starts 180 down. Three segments with gaps of 8 are 202.67
 # wide each. The segments up to the beat that is playing are in the accent.
 cp "$fixture/brand.json" "$film/brand.json"
 cp "$fixture/logo/mark.svg" "$film/logo/mark.svg"
 [[ "$(jq -c '.progressMarker' "$timeline")" == '{}' ]] || fail 'The fixture does not turn the progress marker on.'
 still "$timeline" preview --beat 1 --still 2
 rows=$(measure runs "$picture" column 60 ff7a4d | cut -d' ' -f1)
-[[ "$rows" == 48-53 ]] || fail "The progress marker covers rows $rows of the first beat, not 48-53."
+[[ "$rows" == 180-185 ]] || fail "The progress marker covers rows $rows of the first beat, not 180-185."
 lit() {
-    measure runs "$picture" row "${1:-50}" ff7a4d
+    measure runs "$picture" row "${1:-182}" ff7a4d
 }
 # Whether two lists of stretches agree to within two columns at every end.
 about() {
@@ -488,7 +488,7 @@ without=$(measure runs "$picture" column 660 1b2430 | cut -d- -f1)
 jq '.progressMarker.position = "bottom"' "$timeline" > "$film/bottom.json"
 still "$film/bottom.json" preview --beat 2 --still 2
 [[ -z "$(lit)" ]] || fail 'A progress marker at the bottom is drawn at the top.'
-about "$(lit 1229)" '48-250 259-461' || fail "At the bottom the lit segments are $(lit 1229)."
+about "$(lit 828)" '48-250 259-461' || fail "At the bottom the lit segments are $(lit 828)."
 
 # Invalid marker settings are rejected before drawing, and so is a marker in
 # a film folder without a brand kit.

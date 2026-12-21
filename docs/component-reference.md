@@ -60,7 +60,7 @@ Two to four cards on the surface colour, each with a short accent rule, a title 
 | `title` | Text | Nonempty | No title |
 | `layout` | Choice | `auto`, `row`, `column` | `auto` |
 
-In a `column` the cards stand one below the other at the full width of the content box. In a `row` they stand side by side and share that width. `auto` takes a row when the content box is wider than it is tall, and a column otherwise, which is the case at 9:16. All cards take the height of the tallest one. The command rejects a card row that is taller than the content box.
+In a `column` the cards stand one below the other at the full width of the content box. In a `row` they stand side by side and share that width. `auto` takes a row when the content box is more than a quarter wider than it is tall, and a column otherwise, which is the case at 9:16 with or without the progress marker. All cards take the height of the tallest one. The command rejects a card row that is taller than the content box.
 
 The cards enter with the vocabulary's `stagger` motion at the brand kit's stagger delay, over the brand kit's motion duration. The brand kit's entry motion does not apply to this component. A beat's own `motion` replaces the stagger, as for any component.
 
