@@ -41,8 +41,11 @@ export function validateSettings(declaration, values, context = {}) {
     const problem = declaration[name].check(value, context);
     if (problem) return `setting "${name}" ${problem}`;
   }
-  const missing = Object.keys(declaration).find(name => declaration[name].required && !Object.hasOwn(values, name));
-  return missing ? `requires setting "${missing}"` : null;
+  const names = Object.keys(declaration).filter(name => !Object.hasOwn(values, name));
+  const missing = names.find(name => declaration[name].required);
+  if (missing) return `requires setting "${missing}"`;
+  const empty = context.delivery && names.find(name => declaration[name].slot);
+  return empty ? `slot "${empty}" has no asset. The master profile needs one` : null;
 }
 
 export function resolveSettings(declaration, values) {

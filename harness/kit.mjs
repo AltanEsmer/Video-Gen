@@ -13,11 +13,40 @@ async function loadComponent(name) {
   return import(module);
 }
 
+// The placeholder copy in a value, or null: copy a template still wraps in
+// one pair of square brackets, also inside a list or an object of settings.
+function findPlaceholder(value) {
+  if (typeof value === 'string') return /^\[[^[\]]*\]$/.test(value.trim()) ? value.trim() : null;
+  if (value === null || typeof value !== 'object') return null;
+  for (const inner of Object.values(value)) {
+    const found = findPlaceholder(inner);
+    if (found) return found;
+  }
+  return null;
+}
+
+// A template may be previewed and is never delivered: for delivery, a
+// beat's on-screen text and its component's copy must be final.
+function rejectPlaceholders(beat, label) {
+  const report = (where, copy) => {
+    throw new Error(`${label} ${where} is still the placeholder copy "${copy}". The master profile needs the final copy`);
+  };
+  for (const [index, line] of (beat.text ?? []).entries()) {
+    if (findPlaceholder(line)) report(`text line ${index + 1}`, findPlaceholder(line));
+  }
+  for (const [name, value] of Object.entries(isRecord(beat.component) ? beat.component : {})) {
+    if (name !== 'name' && findPlaceholder(value)) {
+      report(`component ${beat.component.name} setting "${name}"`, findPlaceholder(value));
+    }
+  }
+}
+
 async function validateComponents(beats, context) {
   for (const [index, beat] of beats.entries()) {
     const { component } = beat;
-    if (component === undefined) continue;
     const label = `Beat ${index + 1} (${beat.title})`;
+    if (context.delivery) rejectPlaceholders(beat, label);
+    if (component === undefined) continue;
     if (!isRecord(component) || typeof component.name !== 'string' || !component.name) {
       throw new Error(`${label} component must be an object with a name`);
     }

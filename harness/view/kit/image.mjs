@@ -84,12 +84,14 @@ export async function createImage(kit, { asset, fit = 'cover', width, height, ra
     context.lineWidth = line;
     context.setLineDash([line * 4, line * 4]);
     const inset = kit.spacing;
+    // Where a diagonal meets the rounded corner of the outline.
+    const corner = inset + kit.cornerRadius * (1 - Math.SQRT1_2);
     context.beginPath();
     context.roundRect(inset, inset, width - 2 * inset, height - 2 * inset, kit.cornerRadius);
-    context.moveTo(inset, inset);
-    context.lineTo(width - inset, height - inset);
-    context.moveTo(width - inset, inset);
-    context.lineTo(inset, height - inset);
+    context.moveTo(corner, corner);
+    context.lineTo(width - corner, height - corner);
+    context.moveTo(width - corner, corner);
+    context.lineTo(corner, height - corner);
     context.stroke();
     texture.needsUpdate = true;
   }
