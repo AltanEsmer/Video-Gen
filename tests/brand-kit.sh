@@ -170,6 +170,10 @@ cp "$film/fonts/noto-sans-latin.woff2" "$work/latin.woff2"
 printf 'not a font' > "$film/fonts/noto-sans-latin.woff2"
 reject_render 'Brand kit font fonts/noto-sans-latin.woff2 cannot be loaded' "$timeline"
 cp "$work/latin.woff2" "$film/fonts/noto-sans-latin.woff2"
+cp "$film/logo/mark.svg" "$work/mark.svg"
+printf 'not a logo' > "$film/logo/mark.svg"
+reject_render 'Brand kit logo logo/mark.svg cannot be decoded' "$timeline"
+cp "$work/mark.svg" "$film/logo/mark.svg"
 if grep -rnEiw 'serif|sans-serif|monospace|system-ui|cursive|fantasy|arial|helvetica' harness/view/kit; then
     fail 'The kit names a font outside the brand kit.'
 fi
