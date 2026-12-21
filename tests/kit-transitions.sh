@@ -216,6 +216,14 @@ reject_edit '.beats[1].transition = {name: "cut", duration: 0.5}' 'Beat 2 (Cross
 jq '.beats[1].transition.name = "dissolve"' "$timeline" > "$film/edit.json"
 reject 'verify-film: Beat 2 (Crossfade) has unknown transition "dissolve"' ./verify-film "$film/edit.json" preview "$cut"
 
+# Only the kit's standard scene draws a transition. A film with its own scene
+# module would silently show a cut, so the command refuses it before drawing.
+cp -R films/motion-study "$work/study"
+jq '.beats[1].transition = {name: "push", duration: 0.5}' films/motion-study/original.json > "$work/study/pushed.json"
+reject "render-film: Beat 2 (Settle) transition push needs the kit's standard scene, which is the only scene that draws transitions" \
+    ./render-film "$work/study/pushed.json" preview "$rejected" --still 0
+[[ ! -e "$rejected" ]] || fail "A rejected render published $rejected."
+
 # A cut is the default and may be named, on the first beat too. A
 # transition may last as long as its beat.
 jq '.beats[0].transition = {name: "cut"} | .beats[1].transition = {name: "cut"} | .beats[2].transition.duration = 1.5' \

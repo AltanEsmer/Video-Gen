@@ -72,7 +72,7 @@ async function validateProgressMarker(values) {
   if (problem) throw new Error(`Timeline progressMarker ${problem}`);
 }
 
-async function validateTransitions(beats) {
+async function validateTransitions(beats, film) {
   for (const [index, beat] of beats.entries()) {
     const { transition } = beat;
     if (transition === undefined) continue;
@@ -82,6 +82,9 @@ async function validateTransitions(beats) {
     }
     const module = await loadModule(transitionFolder, transition.name);
     if (!module) throw new Error(`${label} has unknown transition "${transition.name}"`);
+    if (module.fragment && !film.kitScene) {
+      throw new Error(`${label} transition ${transition.name} needs the kit's standard scene, which is the only scene that draws transitions`);
+    }
     const problem = validateTransition(module, transition, beat, FPS);
     if (problem) throw new Error(`${label} ${problem}`);
   }
@@ -95,7 +98,7 @@ async function validateTransitions(beats) {
 export async function readKit(directory, timeline, film, beats, context) {
   await validateComponents(beats, context);
   await validateProgressMarker(timeline.progressMarker);
-  await validateTransitions(beats);
+  await validateTransitions(beats, film);
   const kit = await readBrandKit(directory);
   if (!kit) {
     const user = film.kitScene ? 'The kit\'s standard scene needs'

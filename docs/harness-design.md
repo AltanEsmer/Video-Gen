@@ -242,7 +242,7 @@ A component made of several shapes fades as one with `fade(object, opacity)` fro
 
 **Content box.** `kit.content` is the box, as `x`, `y`, `width` and `height`, that a component lays type and logos out in. It lies inside the safe area and is never nearer an edge of the frame than two spacing units. A component that reads its positions from `kit.content` follows every format and every film's own insets. Pictures and backgrounds may fill `kit.frame`.
 
-**Transitions.** A beat may name the transition that brings it in, as the [component reference](component-reference.md#transitions) lists them. The standard scene draws each beat alone, as it does on a cut. On a frame inside a transition it draws the outgoing beat on its last frame and the incoming beat on the current frame, copies each picture from the canvas and mixes the two. A beat therefore looks the same during a transition as it does on its own. A film with its own scene module does the same with the renderer it draws with.
+**Transitions.** A beat may name the transition that brings it in, as the [component reference](component-reference.md#transitions) lists them. The standard scene draws each beat alone, as it does on a cut. On a frame inside a transition it draws the outgoing beat on its last frame and the incoming beat on the current frame, copies each picture from the canvas and mixes the two. A beat therefore looks the same during a transition as it does on its own. Only the standard scene draws transitions: a film with its own scene module that names one is refused before drawing.
 
 ```js
 import { createTransitions } from '/harness/view/kit/transitions.mjs';
