@@ -91,6 +91,9 @@ A film in an established look needs no scene module. Its manifest names the
 motion. Render the fixture with
 `./render-film films/kit-fixture/headline.json preview renders/headline.mp4`
 and run `./tests/kit-headline.sh` and `./tests/brand-kit.sh` for its checks.
+`films/kit-fixture/cards-counter-end-card.json` shows a card row, a stat
+counter and a logo end card under a progress marker, checked by
+`./tests/kit-cards-counter-end-card.sh`.
 
 Run `./tests/render-film.sh` for the end-card checks. Install `jq` for the
 validation, film manifest, master profile and sound cue tests. The

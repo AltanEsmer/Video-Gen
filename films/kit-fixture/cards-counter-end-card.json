@@ -1,0 +1,49 @@
+{
+  "film": "kit-fixture",
+  "accent": "ember",
+  "progressMarker": {},
+  "beats": [
+    {
+      "title": "Services",
+      "duration": 3,
+      "component": {
+        "name": "card-row",
+        "title": "Neler yapıyoruz",
+        "cards": [
+          {
+            "title": "Tasarım",
+            "body": "Marka ve arayüz"
+          },
+          {
+            "title": "Yazılım",
+            "body": "Web ve mobil ürünler"
+          },
+          {
+            "title": "Büyüme",
+            "body": "Ölçüm ve iyileştirme"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Result",
+      "duration": 3,
+      "component": {
+        "name": "stat-counter",
+        "value": 128,
+        "suffix": "+",
+        "label": "tamamlanan proje",
+        "size": 160
+      }
+    },
+    {
+      "title": "Close",
+      "duration": 3,
+      "component": {
+        "name": "logo-end-card",
+        "callToAction": "Birlikte başlayalım",
+        "supporting": "Bugün yazın"
+      }
+    }
+  ]
+}

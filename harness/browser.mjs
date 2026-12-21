@@ -84,6 +84,7 @@ export async function openFilm(timeline, profile, live = false, footage = null) 
       safeArea: timeline.safeAreas[profile.format],
       brand: timeline.brand,
       accent: timeline.accent,
+      progressMarker: timeline.progressMarker,
     };
     await context.route('**/*', route => serve(route, configuration, timeline.assets, mounts, footage));
     const page = await context.newPage();

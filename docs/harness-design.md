@@ -202,9 +202,9 @@ Run `./tests/brand-kit.sh` for the brand kit checks.
 
 The kit is the shared view code in `harness/view/kit/`. The [component reference](component-reference.md) lists what a timeline can ask of it.
 
-**Standard scene.** A manifest names it with `"scene": "kit:standard"`, and the film folder then needs no scene module. The scene draws each beat's component on the brand kit's background colour. `films/kit-fixture` is the fixture film for it.
+**Standard scene.** A manifest names it with `"scene": "kit:standard"`, and the film folder then needs no scene module. The scene draws each beat's component on the brand kit's background colour. When the timeline turns the [progress marker](component-reference.md#progress-marker) on, the scene draws it over every beat. `films/kit-fixture` is the fixture film for it.
 
-**Scene settings.** `createFilm(settings)` receives the profile's `name`, `width` and `height` in pixels, the `assets`, the checked `beats`, the name of the [`format`](#formats), the `frame` that scenes lay out in, which is the format's preview size at both profiles, and the format's [`safeArea`](#safe-area) insets in the same units. In a folder with a brand kit it also receives the `brand` kit and the name of the timeline's `accent`.
+**Scene settings.** `createFilm(settings)` receives the profile's `name`, `width` and `height` in pixels, the `assets`, the checked `beats`, the name of the [`format`](#formats), the `frame` that scenes lay out in, which is the format's preview size at both profiles, and the format's [`safeArea`](#safe-area) insets in the same units. In a folder with a brand kit it also receives the `brand` kit the name of the timeline's `accent` and the timeline's `progressMarker` settings, if it has any.
 
 **Components in a film's own scene.** A scene module builds the kit from its settings and adds a beat's component beside its own objects.
 
@@ -234,6 +234,12 @@ The decoded frames are written to the staging area beside the output (a temporar
 
 **Adding a component.** A component is one module in `harness/view/kit/components/`, named as beats name it. It exports its `settings`, declared with the kinds in `harness/view/kit/settings.mjs`, and `create(kit, settings, beat)`, which returns `{ object, update(context), prepare?(context) }` or a promise of it when the component loads an image. A kind's `check(value, context)` receives the timeline's `assets` by name and whether the render is for `delivery`, and a kind marked `slot: true` may be left out of a template. `create` runs for every beat before the first frame, so it measures its copy there and throws when the content cannot be drawn. The kit adds the beat's label to the error. `update` receives the clock's draw context. The module is also loaded by the command to check settings, so it must not touch the page when it is imported. Add the component's entry to the component reference in the same change.
 
+A film's own scene draws the progress marker by building it from `harness/view/kit/progress-marker.mjs` with the settings it received. The marker returns the `content` box that is left beside it, and the scene gives that box to the kit before it builds the beats' components.
+
+A component with several parts that enter in turn passes their number to `kit.entry(context, index, count)`, which shortens the stagger delay so that the last part starts by nine tenths of the entry and every part is in when the entry ends. A component measures its layout in frame units, never in pixels, so the preview and the master agree on what fits.
+
+A component made of several shapes fades as one with `fade(object, opacity)` from `harness/view/kit/fade.mjs`.
+
 **Content box.** `kit.content` is the box, as `x`, `y`, `width` and `height`, that a component lays type and logos out in. It lies inside the safe area and is never nearer an edge of the frame than two spacing units. A component that reads its positions from `kit.content` follows every format and every film's own insets. Pictures and backgrounds may fill `kit.frame`.
 
 **Transitions.** A beat may name the transition that brings it in, as the [component reference](component-reference.md#transitions) lists them. The standard scene draws each beat alone, as it does on a cut. On a frame inside a transition it draws the outgoing beat on its last frame and the incoming beat on the current frame, copies each picture from the canvas and mixes the two. A beat therefore looks the same during a transition as it does on its own. A film with its own scene module does the same with the renderer it draws with.
@@ -248,7 +254,7 @@ transitions.draw(context, drawBeat);
 
 **Adding a transition.** A transition is one module in `harness/view/kit/transitions/`, named as beats name it. It exports its own `settings`, its default `motion` and a `fragment` of GLSL that defines `vec4 transition(vec2 uv, float progress)`. The function returns the colour at a point of the frame from `outgoing(uv)` and `incoming(uv)`. `uv` runs from the bottom left of the frame to the top right, and `progress` from 0 for the outgoing beat alone to 1 for the incoming beat alone. A module may export `uniforms(settings)` for the values its fragment declares. The duration and the motion belong to every transition and are checked for it. A module without a `fragment`, like `cut`, draws nothing. Add the transition to the component reference in the same change.
 
-Run `./tests/kit-headline.sh` for the standard scene and headline checks and `./tests/kit-transitions.sh` for the transitions.
+Run `./tests/kit-headline.sh` for the standard scene and headline checks, `./tests/kit-cards-counter-end-card.sh` and `./tests/kit-components-fit.sh` for the card row, the stat counter, the logo end card and the progress marker, and `./tests/kit-transitions.sh` for the transitions.
 
 **Fitting copy.** `kit.text` is the one place copy is measured and drawn, so a component gets wrapping, shrinking and both [copy errors](component-reference.md#copy) by stating the place of each piece of copy.
 

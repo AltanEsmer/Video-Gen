@@ -126,12 +126,19 @@ export async function createKit({ brand, accent, frame, safeArea, width, assets,
     // rest, beyond 1 when the motion overshoots. A beat's own motion replaces
     // the brand kit's entry motion. Later elements start after the brand
     // kit's stagger delay, unless the motion is stagger, which carries its own.
-    entry({ beat, beatTime }, index = 0) {
+    // A component that knows how many elements it has passes the count, and
+    // the delay is shortened so that the last element starts no later than
+    // nine tenths of the way through the entry and every element is fully in
+    // when the entry ends.
+    entry({ beat, beatTime }, index = 0, count = index + 1) {
       const motion = beat.motion ?? brand.motion.entry;
       const progress = clamp(beatTime / brand.motion.duration, 0, 1);
-      if (motion.name === 'stagger') return sampleMotion(motion, progress, index);
-      const delay = index * brand.motion.stagger;
-      return delay >= 1 ? 0 : sampleMotion(motion, (progress - delay) / (1 - delay));
+      const reach = delay => (count > 1 ? Math.min(delay, 0.9 / (count - 1)) : delay);
+      if (motion.name === 'stagger') {
+        return sampleMotion({ ...motion, delay: reach(motion.delay ?? 0.15) }, progress, index);
+      }
+      const delay = Math.min(index * reach(brand.motion.stagger), 0.9);
+      return sampleMotion(motion, (progress - delay) / (1 - delay));
     },
 
     // The component a beat names, built and measured before the first frame,
