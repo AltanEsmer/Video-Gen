@@ -10,6 +10,7 @@ export function image() {
   return {
     required: false,
     slot: true,
+    group: 'picture',
     fallback: null,
     check(value, { assets = {} } = {}) {
       if (typeof value !== 'string' || !Object.hasOwn(assets, value)) return 'must name one of the timeline\'s assets';

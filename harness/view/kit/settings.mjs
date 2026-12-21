@@ -3,7 +3,8 @@
 // of its own in the same shape: { required, fallback, check }. A check also
 // receives the context of the timeline being read: its assets by name. A
 // kind marked as a slot may be left out of a template and must be filled
-// for delivery.
+// for delivery. Slots that name the same `group` fill one place together:
+// either one fills it and a beat may not name both.
 
 export function text({ optional = false } = {}) {
   return {
@@ -40,11 +41,15 @@ export function validateSettings(declaration, values, context = {}) {
     if (!Object.hasOwn(declaration, name)) return `has unknown setting "${name}"`;
     const problem = declaration[name].check(value, context);
     if (problem) return `setting "${name}" ${problem}`;
+    const group = declaration[name].group;
+    const other = group && Object.keys(values).find(inner => inner !== name && declaration[inner]?.group === group);
+    if (other) return `setting "${name}" cannot be used together with "${other}"`;
   }
   const names = Object.keys(declaration).filter(name => !Object.hasOwn(values, name));
   const missing = names.find(name => declaration[name].required);
   if (missing) return `requires setting "${missing}"`;
-  const empty = context.delivery && names.find(name => declaration[name].slot);
+  const filled = group => group && Object.keys(values).some(name => declaration[name]?.group === group);
+  const empty = context.delivery && names.find(name => declaration[name].slot && !filled(declaration[name].group));
   return empty ? `slot "${empty}" has no asset. The master profile needs one` : null;
 }
 
