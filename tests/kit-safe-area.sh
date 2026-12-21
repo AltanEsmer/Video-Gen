@@ -176,3 +176,81 @@ read -r left top right bottom <<< "$(bright_box "$work/open.png" 720 40)"
 (( top + bottom >= 1270 && top + bottom <= 1290 )) ||
     fail "Without insets the headline spans rows $top to $bottom and is not centred in the frame."
 cp "$fixture/film.json" "$film/film.json"
+
+# One pixel of a decoded still as rrggbb.
+pixel() {
+    ffmpeg -nostdin -v error -xerror -i "$1" -vf "crop=1:1:$2:$3,format=rgb24" -f rawvideo - | od -An -tx1 | tr -d ' \n'
+}
+
+# A region of a decoded still as raw pixels: width, height, left, top.
+region() {
+    ffmpeg -nostdin -v error -xerror -y -i "$1" -vf "crop=$3:$4:$5:$6,format=rgb24" -f rawvideo "$2"
+}
+
+# A still can be rendered with safe-area guides drawn over the picture. The
+# guides are a magenta line round the safe area and a tint over what the
+# controls cover. The picture inside the safe area is left as drawn.
+still guided "$timeline" preview --beat 1 --still 1.5 --guides
+[[ "$(ffprobe -v error -show_entries stream=codec_name,width,height -of csv=p=0 "$work/guided.png")" == png,720,1280 ]] ||
+    fail 'The guided still is not a 720 × 1280 PNG.'
+region "$work/headline-1.png" "$work/plain-inside.rgb" 632 652 44 180
+region "$work/guided.png" "$work/guided-inside.rgb" 632 652 44 180
+cmp -s "$work/plain-inside.rgb" "$work/guided-inside.rgb" || fail 'The guides changed the picture inside the safe area.'
+for at in '360 179' '360 832' '43 500' '676 500'; do
+    read -r x y <<< "$at"
+    [[ "$(pixel "$work/guided.png" "$x" "$y")" == ff00ff ]] ||
+        fail "The guide line is missing at $x, $y: found $(pixel "$work/guided.png" "$x" "$y")."
+done
+for at in '360 90' '360 1050' '20 500' '700 500'; do
+    read -r x y <<< "$at"
+    [[ "$(pixel "$work/headline-1.png" "$x" "$y")" == 10151c ]] || fail "The plain still is not background at $x, $y."
+    read -r red green blue <<< "$(pixel "$work/guided.png" "$x" "$y" | sed 's/../0x& /g')"
+    (( red > green + 40 && blue > green + 40 )) ||
+        fail "The covered part of the frame is not tinted at $x, $y: found $(pixel "$work/guided.png" "$x" "$y")."
+done
+
+# The guides follow the profile and a film's own safe area, and they are
+# drawn over any film, also one with a scene module of its own.
+still guided-master "$timeline" master --beat 1 --still 1.5 --guides
+region "$work/headline-master.png" "$work/plain-inside.rgb" 948 978 66 270
+region "$work/guided-master.png" "$work/guided-inside.rgb" 948 978 66 270
+cmp -s "$work/plain-inside.rgb" "$work/guided-inside.rgb" || fail 'At master the guides changed the picture inside the safe area.'
+for at in '540 268' '540 1249' '64 700' '1015 700'; do
+    read -r x y <<< "$at"
+    [[ "$(pixel "$work/guided-master.png" "$x" "$y")" == ff00ff ]] ||
+        fail "At master the guide line is missing at $x, $y: found $(pixel "$work/guided-master.png" "$x" "$y")."
+done
+jq '.films["safe-probe"].safeArea = {"9:16": {top: 100, bottom: 320}}' "$work/probe-manifest.json" > "$probe/film.json"
+still probe-guided "$probe/hold.json" preview --still 0 --guides
+[[ "$(bright_box "$work/probe-guided.png" 720 250)" == '44 100 676 960' ]] ||
+    fail "The guides changed a film's own scene inside its safe area: $(bright_box "$work/probe-guided.png" 720 250)."
+for at in '360 99' '360 960' '43 500' '676 500'; do
+    read -r x y <<< "$at"
+    [[ "$(pixel "$work/probe-guided.png" "$x" "$y")" == ff00ff ]] ||
+        fail "The guide line of an overridden safe area is missing at $x, $y: found $(pixel "$work/probe-guided.png" "$x" "$y")."
+done
+[[ "$(pixel "$work/probe-guided.png" 360 140)" == ffffff ]] || fail 'The guides are still drawn at the format’s own top inset.'
+cp "$work/probe-manifest.json" "$probe/film.json"
+
+# Two guided stills of the same frame are the same picture.
+still guided-again "$timeline" preview --beat 1 --still 1.5 --guides
+region "$work/guided.png" "$work/guided.rgb" 720 1280 0 0
+region "$work/guided-again.png" "$work/guided-again.rgb" 720 1280 0 0
+cmp -s "$work/guided.rgb" "$work/guided-again.rgb" || fail 'Two guided stills of one frame differ.'
+
+# Guides are for stills. An MP4 with guides is refused and nothing is published.
+guided_cut="$work/guided.mp4"
+reject 'render-film: Safe-area guides are drawn on stills only. Use --guides with --still' \
+    ./render-film "$timeline" preview "$guided_cut" --guides
+reject 'render-film: Safe-area guides are drawn on stills only. Use --guides with --still' \
+    ./render-film "$timeline" preview "$guided_cut" --beat 1 --guides
+[[ ! -e "$guided_cut" ]] || fail 'A cut with guides was published.'
+[[ -z "$(find "$work" -name '.video-gen-*')" ]] || fail 'A refused cut left a staging folder.'
+
+# Without the option a cut carries no guides.
+cut="$work/clear.mp4"
+[[ "$(./render-film "$timeline" preview "$cut" --beat 1)" == "$cut" ]] || fail 'The safe-area fixture did not render a beat.'
+[[ "$(./verify-film "$timeline" preview "$cut" --beat 1 2>/dev/null)" == "$cut" ]] || fail 'The safe-area fixture beat did not verify.'
+ffmpeg -nostdin -v error -xerror -i "$cut" -vf "select='eq(n,45)'" -frames:v 1 "$work/cut-frame.png"
+read -r red green blue <<< "$(pixel "$work/cut-frame.png" 360 90 | sed 's/../0x& /g')"
+(( red < 40 && green < 40 && blue < 50 )) || fail 'A cut rendered without the option carries the guide tint.'
